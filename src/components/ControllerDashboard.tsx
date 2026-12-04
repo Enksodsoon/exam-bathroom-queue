@@ -40,6 +40,7 @@ import {
   BellOffIcon,
   ClockIcon,
   CloseIcon,
+  DownloadIcon,
   FemaleIcon,
   MaleIcon,
   PlusIcon,
@@ -710,7 +711,8 @@ export function ControllerDashboard({
               title={t.exportCsvAria}
               className="inline-flex h-11 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              <span>{t.exportCsv}</span>
+              <DownloadIcon className="h-4 w-4" />
+              <span className="hidden sm:inline">{t.exportCsv}</span>
             </button>
 
             <PushAlertsButton push={push} />
@@ -795,7 +797,8 @@ export function ControllerDashboard({
                 title={t.endRoomBtn}
                 className="inline-flex h-11 items-center justify-center rounded-full border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 dark:border-rose-800/70 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-rose-950/60"
               >
-                <span>{t.endRoomBtn}</span>
+                <CloseIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">{t.endRoomBtn}</span>
               </button>
             ) : (
               <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-rose-50 p-1 dark:bg-rose-950/60">
