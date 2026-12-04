@@ -12,6 +12,7 @@ interface RecordedNotification {
   title: string;
   tag: string | undefined;
   silent: boolean | null | undefined;
+  vibrate: number[] | undefined;
   renotify: boolean | undefined;
   dataUrl: string | undefined;
 }
@@ -41,12 +42,13 @@ async function installNotificationSpy(
         const origShow = ServiceWorkerRegistration.prototype.showNotification;
         ServiceWorkerRegistration.prototype.showNotification = function (
           title: string,
-          opts?: NotificationOptions & { renotify?: boolean },
+          opts?: NotificationOptions & { renotify?: boolean; vibrate?: number[] },
         ) {
           recorded.push({
             title,
             tag: opts?.tag,
             silent: opts?.silent,
+            vibrate: opts?.vibrate,
             renotify: opts?.renotify,
             dataUrl:
               opts?.data && typeof opts.data === 'object'
@@ -260,7 +262,8 @@ test.describe('Tier 3 — Consecutive Return-to-Ready Alerts Across Controller, 
           (n) => n.tag === `examq-next-${s.sessionId}-M-4`,
         );
         expect(match).toBeDefined();
-        expect(match?.silent).toBe(true);
+        expect(match?.silent).toBeUndefined();
+        expect(match?.vibrate).toEqual([180, 80, 180]);
         expect(match?.renotify).toBeUndefined();
         expect(match?.dataUrl).toBe(`/s/${encodeURIComponent(s.sessionId)}`);
       }).toPass({ timeout: 15_000 });
@@ -413,12 +416,13 @@ test.describe('Tier 3 — Consecutive Return-to-Ready Alerts Across Controller, 
         );
         swGlobal.registration.showNotification = async (
           title: string,
-          options?: NotificationOptions & { renotify?: boolean },
+          options?: NotificationOptions & { renotify?: boolean; vibrate?: number[] },
         ) => {
           calls.push({
             title,
             tag: options?.tag,
             silent: options?.silent,
+            vibrate: options?.vibrate,
             renotify: options?.renotify,
             data: options?.data as { url?: string } | undefined,
           });
@@ -452,14 +456,14 @@ test.describe('Tier 3 — Consecutive Return-to-Ready Alerts Across Controller, 
       expect(recorded[0]).toMatchObject({
         title: 'ExamQ · Queue updated',
         tag: `examq-next-${s.sessionId}-M-3`,
-        silent: true,
+        vibrate: [180, 80, 180],
         data: { url: `/s/${encodeURIComponent(s.sessionId)}` },
       });
       expect(recorded[0].renotify).toBeUndefined();
       expect(recorded[1]).toMatchObject({
         title: 'ExamQ · Queue updated',
         tag: `examq-next-${s.sessionId}-M-5`,
-        silent: true,
+        vibrate: [180, 80, 180],
         data: { url: `/s/${encodeURIComponent(s.sessionId)}` },
       });
       expect(recorded[1].renotify).toBeUndefined();
