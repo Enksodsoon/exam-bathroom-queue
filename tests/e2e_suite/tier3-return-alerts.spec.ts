@@ -308,7 +308,8 @@ test.describe('Tier 3 — Consecutive Return-to-Ready Alerts Across Controller, 
           (n) => n.tag === `examq-next-${s.sessionId}-M-6`,
         );
         expect(match).toBeDefined();
-        expect(match?.silent).toBe(true);
+        expect(match?.silent).toBeUndefined();
+        expect(match?.vibrate).toEqual([180, 80, 180]);
         expect(match?.dataUrl).toBe(`/s/${encodeURIComponent(s.sessionId)}`);
       }).toPass({ timeout: 15_000 });
 
