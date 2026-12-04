@@ -284,6 +284,15 @@ export class FileSessionStore implements SessionStore {
 
       const current = parseStoredSession(raw);
       const { session: nextSession, result } = mutator(current);
+      if (nextSession === current) {
+        return { session: current, result };
+      }
+      if (nextSession.version !== current.version + 1) {
+        throw new StorageError(
+          "CORRUPT_DATA",
+          "Session mutations must advance the version by exactly one",
+        );
+      }
       await this.writeAtomic(targetPath, current.id, nextSession);
       return { session: nextSession, result };
     });
