@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       controllerKey,
     });
     const created = await store.create(session);
-    const snapshot = toSessionSnapshot(created, nowMs);
+    const snapshot = toSessionSnapshot(created, nowMs, { includeInvite: true });
 
     return apiJson(
       {
