@@ -333,14 +333,18 @@ export function usePushNotifications(
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
         if (hasAuth) {
-          await fetch(
+          const res = await fetch(
             `/api/sessions/${encodeURIComponent(sessionId)}/push-subscribe`,
             {
               method: "DELETE",
               headers: buildAuthHeaders(auth),
               body: JSON.stringify({ endpoint: sub.endpoint }),
+              cache: "no-store",
             },
-          ).catch(() => {});
+          );
+          if (!res.ok) {
+            throw new Error(`Could not remove this device from push alerts (${res.status}).`);
+          }
         }
         await sub.unsubscribe();
       }
