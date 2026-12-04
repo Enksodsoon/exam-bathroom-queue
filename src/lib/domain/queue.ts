@@ -101,10 +101,8 @@ function cloneSession(session: ExamSession): ExamSession {
   return {
     id: session.id,
     controllerKey: session.controllerKey,
-    ...(options?.includeInvite && session.inviteCode !== undefined
-      ? { inviteCode: session.inviteCode }
-      : {}),
-    ...(options?.includeInvite && session.inviteVersion !== undefined
+    ...(session.inviteCode !== undefined ? { inviteCode: session.inviteCode } : {}),
+    ...(session.inviteVersion !== undefined
       ? { inviteVersion: session.inviteVersion }
       : {}),
     ...(session.staffTokens !== undefined
@@ -187,8 +185,10 @@ export function toSessionSnapshot(
 
   return {
     id: session.id,
-    ...(session.inviteCode !== undefined ? { inviteCode: session.inviteCode } : {}),
-    ...(session.inviteVersion !== undefined
+    ...(options?.includeInvite && session.inviteCode !== undefined
+      ? { inviteCode: session.inviteCode }
+      : {}),
+    ...(options?.includeInvite && session.inviteVersion !== undefined
       ? { inviteVersion: session.inviteVersion }
       : {}),
     createdAt: session.createdAt,
