@@ -27,7 +27,7 @@ export async function POST(
     const store = getSessionStore();
     const {
       session,
-      result: { entry, prevAlertSeq },
+      result: { entry, prevAlertSeq, includeInvite },
     } = await store.mutate(id, (current) => {
       if (providedControllerKey !== null) {
         verifyControllerKey(current.controllerKey, providedControllerKey);
@@ -52,13 +52,13 @@ export async function POST(
       );
       return {
         session: next.session,
-        result: { entry: next.entry, prevAlertSeq: current.alertSeq },
+        result: { entry: next.entry, prevAlertSeq: current.alertSeq, includeInvite: actor.role === "controller" },
       };
     });
 
     await sendNextStudentPushNotifications(id, session, prevAlertSeq);
 
-    const snapshot = toSessionSnapshot(session, Date.now());
+    const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
     return apiJson({ entry, snapshot }, 201);
   } catch (err) {
     return handleApiError(err);
