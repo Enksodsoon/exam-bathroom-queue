@@ -28,7 +28,7 @@ export async function POST(
     }
 
     const store = getSessionStore();
-    const { session } = await store.mutate(id, (current) => {
+    const { session, result: includeInvite } = await store.mutate(id, (current) => {
       const actor = verifyActorAuth(request, current);
       const actorKey =
         actor.role === "controller" ? "controller" : `staff:${actor.staffId}`;
@@ -43,10 +43,10 @@ export async function POST(
         { actorKey, label, seq },
         Date.now(),
       );
-      return { session: nextSession, result: null };
+      return { session: nextSession, result: actor.role === "controller" };
     });
 
-    const snapshot = toSessionSnapshot(session, Date.now());
+    const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
     return apiJson({ snapshot }, 200);
   } catch (err) {
     return handleApiError(err);
