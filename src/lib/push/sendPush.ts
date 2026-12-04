@@ -47,7 +47,7 @@ export async function sendNextStudentPushNotifications(
 
   const payload = JSON.stringify({
     title: "ExamQ · Queue updated",
-    body: "Open ExamQ to check the current queue.",
+    body: "A student is ready. Tap to open the queue.",
     tag: `examq-next-${sessionId}-${alert.sex}-${alert.seq}`,
     url: `/s/${encodeURIComponent(sessionId)}`,
   });
@@ -65,7 +65,7 @@ export async function sendNextStudentPushNotifications(
             keys: sub.keys,
           },
           payload,
-          { TTL: 60 },
+          { TTL: 300, urgency: "high" },
         );
         sent += 1;
       } catch (err) {
@@ -118,7 +118,7 @@ export async function sendTestPushNotification(
 
   const payload = JSON.stringify({
     title: "ExamQ · Lock-screen test",
-    body: "Quiet alert check — tap to return to ExamQ.",
+    body: "Check that ExamQ can notify this device while locked.",
     tag: `examq-test-${sessionId}-${Date.now()}`,
     url: `/s/${encodeURIComponent(sessionId)}`,
   });
@@ -130,7 +130,7 @@ export async function sendTestPushNotification(
         keys: sub.keys,
       },
       payload,
-      { TTL: 60 },
+      { TTL: 300, urgency: "high" },
     );
     return { sent: true };
   } catch (err) {
