@@ -28,6 +28,7 @@ import {
   FemaleIcon,
   LockIcon,
   MaleIcon,
+  ResetIcon,
   UserBadgeIcon,
 } from "./Icons";
 import { PushAlertsButton, PushAlertsNotice } from "./PushAlertsButton";
@@ -296,7 +297,8 @@ export function StaffView({
                 title={t.undoAria}
                 className="inline-flex h-11 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
-                <span>{t.undoBtn}</span>
+                <ResetIcon className="h-4 w-4" />
+                <span className="sr-only">{t.undoBtn}</span>
               </button>
             )}
             <PushAlertsButton push={push} />
