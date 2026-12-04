@@ -17,7 +17,7 @@ export async function POST(
   try {
     const { id } = await context.params;
     const store = getSessionStore();
-    const { session, result: prevAlertSeq } = await store.mutate(
+    const { session, result: { prevAlertSeq, includeInvite } } = await store.mutate(
       id,
       (current) => {
         const actor = verifyActorAuth(request, current);
@@ -33,13 +33,13 @@ export async function POST(
           },
           Date.now(),
         );
-        return { session: nextSession, result: current.alertSeq };
+        return { session: nextSession, result: { prevAlertSeq: current.alertSeq, includeInvite: actor.role === "controller" } };
       },
     );
 
     await sendNextStudentPushNotifications(id, session, prevAlertSeq);
 
-    const snapshot = toSessionSnapshot(session, Date.now());
+    const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
     return apiJson({ snapshot }, 200);
   } catch (err) {
     return handleApiError(err);
