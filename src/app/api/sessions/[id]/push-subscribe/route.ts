@@ -99,8 +99,10 @@ export async function DELETE(
 
     const store = getSessionStore();
     await store.mutate(id, (current) => {
-      verifyActorAuth(request, current);
-      const nextSession = removePushSubscription(current, endpoint);
+      const actor = verifyActorAuth(request, current);
+      const actorKey =
+        actor.role === "controller" ? "controller" : `staff:${actor.staffId}`;
+      const nextSession = removePushSubscription(current, endpoint, actorKey);
       return { session: nextSession, result: null };
     });
 
