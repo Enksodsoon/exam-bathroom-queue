@@ -35,7 +35,7 @@ export async function POST(
 
     await sendNextStudentPushNotifications(id, session, prevAlertSeq);
 
-    const snapshot = toSessionSnapshot(session, Date.now());
+    const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite: true });
     return apiJson({ snapshot }, 200);
   } catch (err) {
     return handleApiError(err);
