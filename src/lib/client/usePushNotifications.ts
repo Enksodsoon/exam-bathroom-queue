@@ -366,47 +366,41 @@ export function usePushNotifications(
 
   const testLockScreenAlert = useCallback(async (): Promise<boolean> => {
     setError(null);
-    if (!supported) {
+    if (!supported || !hasAuth || !vapidConfigured) {
       setTestState("error");
-      setError("Push notifications are not supported on this browser.");
+      setError("Push notifications are not configured or this device is not joined.");
       return false;
     }
+    if (Notification.permission !== "granted") {
+      setTestState("error");
+      setError("Allow notifications before testing this device.");
+      return false;
+    }
+
     setTestState("sending");
     try {
-      await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
-      if (sub && hasAuth && vapidConfigured) {
-        const res = await fetch(
-          `/api/sessions/${encodeURIComponent(sessionId)}/push-test`,
-          {
-            method: "POST",
-            headers: buildAuthHeaders(auth),
-            body: JSON.stringify({ endpoint: sub.endpoint }),
-          },
-        );
-        if (res.ok) {
-          setTestState("sent");
-          return true;
-        }
+      if (!sub) {
+        throw new Error("This device is not subscribed to background alerts.");
       }
-
-      if (Notification.permission === "granted") {
-        await reg.showNotification("ExamQ · Lock-screen test", {
-          body: "Quiet alert check — tap to return to ExamQ.",
-          icon: "/icons/icon-192.png",
-          badge: "/icons/icon-192.png",
-          tag: `examq-test-${sessionId}-${Date.now()}`,
-          silent: true,
-          data: { url: `/s/${encodeURIComponent(sessionId)}` },
-        });
-        setTestState("sent");
-        return true;
+      const res = await fetch(
+        `/api/sessions/${encodeURIComponent(sessionId)}/push-test`,
+        {
+          method: "POST",
+          headers: buildAuthHeaders(auth),
+          body: JSON.stringify({ endpoint: sub.endpoint }),
+          cache: "no-store",
+        },
+      );
+      const payload = (await res.json().catch(() => null)) as
+        | { error?: string }
+        | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? `Push test failed (${res.status}).`);
       }
-
-      setTestState("error");
-      setError("Enable alerts first to run a lock-screen test.");
-      return false;
+      setTestState("sent");
+      return true;
     } catch (err) {
       setTestState("error");
       setError(
