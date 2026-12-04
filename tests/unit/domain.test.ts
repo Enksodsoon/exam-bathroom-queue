@@ -69,13 +69,17 @@ describe("Domain Engine", () => {
       expect(session.lastNextAlert).toBeNull();
 
       const snapshot = toSessionSnapshot(session, 1_005_000);
+      const controllerSnapshot = toSessionSnapshot(session, 1_005_000, {
+        includeInvite: true,
+      });
+      expect("inviteCode" in snapshot).toBe(false);
+      expect(controllerSnapshot.inviteCode).toBe("s-3");
+      expect(controllerSnapshot.inviteVersion).toBe(1);
       expect("controllerKey" in snapshot).toBe(false);
       expect("staffTokens" in snapshot).toBe(false);
       expect("alertSeq" in snapshot).toBe(false);
       expect(snapshot).toEqual({
         id: "s-1",
-        inviteCode: "s-3",
-        inviteVersion: 1,
         createdAt: 1_000_000,
         version: 1,
         clearedSeq: 0,
