@@ -101,8 +101,10 @@ function cloneSession(session: ExamSession): ExamSession {
   return {
     id: session.id,
     controllerKey: session.controllerKey,
-    ...(session.inviteCode !== undefined ? { inviteCode: session.inviteCode } : {}),
-    ...(session.inviteVersion !== undefined
+    ...(options?.includeInvite && session.inviteCode !== undefined
+      ? { inviteCode: session.inviteCode }
+      : {}),
+    ...(options?.includeInvite && session.inviteVersion !== undefined
       ? { inviteVersion: session.inviteVersion }
       : {}),
     ...(session.staffTokens !== undefined
@@ -175,6 +177,7 @@ export function createSession(
 export function toSessionSnapshot(
   session: ExamSession,
   nowMs: number = Date.now(),
+  options?: { includeInvite?: boolean },
 ): SessionSnapshot {
   assertFiniteNow(nowMs);
   const { windowStatus, effectiveNowMs } = evaluateExamWindow(
@@ -995,16 +998,20 @@ export function upsertPushSubscription(
   return {
     ...cloned,
     pushSubscriptions: nextSubs,
+    version: session.version + 1,
   };
 }
 
 export function removePushSubscription(
   session: ExamSession,
   endpoint: string,
+  actorKey: string,
 ): ExamSession {
   const trimmed = endpoint.trim();
   const existing = session.pushSubscriptions ?? [];
-  const nextSubs = existing.filter((s) => s.endpoint !== trimmed);
+  const nextSubs = existing.filter(
+    (s) => !(s.endpoint === trimmed && s.actorKey === actorKey),
+  );
   if (nextSubs.length === existing.length) {
     return session;
   }
@@ -1012,6 +1019,7 @@ export function removePushSubscription(
   return {
     ...cloned,
     pushSubscriptions: nextSubs,
+    version: session.version + 1,
   };
 }
 
@@ -1032,5 +1040,6 @@ export function prunePushSubscriptions(
   return {
     ...cloned,
     pushSubscriptions: nextSubs,
+    version: session.version + 1,
   };
 }
