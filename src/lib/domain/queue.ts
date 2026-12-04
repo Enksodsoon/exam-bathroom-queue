@@ -746,7 +746,7 @@ export function reorderQueuedEntry(
   }
 
   if (targetPos === currentPos) {
-    return cloneSession(session);
+    return session;
   }
 
   const nextEntries = session.entries.map(cloneEntry);
