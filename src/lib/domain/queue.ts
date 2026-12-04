@@ -25,7 +25,7 @@ const MAX_STUDENT_NUMBER_LENGTH = 32;
 const MAX_ENTRIES_PER_SESSION = 500;
 const MAX_STAFF_PER_SESSION = 50;
 const MAX_UNDO_HISTORY = 10;
-const MAX_PUSH_SUBSCRIPTIONS = 50;
+const MAX_PUSH_SUBSCRIPTIONS = 200;
 
 function defaultIdGenerator(): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
