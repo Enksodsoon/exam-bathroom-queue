@@ -29,6 +29,7 @@ describe("push subscription domain helpers", () => {
       1_700_000_001_000,
     );
 
+    expect(sub1.version).toBe(initial.version + 1);
     expect(sub1.pushSubscriptions).toHaveLength(1);
     expect(sub1.pushSubscriptions?.[0]).toMatchObject({
       endpoint: "https://push.example.com/sub/1",
@@ -81,8 +82,10 @@ describe("push subscription domain helpers", () => {
     const removed = removePushSubscription(
       pruned,
       "https://push.example.com/sub/2",
+      "controller",
     );
     expect(removed.pushSubscriptions).toHaveLength(0);
+    expect(removed.version).toBe(pruned.version + 1);
   });
 
   it("atomically acknowledges alerts and prunes staff tokens + staff push subscriptions on rotateInvite", () => {
