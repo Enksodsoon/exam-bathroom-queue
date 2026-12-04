@@ -29,7 +29,7 @@ export async function GET(
       throw new ApiHttpError(404, "NOT_FOUND", `Session '${id}' not found`);
     }
 
-    verifyActorAuth(request, session);
+    const actor = verifyActorAuth(request, session);
 
     const nowMs = Date.now();
     if (sinceVersion !== null && sinceVersion === session.version) {
@@ -49,7 +49,7 @@ export async function GET(
       );
     }
 
-    const snapshot = toSessionSnapshot(session, nowMs);
+    const snapshot = toSessionSnapshot(session, nowMs, { includeInvite: actor.role === "controller" });
     return apiJson(
       {
         unchanged: false,
