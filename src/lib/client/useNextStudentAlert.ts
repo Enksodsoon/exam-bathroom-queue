@@ -40,6 +40,17 @@ interface AlertRuntimeState {
 
 type AudioContextConstructor = typeof AudioContext;
 
+function vibrateForNextStudent(): boolean {
+  if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") {
+    return false;
+  }
+  try {
+    return navigator.vibrate([180, 80, 180]);
+  } catch {
+    return false;
+  }
+}
+
 function getAudioContextConstructor(): AudioContextConstructor | null {
   if (typeof window === "undefined") {
     return null;
@@ -359,36 +370,45 @@ export function useNextStudentAlert(
 
       if (evaluation.type === "trigger") {
         const isMuted = mutedRef.current;
+        const isVisible =
+          typeof document !== "undefined" &&
+          document.visibilityState === "visible";
+        const didVibrate = !isMuted && isVisible && vibrateForNextStudent();
 
-        if (!isMuted) {
-          if (
-            typeof document !== "undefined" &&
-            document.visibilityState === "hidden" &&
-            typeof Notification !== "undefined" &&
-            Notification.permission === "granted" &&
-            "serviceWorker" in navigator
-          ) {
-            const activeSessionId = sessionIdRef.current;
-            const tag = activeSessionId
-              ? `examq-next-${activeSessionId}-${evaluation.alert.sex}-${evaluation.alert.seq}`
-              : `examq-next-${evaluation.alert.sex}-${evaluation.alert.seq}`;
-            const targetUrl = activeSessionId
-              ? `/s/${encodeURIComponent(activeSessionId)}`
-              : "/";
+        if (
+          !isMuted &&
+          typeof document !== "undefined" &&
+          document.visibilityState === "hidden" &&
+          typeof Notification !== "undefined" &&
+          Notification.permission === "granted" &&
+          "serviceWorker" in navigator
+        ) {
+          const activeSessionId = sessionIdRef.current;
+          const tag = activeSessionId
+            ? "examq-next-" + activeSessionId + "-" + evaluation.alert.sex + "-" + evaluation.alert.seq
+            : "examq-next-" + evaluation.alert.sex + "-" + evaluation.alert.seq;
+          const targetUrl = activeSessionId
+            ? "/s/" + encodeURIComponent(activeSessionId)
+            : "/";
 
-            void navigator.serviceWorker.ready
-              .then((reg) =>
-                reg.showNotification("ExamQ · Queue updated", {
-                  body: "Open ExamQ to check the current queue.",
-                  icon: "/icons/icon-192.png",
-                  badge: "/icons/icon-192.png",
-                  tag,
-                  silent: true,
-                  data: { url: targetUrl },
-                }),
-              )
-              .catch(() => {});
-          }
+          // Server push handles subscribed devices. This local fallback is only
+          // for browsers that have not subscribed, preventing duplicate alerts.
+          void navigator.serviceWorker.ready
+            .then(async (reg) => {
+              const subscription = await reg.pushManager
+                .getSubscription()
+                .catch(() => null);
+              if (subscription) return;
+              return reg.showNotification("ExamQ · Next student", {
+                body: "A student is ready. Tap to open the queue.",
+                icon: "/icons/icon-192.png",
+                badge: "/icons/icon-192.png",
+                tag,
+                vibrate: [180, 80, 180],
+                data: { url: targetUrl },
+              } as NotificationOptions & { vibrate: number[] });
+            })
+            .catch(() => {});
         }
 
         const isStillNext =
@@ -397,7 +417,8 @@ export function useNextStudentAlert(
         setAlertState((prev) => ({
           activeAlert: isStillNext ? evaluation.alert : null,
           audioAlertCount: prev.audioAlertCount,
-          vibrateAlertCount: prev.vibrateAlertCount,
+          vibrateAlertCount:
+            prev.vibrateAlertCount + (didVibrate ? evaluation.triggerCount : 0),
           visualAlertCount: prev.visualAlertCount + evaluation.triggerCount,
           lastAlertSeq: evaluation.alert.seq,
         }));
