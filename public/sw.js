@@ -9,7 +9,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("push", (event) => {
   let payload = {
     title: "ExamQ · Next Student",
-    body: "Queue updated",
+    body: "A student is ready. Tap to open the queue.",
     tag: "examq-next",
     url: "/",
   };
@@ -35,7 +35,7 @@ self.addEventListener("push", (event) => {
       tag: payload.tag,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-      silent: true,
+      vibrate: [180, 80, 180],
       requireInteraction: false,
       data: { url: payload.url },
     }),
