@@ -158,6 +158,15 @@ export class UpstashRedisSessionStore implements SessionStore {
       }
 
       const { session: nextSession, result } = mutator(current);
+      if (nextSession === current) {
+        return { session: current, result };
+      }
+      if (nextSession.version !== current.version + 1) {
+        throw new StorageError(
+          "CORRUPT_DATA",
+          "Session mutations must advance the version by exactly one",
+        );
+      }
       const status = await this.redis.eval<[number, string, number], number>(
         CAS_LUA_SCRIPT,
         [key],
