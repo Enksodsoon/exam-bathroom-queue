@@ -500,7 +500,10 @@ describe("Tier 5 Adversarial Unit Tests", () => {
       await store.create(s);
       forceEvalCode = 99;
       await expect(
-        store.mutate("cas-r", (curr) => ({ session: curr, result: null })),
+        store.mutate("cas-r", (curr) => ({
+          session: { ...curr, version: curr.version + 1 },
+          result: null,
+        })),
       ).rejects.toMatchObject({ code: "CORRUPT_DATA" });
 
       forceGetError = new Error("Redis network timeout");
