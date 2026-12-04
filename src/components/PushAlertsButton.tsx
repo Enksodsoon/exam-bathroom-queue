@@ -16,45 +16,40 @@ export function PushAlertsButton({ push }: PushAlertsButtonProps) {
   }
 
   const isDenied = push.permission === "denied";
-  const label = push.isSubscribed
-    ? t.turnOffAlerts
-    : isDenied
-      ? t.pushBlocked
-      : t.enableAlerts;
-
-  const title = push.isSubscribed
-    ? t.pushOnTitle
-    : isDenied
-      ? t.pushBlockedTitle
-      : t.pushOffTitle;
+  const needsHomeScreenInstall = push.isIosBrowserNotStandalone;
+  const title = needsHomeScreenInstall
+    ? t.iosHelpHint
+    : push.isSubscribed
+      ? t.pushOnTitle
+      : isDenied
+        ? t.pushBlockedTitle
+        : t.pushOffTitle;
 
   return (
     <button
       type="button"
       data-testid="push-alerts-button"
       onClick={() => void push.togglePush()}
-      disabled={push.isBusy || isDenied}
+      disabled={push.isBusy || isDenied || needsHomeScreenInstall}
       aria-pressed={push.isSubscribed}
       aria-label={title}
       title={title}
-      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus:ring-2 focus:ring-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus:ring-2 focus:ring-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
         push.isSubscribed
           ? "bg-emerald-700 text-white hover:bg-emerald-800"
-          : isDenied
+          : isDenied || needsHomeScreenInstall
             ? "bg-rose-100 text-rose-900 dark:bg-rose-950/70 dark:text-rose-200"
             : "bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       }`}
     >
-      {isDenied ? (
+      {isDenied || needsHomeScreenInstall ? (
         <BellOffIcon className="h-4 w-4" />
       ) : (
         <BellIcon className="h-4 w-4" />
       )}
-      <span>{label}</span>
     </button>
   );
 }
-
 export function PushAlertsNotice({
   push,
 }: PushAlertsButtonProps) {
