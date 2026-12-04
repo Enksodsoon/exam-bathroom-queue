@@ -28,7 +28,7 @@ export async function POST(
       return { session: nextSession, result: null };
     });
 
-    const snapshot = toSessionSnapshot(session, Date.now());
+    const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite: true });
     return apiJson({ snapshot }, 200);
   } catch (err) {
     return handleApiError(err);
