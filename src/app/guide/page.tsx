@@ -24,7 +24,10 @@ export default function GuidePage() {
         );
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
+    <main
+      id="main-content"
+      className="mx-auto min-h-screen w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-10"
+    >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href={latestSession ? `/s/${encodeURIComponent(latestSession.sessionId)}` : "/"}
@@ -67,8 +70,9 @@ export default function GuidePage() {
               <button
                 key={role}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setRoleFilter(role)}
-                className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold transition focus:ring-2 focus:ring-slate-400 focus:outline-none ${
+                className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                   active
                     ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                     : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -89,7 +93,7 @@ export default function GuidePage() {
             <a
               key={section.id}
               href={`#${section.id}`}
-              className="inline-flex min-h-[36px] items-center rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {section.title}
             </a>

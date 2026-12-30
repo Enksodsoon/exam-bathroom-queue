@@ -15,6 +15,7 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
   const launch = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -43,8 +44,50 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
     const handleVisibility = () => {
       if (document.hidden) close();
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key === "Tab") {
+        const container = dialogRef.current;
+        if (!container) return;
+        const focusables = Array.from(
+          container.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusables.length <= 1) {
+          event.preventDefault();
+          (focusables[0] ?? closeButton.current)?.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !container.contains(document.activeElement)
+          ) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !container.contains(document.activeElement)
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
     document.addEventListener("visibilitychange", handleVisibility);
-    return () => document.removeEventListener("visibilitychange", handleVisibility);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [close, open]);
 
   async function start() {
@@ -52,7 +95,7 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
     const current = attempt.current;
     setOpen(true);
     setReady(false);
-    setMessage("Starting camera…");
+    setMessage(t.qrScannerStarting);
     if (!navigator.mediaDevices?.getUserMedia) {
       setMessage(t.qrScannerNoCamera);
       return;
@@ -134,15 +177,13 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
           id="home-qr-scanner"
           role="dialog"
           aria-modal="true"
-          aria-label="Staff QR scanner"
+          aria-label={t.scannerModalTitle}
           data-testid="qr-scanner-modal"
           onClick={close}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") close();
-          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
         >
           <section
+            ref={dialogRef}
             onClick={(e) => e.stopPropagation()}
             className="flex w-full max-w-md flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
           >
@@ -156,7 +197,7 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
                 onClick={close}
                 aria-label={t.closeQrScanner}
                 title={t.closeQrScanner}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-800 transition hover:bg-slate-200 focus-visible:outline-2 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-800 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
@@ -168,7 +209,7 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
                 muted
                 playsInline
                 autoPlay
-                aria-label="Camera preview"
+                aria-label={t.cameraPreviewAria}
                 className={`aspect-square w-full object-cover ${ready ? "" : "opacity-80"}`}
               />
             </div>

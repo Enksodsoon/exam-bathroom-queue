@@ -13,6 +13,7 @@ export interface Translations {
   close: string;
   confirm: string;
   loading: string;
+  connectingLabel: string;
   liveSync: string;
   reconnecting: string;
   reconnectingShort: string;
@@ -20,6 +21,7 @@ export interface Translations {
   switchToDark: string;
   switchToLight: string;
   switchLanguageLabel: string;
+  skipToContent: string;
 
   // Home
   newExam: string;
@@ -28,6 +30,8 @@ export interface Translations {
   starting: string;
   unableToStart: string;
   joinSession: string;
+  joinSessionAria: string;
+  sessionInputAria: string;
   staffLinkPlaceholder: string;
   pasteLinkError: string;
   joinButton: string;
@@ -35,6 +39,8 @@ export interface Translations {
   // QR Scanner
   scanQrCode: string;
   closeQrScanner: string;
+  qrScannerStarting: string;
+  cameraPreviewAria: string;
   qrScannerHint: string;
   qrScannerNoCamera: string;
   qrScannerBlocked: string;
@@ -42,13 +48,21 @@ export interface Translations {
 
   // Staff Join
   staffCheckIn: string;
+  yourNameAria: string;
   yourNamePlaceholder: string;
   joining: string;
   enterNameError: string;
+  maxLabelCharsError: string;
   failedJoinError: string;
+  inviteRotatedNotice: string;
+  controllerKeyInvalidNotice: string;
+  missingInviteNotice: string;
+  scanNewQrLink: string;
 
   // Staff View
   submitStudentAria: string;
+  submitStudentBtnAria: string;
+  studentNumberAria: string;
   studentNumberPlaceholder: string;
   enterStudentError: string;
   maxCharsError: string;
@@ -56,6 +70,8 @@ export interface Translations {
   submitButton: string;
   addingButton: string;
   switchStaffTitle: string;
+  switchStaffConfirm: string;
+  switchStaffNeedsInvite: string;
   muteAlerts: string;
   unmuteAlerts: string;
   reconnectingStaffTitle: string;
@@ -84,6 +100,7 @@ export interface Translations {
   enableAlerts: string;
   turnOffAlerts: string;
   testLockScreen: string;
+  pushStatusPrefix: string;
   pushStatusNotEnabled: string;
   pushStatusTestNeeded: string;
   pushStatusTestSent: string;
@@ -131,8 +148,10 @@ export interface Translations {
   setupStep2Body: string;
   setupStep2Btn: string;
   timerDrawerTitle: string;
+  closeTimerAria: string;
   startTimeLabel: string;
   setStartNow: string;
+  setStartNowAria: string;
   durationMinLabel: string;
   offsetMinLabel: string;
   blocksLegend: string;
@@ -143,20 +162,34 @@ export interface Translations {
   resetBlocksBtn: string;
   confirmOverrideOnlyLabel: string;
   saveExamConfig: string;
+  saveExamConfigAria: string;
   savingConfig: string;
   timerSaved: string;
+  invalidStartTimeError: string;
+  invalidDurationError: string;
+  invalidBlockMinutesError: string;
+  confirmNoWindowError: string;
+  invalidOffsetError: string;
+  sessionClearedStatus: string;
   staffDrawerTitle: string;
+  closeStaffAria: string;
   noStaffJoined: string;
   quickAddLabel: string;
   overrideLabel: string;
+  controllerOverrideAria: string;
   addAndEnterBtn: string;
   addToQueueBtn: string;
+  addStudentBtnAria: string;
   addingBtn: string;
   outPrefix: string;
 
   // QR Share Card
   shareStaffJoin: string;
   staffJoinLinkAria: string;
+  copyLinkAria: string;
+  linkCopiedAria: string;
+  rotateInviteAria: string;
+  copyManualFallback: string;
   copied: string;
   copyLink: string;
   rotating: string;
@@ -165,15 +198,22 @@ export interface Translations {
   // Queue Column
   maleQueueTitle: string;
   femaleQueueTitle: string;
+  maleQueueAria: string;
+  femaleQueueAria: string;
   inBathroom: string;
   vacant: string;
   markReturned: string;
+  markReturnedAria: string;
   enter: string;
   enterBathroomAria: string;
+  fifoEnterDisabledHint: string;
   moveUpAria: string;
   moveDownAria: string;
   removeAria: string;
   emptyQueue: string;
+  historyLabel: string;
+  returnedStatus: string;
+  removedStatus: string;
   waitingCount: string;
   waitingBadge: string;
   moreWaiting: string;
@@ -185,6 +225,8 @@ export interface Translations {
   // Session Error / Recovery
   sessionNotFoundTitle: string;
   sessionNotFoundBody: string;
+  storageWarningController: string;
+  storageWarningStaff: string;
   startNewSession: string;
   backHome: string;
 }
@@ -202,6 +244,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     close: "Close",
     confirm: "Confirm",
     loading: "Loading",
+    connectingLabel: "Connecting…",
     liveSync: "Live Sync",
     reconnecting: "Reconnecting…",
     reconnectingShort: "Reconnecting…",
@@ -209,6 +252,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     switchToDark: "Switch to dark mode",
     switchToLight: "Switch to light mode",
     switchLanguageLabel: "Switch language to Thai",
+    skipToContent: "Skip to main content",
 
     newExam: "New Exam",
     createExamAria: "Create Exam Session",
@@ -216,24 +260,39 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     starting: "Starting…",
     unableToStart: "Unable to start session.",
     joinSession: "Join Session",
-    staffLinkPlaceholder: "Staff link or code",
-    pasteLinkError: "Paste a staff link or enter a code.",
+    joinSessionAria: "Join Session",
+    sessionInputAria: "Session ID or Link",
+    staffLinkPlaceholder: "Paste staff invite link",
+    pasteLinkError: "Paste the full staff invite link from the controller.",
     joinButton: "Join",
 
     scanQrCode: "Scan QR code",
     closeQrScanner: "Close scanner",
+    qrScannerStarting: "Starting camera…",
+    cameraPreviewAria: "Camera preview",
     qrScannerHint: "Point camera at the controller's QR code.",
     qrScannerNoCamera: "Camera unavailable here. Paste the link below instead.",
     qrScannerBlocked: "Camera blocked. Paste the link below.",
     qrScannerNotExamQ: "Wrong QR. Use the staff invite.",
 
     staffCheckIn: "Staff Check-In",
+    yourNameAria: "Your Name or Label",
     yourNamePlaceholder: "Your name or room",
     joining: "Joining…",
     enterNameError: "Enter your name or hall label.",
+    maxLabelCharsError: "Max 40 characters.",
     failedJoinError: "Failed to join session.",
+    inviteRotatedNotice:
+      "Your session link was refreshed by the controller. Scan the latest QR code to rejoin.",
+    controllerKeyInvalidNotice:
+      "Controller link is invalid or expired. Ask the controller for a valid link.",
+    missingInviteNotice:
+      "This link is missing an invite code. Ask the controller to show the QR code or share the full invite link.",
+    scanNewQrLink: "Scan QR on Home",
 
     submitStudentAria: "Submit Student to Bathroom Queue",
+    submitStudentBtnAria: "Submit Student",
+    studentNumberAria: "Student Number",
     studentNumberPlaceholder: "Student #",
     enterStudentError: "Enter a student number.",
     maxCharsError: "Max 32 characters.",
@@ -241,6 +300,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     submitButton: "Submit",
     addingButton: "Adding…",
     switchStaffTitle: "Switch Staff",
+    switchStaffConfirm: "Switch staff?",
+    switchStaffNeedsInvite: "Needs QR or invite link to rejoin.",
     muteAlerts: "Mute Alerts",
     unmuteAlerts: "Unmute Alerts",
     reconnectingStaffTitle: "Reconnecting. New submissions are paused.",
@@ -270,6 +331,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     enableAlerts: "Enable alerts",
     turnOffAlerts: "Turn off",
     testLockScreen: "Test lock-screen alert",
+    pushStatusPrefix: "Push",
     pushStatusNotEnabled: "Not enabled",
     pushStatusTestNeeded: "Test needed",
     pushStatusTestSent: "Test acknowledged",
@@ -283,7 +345,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     authorRole: "Creator & Developer",
     copyrightNotice: "© 2026 Piyakawin Sodsoon",
     guideLabel: "Guide",
-    guideAria: "Open instruction manual",
+    guideAria: "Guide — Open instruction manual",
     backToApp: "Back to ExamQ",
     exportCsv: "Export CSV",
     exportCsvAria: "Export exam log as CSV",
@@ -316,8 +378,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     setupStep2Body: "Share the staff QR or link. This step clears once the first proctor joins.",
     setupStep2Btn: "Invite proctors",
     timerDrawerTitle: "Exam Timer",
+    closeTimerAria: "Close Timer",
     startTimeLabel: "Start Time",
     setStartNow: "Set Start = Now",
+    setStartNowAria: "Set Start = Now",
     durationMinLabel: "Duration (min)",
     offsetMinLabel: "Offset (min)",
     blocksLegend: "Bathroom request blocks",
@@ -329,19 +393,34 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     confirmOverrideOnlyLabel:
       "These blocks leave no normal bathroom window. Confirm override-only exam.",
     saveExamConfig: "Save Exam Config",
+    saveExamConfigAria: "Save Exam Config",
     savingConfig: "Saving…",
     timerSaved: "Timer saved.",
+    invalidStartTimeError: "Enter a valid start time.",
+    invalidDurationError: "Use whole minutes (1 or more).",
+    invalidBlockMinutesError: "Use whole minutes from 0 to 180 minutes.",
+    confirmNoWindowError:
+      "Confirm that there is no normal bathroom window before saving.",
+    invalidOffsetError: "Offset must be a number.",
+    sessionClearedStatus: "Session cleared.",
     staffDrawerTitle: "Checked In Staff",
+    closeStaffAria: "Close Staff List",
     noStaffJoined: "No staff joined yet.",
     quickAddLabel: "Quick Add",
     overrideLabel: "Override",
+    controllerOverrideAria: "Controller Override",
     addAndEnterBtn: "Add & Enter",
     addToQueueBtn: "Add to Queue",
+    addStudentBtnAria: "Add Student",
     addingBtn: "Adding…",
     outPrefix: "Out:",
 
     shareStaffJoin: "Share Staff Join",
     staffJoinLinkAria: "Staff Join Link",
+    copyLinkAria: "Copy Link",
+    linkCopiedAria: "Link Copied",
+    rotateInviteAria: "Rotate Join Link",
+    copyManualFallback: "Clipboard unavailable — link selected for manual copy.",
     copied: "Copied",
     copyLink: "Copy",
     rotating: "Rotating…",
@@ -349,24 +428,33 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
 
     maleQueueTitle: "Male",
     femaleQueueTitle: "Female",
+    maleQueueAria: "Male Queue",
+    femaleQueueAria: "Female Queue",
     inBathroom: "In Bathroom",
     vacant: "Vacant",
     markReturned: "Mark Returned",
+    markReturnedAria: "Mark Returned",
     enter: "Enter",
     enterBathroomAria: "Enter Bathroom",
+    fifoEnterDisabledHint: "Move to #1 or enable Override to admit out of order",
     moveUpAria: "Move Up",
     moveDownAria: "Move Down",
     removeAria: "Remove",
     emptyQueue: "Empty queue",
+    historyLabel: "History",
+    returnedStatus: "Returned",
+    removedStatus: "Removed",
     waitingCount: "waiting",
     waitingBadge: "Waiting",
     moreWaiting: "more waiting",
 
     nextUp: "Next",
-    dismissAlertAria: "Dismiss alert",
+    dismissAlertAria: "Dismiss",
 
     sessionNotFoundTitle: "Session Not Found",
     sessionNotFoundBody: "Expired or invalid ID.",
+    storageWarningController: "Reloading may end controller access.",
+    storageWarningStaff: "Reloading requires joining again.",
     startNewSession: "Start New Session",
     backHome: "Back to Home",
   },
@@ -382,6 +470,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     close: "ปิด",
     confirm: "ยืนยัน",
     loading: "กำลังโหลด",
+    connectingLabel: "กำลังเชื่อมต่อ…",
     liveSync: "ซิงค์สด",
     reconnecting: "กำลังเชื่อมต่อใหม่…",
     reconnectingShort: "เชื่อมต่อใหม่",
@@ -389,31 +478,47 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     switchToDark: "สลับเป็นโหมดมืด",
     switchToLight: "สลับเป็นโหมดสว่าง",
     switchLanguageLabel: "Switch language to English",
+    skipToContent: "ข้ามไปยังเนื้อหาหลัก",
 
     newExam: "สร้างห้องสอบใหม่",
-    createExamAria: "Create Exam Session",
+    createExamAria: "สร้างห้องสอบใหม่",
     create: "สร้างห้อง",
     starting: "กำลังสร้าง…",
     unableToStart: "ไม่สามารถสร้างห้องสอบได้",
     joinSession: "เข้าร่วมห้องสอบ",
-    staffLinkPlaceholder: "วางลิงก์หรือรหัสห้อง",
-    pasteLinkError: "กรุณาวางลิงก์หรือกรอกรหัสห้องสอบ",
+    joinSessionAria: "เข้าร่วมห้องสอบ",
+    sessionInputAria: "ลิงก์หรือรหัสห้องสอบ",
+    staffLinkPlaceholder: "วางลิงก์เชิญผู้ช่วยคุมสอบ",
+    pasteLinkError: "กรุณาวางลิงก์เชิญผู้ช่วยคุมสอบจากผู้คุมสอบหลัก",
     joinButton: "เข้าร่วม",
 
     scanQrCode: "สแกน QR โค้ด",
     closeQrScanner: "ปิดกล้องสแกน QR",
+    qrScannerStarting: "กำลังเปิดกล้อง…",
+    cameraPreviewAria: "ภาพตัวอย่างจากกล้อง",
     qrScannerHint: "เล็งกล้องไปที่ QR โค้ดของผู้คุมสอบหลัก",
     qrScannerNoCamera: "ไม่สามารถใช้กล้องได้ กรุณาวางลิงก์ด้านล่างแทน",
     qrScannerBlocked: "ไม่ได้รับอนุญาตใช้กล้อง กรุณาอนุญาตหรือวางลิงก์ด้านล่าง",
     qrScannerNotExamQ: "QR โค้ดนี้ไม่ใช่ลิงก์เข้าร่วม ExamQ",
 
     staffCheckIn: "ลงชื่อผู้ช่วยคุมสอบ",
+    yourNameAria: "ชื่อหรือห้องสอบของคุณ",
     yourNamePlaceholder: "ชื่อหรือห้องสอบของคุณ",
     joining: "กำลังเข้าร่วม…",
     enterNameError: "กรุณากรอกชื่อของคุณ",
+    maxLabelCharsError: "ไม่เกิน 40 ตัวอักษร",
     failedJoinError: "เข้าร่วมห้องสอบไม่สำเร็จ",
+    inviteRotatedNotice:
+      "ผู้คุมสอบหลักเปลี่ยนลิงก์เชิญแล้ว กรุณาสแกน QR โค้ดล่าสุดเพื่อเข้าร่วมใหม่",
+    controllerKeyInvalidNotice:
+      "ลิงก์ผู้คุมสอบหลักไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่จากผู้คุมสอบหลัก",
+    missingInviteNotice:
+      "ลิงก์นี้ไม่มีรหัสเชิญ กรุณาสแกน QR โค้ดหรือใช้ลิงก์เชิญเต็มจากผู้คุมสอบหลัก",
+    scanNewQrLink: "ไปหน้าหลักเพื่อสแกน QR",
 
     submitStudentAria: "ส่งเลขประจำตัวผู้เข้าสอบเข้าคิว",
+    submitStudentBtnAria: "ส่งเข้าคิว",
+    studentNumberAria: "เลขประจำตัวผู้เข้าสอบ",
     studentNumberPlaceholder: "เลขประจำตัวผู้เข้าสอบ",
     enterStudentError: "กรุณากรอกเลขประจำตัว",
     maxCharsError: "ไม่เกิน 32 ตัวอักษร",
@@ -421,6 +526,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     submitButton: "ส่งเข้าคิว",
     addingButton: "กำลังส่ง…",
     switchStaffTitle: "เปลี่ยนชื่อผู้ช่วย",
+    switchStaffConfirm: "เปลี่ยนผู้ช่วย?",
+    switchStaffNeedsInvite: "ต้องสแกน QR หรือใช้ลิงก์เชิญเพื่อเข้าใหม่",
     muteAlerts: "ปิดเสียงเตือน",
     unmuteAlerts: "เปิดเสียงเตือน",
     reconnectingStaffTitle: "กำลังเชื่อมต่อใหม่ งดส่งคิวชั่วคราว",
@@ -450,6 +557,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     enableAlerts: "เปิดแจ้งเตือน",
     turnOffAlerts: "ปิดแจ้งเตือน",
     testLockScreen: "ทดสอบแจ้งเตือนหน้าจอล็อก",
+    pushStatusPrefix: "แจ้งเตือน",
     pushStatusNotEnabled: "ยังไม่เปิด",
     pushStatusTestNeeded: "รอทดสอบ",
     pushStatusTestSent: "ทดสอบแล้ว",
@@ -463,7 +571,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     authorRole: "ผู้พัฒนาและออกแบบระบบ",
     copyrightNotice: "© 2026 ปิยกวิน สดสุ่น",
     guideLabel: "คู่มือ",
-    guideAria: "เปิดคู่มือการใช้งาน",
+    guideAria: "คู่มือ — เปิดคู่มือการใช้งาน",
     backToApp: "กลับหน้าหลัก",
     exportCsv: "ส่งออก CSV",
     exportCsvAria: "ส่งออกบันทึกคิวเป็นไฟล์ CSV (Excel)",
@@ -496,8 +604,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     setupStep2Body: "แชร์ QR หรือลิงก์ให้ผู้ช่วย ขั้นตอนนี้จะหายไปเมื่อมีผู้ช่วยเข้าร่วม",
     setupStep2Btn: "เชิญผู้ช่วย",
     timerDrawerTitle: "ตั้งเวลาสอบ",
+    closeTimerAria: "ปิดตั้งเวลาสอบ",
     startTimeLabel: "เวลาเริ่มสอบ",
     setStartNow: "ตั้งเริ่ม = ตอนนี้",
+    setStartNowAria: "ตั้งเวลาเริ่มเป็นตอนนี้",
     durationMinLabel: "ระยะเวลา (นาที)",
     offsetMinLabel: "ชดเชยเวลา (นาที)",
     blocksLegend: "ช่วงงดขอเข้าห้องน้ำ",
@@ -509,19 +619,33 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     confirmOverrideOnlyLabel:
       "ช่วงงดครอบคลุมเวลาสอบทั้งหมด ยืนยันเปิดใช้เฉพาะผู้คุมสอบหลักเท่านั้น",
     saveExamConfig: "บันทึกเวลาสอบ",
+    saveExamConfigAria: "บันทึกเวลาสอบ",
     savingConfig: "กำลังบันทึก…",
     timerSaved: "บันทึกเวลาสอบแล้ว",
+    invalidStartTimeError: "กรุณากรอกเวลาเริ่มสอบให้ถูกต้อง",
+    invalidDurationError: "กรุณากรอกจำนวนเต็มอย่างน้อย 1 นาที",
+    invalidBlockMinutesError: "กรุณากรอกจำนวนเต็มระหว่าง 0 ถึง 180 นาที",
+    confirmNoWindowError: "กรุณายืนยันว่าไม่มีช่วงขอเข้าห้องน้ำปกติก่อนบันทึก",
+    invalidOffsetError: "ค่าชดเชยเวลาต้องเป็นตัวเลข",
+    sessionClearedStatus: "ล้างข้อมูลคิวแล้ว",
     staffDrawerTitle: "ผู้ช่วยที่ลงชื่อแล้ว",
+    closeStaffAria: "ปิดรายชื่อผู้ช่วย",
     noStaffJoined: "ยังไม่มีผู้ช่วยเข้าร่วม",
     quickAddLabel: "เพิ่มด่วน",
     overrideLabel: "กรณีพิเศษ",
+    controllerOverrideAria: "กรณีพิเศษ (ข้ามช่วงงด)",
     addAndEnterBtn: "เพิ่มและเข้าเลย",
     addToQueueBtn: "เพิ่มเข้าคิว",
+    addStudentBtnAria: "เพิ่มเข้าคิว",
     addingBtn: "กำลังเพิ่ม…",
     outPrefix: "อยู่ในห้องน้ำ:",
 
     shareStaffJoin: "แชร์ลิงก์ผู้ช่วย",
-    staffJoinLinkAria: "Staff Join Link",
+    staffJoinLinkAria: "ลิงก์เข้าร่วมสำหรับผู้ช่วย",
+    copyLinkAria: "คัดลอกลิงก์",
+    linkCopiedAria: "คัดลอกลิงก์แล้ว",
+    rotateInviteAria: "เปลี่ยนลิงก์เชิญใหม่",
+    copyManualFallback: "ไม่สามารถคัดลอกอัตโนมัติได้ เลือกลิงก์ไว้ให้คัดลอกแล้ว",
     copied: "คัดลอกแล้ว",
     copyLink: "คัดลอก",
     rotating: "กำลังเปลี่ยน…",
@@ -529,15 +653,22 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
 
     maleQueueTitle: "ชาย",
     femaleQueueTitle: "หญิง",
+    maleQueueAria: "คิวชาย",
+    femaleQueueAria: "คิวหญิง",
     inBathroom: "กำลังเข้าห้องน้ำ",
     vacant: "ว่าง",
     markReturned: "กลับแล้ว",
+    markReturnedAria: "กลับแล้ว",
     enter: "เข้า",
-    enterBathroomAria: "Enter Bathroom",
+    enterBathroomAria: "เข้าห้องน้ำ",
+    fifoEnterDisabledHint: "เลื่อนขึ้นลำดับที่ 1 หรือเปิดกรณีพิเศษเพื่ออนุญาตข้ามคิว",
     moveUpAria: "เลื่อนขึ้น",
     moveDownAria: "เลื่อนลง",
     removeAria: "นำออก",
     emptyQueue: "ไม่มีคิว",
+    historyLabel: "ประวัติ",
+    returnedStatus: "กลับแล้ว",
+    removedStatus: "นำออกแล้ว",
     waitingCount: "คนรอ",
     waitingBadge: "รอคิว",
     moreWaiting: "คนรอเพิ่มเติม",
@@ -547,6 +678,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
 
     sessionNotFoundTitle: "ไม่พบห้องสอบ",
     sessionNotFoundBody: "ลิงก์หมดอายุหรือรหัสไม่ถูกต้อง",
+    storageWarningController: "การรีเฟรชหน้าอาจทำให้สิทธิ์ผู้คุมสอบหลักหลุด",
+    storageWarningStaff: "การรีเฟรชหน้าจะต้องลงชื่อเข้าร่วมใหม่",
     startNewSession: "สร้างห้องสอบใหม่",
     backHome: "หน้าหลัก",
   },

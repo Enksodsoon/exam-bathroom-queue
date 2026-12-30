@@ -47,6 +47,8 @@ import {
   QrIcon,
   ResetIcon,
   ShieldIcon,
+  TrashIcon,
+  UndoIcon,
   UsersIcon,
 } from "./Icons";
 import { PushAlertsButton, PushAlertsNotice } from "./PushAlertsButton";
@@ -95,6 +97,8 @@ export function ControllerDashboard({
   const timerBtnRef = useRef<HTMLButtonElement | null>(null);
   const qrBtnRef = useRef<HTMLButtonElement | null>(null);
   const staffBtnRef = useRef<HTMLButtonElement | null>(null);
+  const timerDrawerRef = useRef<HTMLElement | null>(null);
+  const qrDrawerWrapRef = useRef<HTMLDivElement | null>(null);
   const lastDrawerRef = useRef<ActiveDrawer>(null);
   const [rotatingInvite, setRotatingInvite] = useState(false);
   const [confirmShortDuration, setConfirmShortDuration] = useState(false);
@@ -155,15 +159,15 @@ export function ControllerDashboard({
 
   if (!snapshot) {
     return (
-      <div className="mx-auto max-w-4xl space-y-3 rounded-3xl border border-slate-200/90 bg-white p-8 text-center text-sm break-words [overflow-wrap:anywhere] text-slate-500 shadow-xs">
-        <p className="text-xs">Connecting…</p>
+      <div className="mx-auto max-w-4xl space-y-3 rounded-3xl border border-slate-200/90 bg-white p-8 text-center text-sm break-words [overflow-wrap:anywhere] text-slate-500 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+        <p className="text-xs">{t.connectingLabel}</p>
         {syncError && (
           <div
             role="alert"
             data-testid="initial-sync-error"
-            className="min-w-0 max-w-full rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs break-words [overflow-wrap:anywhere] text-amber-900"
+            className="min-w-0 max-w-full rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs break-words [overflow-wrap:anywhere] text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
           >
-            Reconnecting…
+            {t.reconnecting}
           </div>
         )}
       </div>
@@ -243,7 +247,7 @@ export function ControllerDashboard({
       setConfigMessageState({
         clearedSeq: currentClearedSeq,
         tone: "error",
-        text: "Enter a valid start time.",
+        text: t.invalidStartTimeError,
       });
       return;
     }
@@ -257,7 +261,7 @@ export function ControllerDashboard({
       setConfigMessageState({
         clearedSeq: currentClearedSeq,
         tone: "error",
-        text: "Use whole minutes (1 or more).",
+        text: t.invalidDurationError,
       });
       return;
     }
@@ -266,7 +270,7 @@ export function ControllerDashboard({
       setConfigMessageState({
         clearedSeq: currentClearedSeq,
         tone: "error",
-        text: `Use whole minutes from 0 to ${MAX_BLOCK_MINUTES} minutes.`,
+        text: t.invalidBlockMinutesError,
       });
       return;
     }
@@ -275,7 +279,7 @@ export function ControllerDashboard({
       setConfigMessageState({
         clearedSeq: currentClearedSeq,
         tone: "error",
-        text: "Confirm that there is no normal bathroom window before saving.",
+        text: t.confirmNoWindowError,
       });
       return;
     }
@@ -285,7 +289,7 @@ export function ControllerDashboard({
       setConfigMessageState({
         clearedSeq: currentClearedSeq,
         tone: "error",
-        text: "Offset must be a number.",
+        text: t.invalidOffsetError,
       });
       return;
     }
@@ -337,7 +341,7 @@ export function ControllerDashboard({
       setStudentMessageState({
         clearedSeq: currentClearedSeq,
         tone: "error",
-        text: "Enter a student number.",
+        text: t.enterStudentError,
       });
       return;
     }
@@ -486,7 +490,7 @@ export function ControllerDashboard({
         setConfirmingClear(false);
         setClearMessage({
           tone: "success",
-          text: "Session cleared.",
+          text: t.sessionClearedStatus,
         });
       });
     } catch (err) {
@@ -580,10 +584,13 @@ export function ControllerDashboard({
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">
+        {t.appName} · {t.controller} · {sessionId}
+      </h1>
       {/* Slim Focus-First Top Bar */}
-      <header className="rounded-3xl border border-slate-200/90 bg-white px-4 py-2.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+      <header className="rounded-3xl border border-slate-200/90 bg-white px-3 py-2 shadow-xs sm:px-4 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span
               data-testid="window-status-badge"
               data-window-status={snapshot.windowStatus}
@@ -640,9 +647,9 @@ export function ControllerDashboard({
               type="button"
               onClick={() => toggleDrawer("timer")}
               aria-expanded={activeDrawer === "timer"}
-              aria-label="Exam Timer Settings"
+              aria-label={t.timerAria}
               title={t.timerAria}
-              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus:ring-2 focus:ring-slate-400 focus:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 activeDrawer === "timer"
                   ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -657,9 +664,9 @@ export function ControllerDashboard({
               type="button"
               onClick={() => toggleDrawer("qr")}
               aria-expanded={activeDrawer === "qr"}
-              aria-label="Share QR Code"
+              aria-label={t.qrAria}
               title={t.qrAria}
-              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus:ring-2 focus:ring-slate-400 focus:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 activeDrawer === "qr"
                   ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -674,9 +681,9 @@ export function ControllerDashboard({
               type="button"
               onClick={() => toggleDrawer("staff")}
               aria-expanded={activeDrawer === "staff"}
-              aria-label="Connected Staff"
+              aria-label={t.staffButtonAria}
               title={t.staffDrawerTitle}
-              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus:ring-2 focus:ring-slate-400 focus:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 activeDrawer === "staff"
                   ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -697,9 +704,9 @@ export function ControllerDashboard({
               }}
               aria-label={t.undoAria}
               title={t.undoAria}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus:ring-2 focus:ring-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              <ResetIcon className="h-3.5 w-3.5" />
+              <UndoIcon className="h-4 w-4" />
               <span className="hidden sm:inline">{t.undoBtn}</span>
             </button>
 
@@ -709,7 +716,7 @@ export function ControllerDashboard({
               onClick={() => downloadSessionCsv(snapshot, locale)}
               aria-label={t.exportCsvAria}
               title={t.exportCsvAria}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <DownloadIcon className="h-4 w-4" />
               <span className="hidden sm:inline">{t.exportCsv}</span>
@@ -721,9 +728,9 @@ export function ControllerDashboard({
               type="button"
               onClick={alert.toggleMute}
               aria-pressed={alert.muted}
-              aria-label={alert.muted ? "Unmute Alerts" : "Mute Alerts"}
+              aria-label={alert.muted ? t.unmuteAlerts : t.muteAlerts}
               title={alert.muted ? t.unmuteAlerts : t.muteAlerts}
-              className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition ${
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 alert.muted
                   ? "bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950/70 dark:text-amber-200"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -743,9 +750,9 @@ export function ControllerDashboard({
                   setConfirmingClear(true);
                   setClearMessage(null);
                 }}
-                aria-label="Clear Session"
+                aria-label={t.clearSessionAria}
                 title={t.clearSessionAria}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
               >
                 <ResetIcon className="h-4 w-4" />
               </button>
@@ -765,7 +772,7 @@ export function ControllerDashboard({
                   onClick={() => {
                     void handleClearSession(activeInBathroom.length > 0);
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-3.5 text-xs font-semibold text-white transition hover:bg-rose-800 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-3.5 text-xs font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
                 >
                   {clearingSession
                     ? "..."
@@ -777,8 +784,8 @@ export function ControllerDashboard({
                   type="button"
                   disabled={clearingSession}
                   onClick={() => setConfirmingClear(false)}
-                  aria-label="Cancel"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200"
+                  aria-label={t.cancel}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200"
                 >
                   <CloseIcon className="h-3.5 w-3.5" />
                 </button>
@@ -795,10 +802,10 @@ export function ControllerDashboard({
                 }}
                 aria-label={t.endRoomBtn}
                 title={t.endRoomBtn}
-                className="inline-flex h-11 items-center justify-center rounded-full border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 dark:border-rose-800/70 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-rose-950/60"
+                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:border-rose-800/70 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-rose-950/60"
               >
-                <CloseIcon className="h-4 w-4" />
-                <span className="hidden sm:inline">{t.endRoomBtn}</span>
+                <TrashIcon className="h-4 w-4 shrink-0" />
+                <span>{t.endRoomBtn}</span>
               </button>
             ) : (
               <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-rose-50 p-1 dark:bg-rose-950/60">
@@ -809,14 +816,14 @@ export function ControllerDashboard({
                   onClick={() => {
                     void handleEndRoom();
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-3.5 text-xs font-semibold text-white transition hover:bg-rose-800 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-3.5 text-xs font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
                 >
                   {endingRoom ? "..." : t.confirmEndRoom}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmingEndRoom(false)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-medium text-slate-600 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-slate-300"
                 >
                   {t.cancel}
                 </button>
@@ -863,10 +870,15 @@ export function ControllerDashboard({
           <button
             type="button"
             onClick={() => {
-              const button = snapshot.examConfig ? qrBtnRef.current : timerBtnRef.current;
               const drawer = snapshot.examConfig ? "qr" : "timer";
               if (activeDrawer !== drawer) toggleDrawer(drawer);
-              button?.focus();
+              requestAnimationFrame(() => {
+                if (drawer === "timer") {
+                  timerDrawerRef.current?.focus();
+                } else {
+                  qrDrawerWrapRef.current?.focus();
+                }
+              });
             }}
             className="inline-flex min-h-[44px] items-center rounded-full bg-emerald-900 px-5 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-900 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
@@ -878,8 +890,10 @@ export function ControllerDashboard({
       {/* Top-Bar Drawers (Timer / QR / Staff) */}
       {activeDrawer === "timer" && (
         <section
-          aria-label="Exam Time-Window Configuration"
-          className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          ref={timerDrawerRef}
+          tabIndex={-1}
+          aria-label={t.timerDrawerTitle}
+          className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs focus:outline-none dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -891,8 +905,8 @@ export function ControllerDashboard({
             <button
               type="button"
               onClick={closeDrawer}
-              aria-label="Close Timer"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              aria-label={t.closeTimerAria}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -915,14 +929,14 @@ export function ControllerDashboard({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                aria-label="Set Start = Now"
+                aria-label={t.setStartNowAria}
                 onClick={() =>
                   updateDraft({
                     startLocal: toDateTimeLocalValue(snapshot.serverNowMs),
                     exactStartMs: snapshot.serverNowMs,
                   })
                 }
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-500/12 px-3.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-300"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-500/12 px-3.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-emerald-500/20 dark:text-emerald-300"
               >
                 {t.setStartNow}
               </button>
@@ -933,7 +947,7 @@ export function ControllerDashboard({
                   onClick={() =>
                     updateDraft({ durationMinutes: String(mins) })
                   }
-                  className={`inline-flex min-h-[44px] items-center justify-center rounded-full border px-3.5 text-xs font-semibold transition ${
+                  className={`inline-flex min-h-[44px] items-center justify-center rounded-full border px-3.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                     activeConfig.durationMinutes === String(mins)
                       ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -948,7 +962,7 @@ export function ControllerDashboard({
                     key={mins}
                     type="button"
                     onClick={() => updateDraft({ offsetMinutes: String(mins) })}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-mono font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-mono font-medium text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     {mins > 0 ? `+${mins}m` : `${mins}m`}
                   </button>
@@ -1088,8 +1102,8 @@ export function ControllerDashboard({
             <button
               type="submit"
               disabled={savingConfig}
-              aria-label="Save Exam Config"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-slate-900 px-6 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+              aria-label={t.saveExamConfigAria}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-slate-900 px-6 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
             >
               {savingConfig ? t.savingConfig : t.saveExamConfig}
             </button>
@@ -1098,19 +1112,25 @@ export function ControllerDashboard({
       )}
 
       {activeDrawer === "qr" && (
-        <QrShareCard
-          sessionId={sessionId}
-          inviteCode={snapshot.inviteCode}
-          rotatingInvite={rotatingInvite}
-          onRotateInvite={() => {
-            void handleRotateInvite();
-          }}
-        />
+        <div
+          ref={qrDrawerWrapRef}
+          tabIndex={-1}
+          className="focus:outline-none"
+        >
+          <QrShareCard
+            sessionId={sessionId}
+            inviteCode={snapshot.inviteCode}
+            rotatingInvite={rotatingInvite}
+            onRotateInvite={() => {
+              void handleRotateInvite();
+            }}
+          />
+        </div>
       )}
 
       {activeDrawer === "staff" && (
         <section
-          aria-label="Checked In Staff"
+          aria-label={t.staffDrawerTitle}
           className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -1120,8 +1140,8 @@ export function ControllerDashboard({
             <button
               type="button"
               onClick={closeDrawer}
-              aria-label="Close Staff List"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              aria-label={t.closeStaffAria}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -1182,9 +1202,9 @@ export function ControllerDashboard({
             <button
               type="button"
               aria-pressed={addSex === "M"}
-              aria-label="Male"
+              aria-label={t.male}
               onClick={() => setAddSex("M")}
-              className={`inline-flex h-11 items-center gap-1 rounded-full px-3.5 text-xs font-semibold transition ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
                 addSex === "M"
                   ? "bg-sky-600 text-white shadow-2xs"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
@@ -1196,9 +1216,9 @@ export function ControllerDashboard({
             <button
               type="button"
               aria-pressed={addSex === "F"}
-              aria-label="Female"
+              aria-label={t.female}
               onClick={() => setAddSex("F")}
-              className={`inline-flex h-11 items-center gap-1 rounded-full px-3.5 text-xs font-semibold transition ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
                 addSex === "F"
                   ? "bg-rose-600 text-white shadow-2xs"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
@@ -1210,7 +1230,7 @@ export function ControllerDashboard({
           </div>
 
           <label htmlFor="controller-student-number" className="sr-only">
-            Student Number
+            {t.studentNumberAria}
           </label>
           <input
             id="controller-student-number"
@@ -1232,10 +1252,10 @@ export function ControllerDashboard({
             type="button"
             role="switch"
             aria-checked={overrideEnabled}
-            aria-label="Controller Override"
-            title="Controller Override (bypass time window)"
+            aria-label={t.controllerOverrideAria}
+            title={t.controllerOverrideAria}
             onClick={() => setOverrideEnabled((prev) => !prev)}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none ${
               overrideEnabled
                 ? "border-purple-300 bg-purple-100 text-purple-800 dark:border-purple-700 dark:bg-purple-950/70 dark:text-purple-200"
                 : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -1248,8 +1268,8 @@ export function ControllerDashboard({
           <button
             type="submit"
             disabled={submittingStudent}
-            aria-label="Add Student"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-900 px-5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+            aria-label={t.addStudentBtnAria}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-900 px-5 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
           >
             <PlusIcon className="h-4 w-4" />
             <span>{submittingStudent ? "..." : t.addToQueueBtn}</span>
@@ -1299,6 +1319,7 @@ export function ControllerDashboard({
           entries={snapshot.entries}
           mode="controller"
           nextEntryId={snapshot.nextBySex.M}
+          overrideEnabled={overrideEnabled}
           busyEntryIds={busyEntryIds}
           onEntryAction={(entryId, action) => {
             void handleEntryAction(entryId, action);
@@ -1312,6 +1333,7 @@ export function ControllerDashboard({
           entries={snapshot.entries}
           mode="controller"
           nextEntryId={snapshot.nextBySex.F}
+          overrideEnabled={overrideEnabled}
           busyEntryIds={busyEntryIds}
           onEntryAction={(entryId, action) => {
             void handleEntryAction(entryId, action);

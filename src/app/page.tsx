@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiClientError, createSession } from "@/lib/client/api";
 import {
+  clearControllerKey,
+  clearStaffIdentity,
   removeRecentSession,
   saveControllerKey,
   useRecentSessions,
@@ -43,7 +45,7 @@ export default function HomePage() {
       setCreateError(
         err instanceof ApiClientError
           ? err.message
-          : "Unable to start session.",
+          : t.unableToStart,
       );
       setCreating(false);
     }
@@ -61,7 +63,10 @@ export default function HomePage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center overflow-x-hidden px-5 py-10 sm:px-8">
+    <main
+      id="main-content"
+      className="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center overflow-x-hidden px-5 py-10 sm:px-8"
+    >
       <div className="mb-4 flex justify-end">
         <ThemeLangToggle />
       </div>
@@ -120,10 +125,14 @@ export default function HomePage() {
                   </Link>
                   <button
                     type="button"
-                    onClick={() => removeRecentSession(item.sessionId)}
+                    onClick={() => {
+                      clearControllerKey(item.sessionId);
+                      clearStaffIdentity(item.sessionId);
+                      removeRecentSession(item.sessionId);
+                    }}
                     aria-label={t.dismissRecentAria}
                     title={t.dismissRecentAria}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800"
                   >
                     <CloseIcon className="h-3.5 w-3.5" />
                   </button>
@@ -171,8 +180,8 @@ export default function HomePage() {
               onClick={() => {
                 void handleCreateSession();
               }}
-              aria-label="Create Exam Session"
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 focus:ring-2 focus:ring-slate-400 focus:outline-none disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+              aria-label={t.createExamAria}
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
             >
               <span>{creating ? t.starting : t.create}</span>
               <ArrowRightIcon className="h-4 w-4" />
@@ -208,7 +217,7 @@ export default function HomePage() {
             noValidate
           >
             <label htmlFor="join-session-input" className="sr-only">
-              Session ID or Link
+              {t.sessionInputAria}
             </label>
             <input
               id="join-session-input"
@@ -236,8 +245,8 @@ export default function HomePage() {
 
             <button
               type="submit"
-              aria-label="Join Session"
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              aria-label={t.joinSessionAria}
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               <span>{t.joinButton}</span>
               <ArrowRightIcon className="h-4 w-4" />

@@ -20,6 +20,7 @@ interface QueueColumnProps {
   entries: QueueEntry[];
   mode: "controller" | "staff";
   nextEntryId: string | null;
+  overrideEnabled?: boolean;
   busyEntryId?: string | null;
   busyEntryIds?: ReadonlySet<string>;
   onEntryAction?: (entryId: string, action: EntryAction) => void;
@@ -31,6 +32,7 @@ export function QueueColumn({
   entries,
   mode,
   nextEntryId,
+  overrideEnabled = false,
   busyEntryId = null,
   busyEntryIds,
   onEntryAction,
@@ -42,7 +44,7 @@ export function QueueColumn({
   const isEntryBusy = (entryId: string): boolean =>
     Boolean(busyEntryIds?.has(entryId)) || busyEntryId === entryId;
   const sexLabel = sex === "M" ? t.male : t.female;
-  const regionLabel = sex === "M" ? "Male Queue" : "Female Queue";
+  const regionLabel = sex === "M" ? t.maleQueueAria : t.femaleQueueAria;
 
   const scoped = entries.filter((entry) => entry.sex === sex);
   const inBathroom =
@@ -141,9 +143,9 @@ export function QueueColumn({
                 type="button"
                 disabled={isEntryBusy(inBathroom.id)}
                 onClick={() => onEntryAction(inBathroom.id, "return")}
-                aria-label={`Mark Returned #${inBathroom.studentNumber}`}
-                title={`Mark Returned #${inBathroom.studentNumber}`}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-800 focus:ring-2 focus:ring-emerald-600 focus:outline-none disabled:opacity-50"
+                aria-label={`${t.markReturnedAria} #${inBathroom.studentNumber}`}
+                title={`${t.markReturnedAria} #${inBathroom.studentNumber}`}
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none disabled:opacity-50"
               >
                 <CheckReturnIcon className="h-4 w-4" />
                 <span>{t.markReturned}</span>
@@ -209,14 +211,21 @@ export function QueueColumn({
 
                 {(onEntryAction || (mode === "controller" && onReorder)) && (
                   <div className="flex items-center gap-1">
-                    {onEntryAction && (
+                    {onEntryAction && (mode === "controller" || isNext) && (
                       <button
                         type="button"
-                        disabled={isBusy}
+                        disabled={
+                          isBusy ||
+                          (mode === "controller" && !isNext && !overrideEnabled)
+                        }
                         onClick={() => onEntryAction(entry.id, "enter")}
-                        aria-label={`Enter Bathroom #${entry.studentNumber}`}
-                        title={`Enter Bathroom #${entry.studentNumber}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white transition hover:bg-slate-800 focus:ring-2 focus:ring-slate-500 focus:outline-none disabled:opacity-40 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+                        aria-label={`${t.enterBathroomAria} #${entry.studentNumber}`}
+                        title={
+                          mode === "controller" && !isNext && !overrideEnabled
+                            ? t.fifoEnterDisabledHint
+                            : `${t.enterBathroomAria} #${entry.studentNumber}`
+                        }
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
                       >
                         <DoorEnterIcon className="h-4 w-4" />
                       </button>
@@ -227,9 +236,9 @@ export function QueueColumn({
                           type="button"
                           disabled={isBusy || idx === 0}
                           onClick={() => onReorder(entry.id, "up")}
-                          aria-label={`Move Up #${entry.studentNumber}`}
-                          title={`Move Up #${entry.studentNumber}`}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus:ring-2 focus:ring-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                          aria-label={`${t.moveUpAria} #${entry.studentNumber}`}
+                          title={`${t.moveUpAria} #${entry.studentNumber}`}
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <ArrowUpIcon className="h-4 w-4" />
                         </button>
@@ -237,9 +246,9 @@ export function QueueColumn({
                           type="button"
                           disabled={isBusy || idx === queued.length - 1}
                           onClick={() => onReorder(entry.id, "down")}
-                          aria-label={`Move Down #${entry.studentNumber}`}
-                          title={`Move Down #${entry.studentNumber}`}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus:ring-2 focus:ring-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                          aria-label={`${t.moveDownAria} #${entry.studentNumber}`}
+                          title={`${t.moveDownAria} #${entry.studentNumber}`}
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <ArrowDownIcon className="h-4 w-4" />
                         </button>
@@ -248,9 +257,9 @@ export function QueueColumn({
                             type="button"
                             disabled={isBusy}
                             onClick={() => onEntryAction(entry.id, "remove")}
-                            aria-label={`Remove #${entry.studentNumber}`}
-                            title={`Remove #${entry.studentNumber}`}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-rose-200 bg-white text-rose-700 transition hover:bg-rose-50 focus:ring-2 focus:ring-rose-400 focus:outline-none disabled:opacity-40 dark:border-rose-800 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                            aria-label={`${t.removeAria} #${entry.studentNumber}`}
+                            title={`${t.removeAria} #${entry.studentNumber}`}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-rose-200 bg-white text-rose-700 transition hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:outline-none disabled:opacity-40 dark:border-rose-800 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/50"
                           >
                             <TrashIcon className="h-4 w-4" />
                           </button>
@@ -274,7 +283,7 @@ export function QueueColumn({
             aria-expanded={historyOpen}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-200 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           >
-            <span>History ({history.length})</span>
+            <span>{t.historyLabel} ({history.length})</span>
             <span>{historyOpen ? "−" : "+"}</span>
           </button>
           {historyOpen && (
@@ -294,7 +303,7 @@ export function QueueColumn({
                         : "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200"
                     }`}
                   >
-                    {entry.status === "returned" ? t.markReturned : t.removeAria}
+                    {entry.status === "returned" ? t.returnedStatus : t.removedStatus}
                   </span>
                 </div>
               ))}

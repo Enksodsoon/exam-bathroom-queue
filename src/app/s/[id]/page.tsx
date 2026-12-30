@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SessionWorkspace } from "@/components/SessionWorkspace";
 import { isControllerKeyValid } from "@/lib/api/http";
 import { getSessionStore, StorageError } from "@/lib/storage";
@@ -7,6 +8,15 @@ export const dynamic = "force-dynamic";
 interface SessionPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ key?: string | string[]; invite?: string | string[] }>;
+}
+
+export async function generateMetadata({
+  params,
+}: SessionPageProps): Promise<Metadata> {
+  const { id } = await params;
+  return {
+    title: `Session ${id} · ExamQ`,
+  };
 }
 
 export default async function SessionPage({

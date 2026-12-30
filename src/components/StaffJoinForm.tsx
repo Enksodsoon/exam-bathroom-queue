@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import type { SessionSnapshot } from "@/lib/domain/types";
 import { ApiClientError, joinSession } from "@/lib/client/api";
 import {
@@ -15,6 +16,7 @@ interface StaffJoinFormProps {
   sessionId: string;
   initialLabel?: string;
   inviteCode?: string | null;
+  notice?: string | null;
   onJoined: (
     identity: StoredStaffIdentity,
     snapshot: SessionSnapshot,
@@ -28,6 +30,7 @@ export function StaffJoinForm({
   sessionId,
   initialLabel = "",
   inviteCode = null,
+  notice = null,
   onJoined,
 }: StaffJoinFormProps) {
   const { t } = useAppPreferences();
@@ -47,7 +50,7 @@ export function StaffJoinForm({
       return;
     }
     if (trimmed.length > MAX_LABEL_LEN) {
-      setError(`Max ${MAX_LABEL_LEN} characters.`);
+      setError(t.maxLabelCharsError);
       return;
     }
 
@@ -68,7 +71,7 @@ export function StaffJoinForm({
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError("Unable to join session.");
+        setError(t.failedJoinError);
       }
     } finally {
       submittingRef.current = false;
@@ -96,6 +99,26 @@ export function StaffJoinForm({
         </h1>
       </div>
 
+      {notice && (
+        <div
+          role="alert"
+          data-testid="staff-join-notice"
+          className="mt-4 min-w-0 max-w-full rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium break-words [overflow-wrap:anywhere] text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100"
+        >
+          {notice}
+        </div>
+      )}
+
+      {!notice && !inviteCode && (
+        <div
+          role="status"
+          data-testid="missing-invite-notice"
+          className="mt-4 min-w-0 max-w-full rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium break-words [overflow-wrap:anywhere] text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100"
+        >
+          {t.missingInviteNotice}
+        </div>
+      )}
+
       <form
         onSubmit={(e) => {
           void handleSubmit(e);
@@ -104,7 +127,7 @@ export function StaffJoinForm({
         noValidate
       >
         <label htmlFor="staff-label-input" className="sr-only">
-          Your Name or Label
+          {t.yourNameAria}
         </label>
         <input
           id="staff-label-input"
@@ -134,13 +157,23 @@ export function StaffJoinForm({
 
         <button
           type="submit"
-          aria-label="Join Session"
+          aria-label={t.joinSessionAria}
           disabled={submitting}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 focus:ring-2 focus:ring-slate-400 focus:outline-none disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
         >
           <span>{submitting ? t.joining : t.joinButton}</span>
           <ArrowRightIcon className="h-4 w-4" />
         </button>
+
+        {(notice || !inviteCode) && (
+          <Link
+            href="/"
+            data-testid="staff-join-home-link"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            {t.scanNewQrLink}
+          </Link>
+        )}
       </form>
     </section>
   );
