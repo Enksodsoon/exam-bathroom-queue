@@ -47,6 +47,7 @@ function mapDomainErrorStatus(code: DomainErrorCode): number {
       return 400;
     case "OUTSIDE_TIME_WINDOW":
     case "OVERRIDE_REQUIRED":
+    case "FORBIDDEN":
       return 403;
     case "NOT_FOUND":
       return 404;

@@ -47,6 +47,7 @@ export async function POST(
             action: actionInput.action,
             override: actionInput.override,
             actorKey,
+            enforceFifo: actor.role === "staff",
           },
           nowMs,
         );

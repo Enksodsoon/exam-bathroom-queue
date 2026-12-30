@@ -403,6 +403,7 @@ test.describe('Tier 3 — Consecutive Return-to-Ready Alerts Across Controller, 
           title: string;
           tag?: string;
           silent?: boolean | null;
+          vibrate?: number[];
           renotify?: boolean;
           data?: { url?: string };
         }> = [];

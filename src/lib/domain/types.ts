@@ -136,7 +136,8 @@ export type DomainErrorCode =
   | "INVALID_INPUT"
   | "NOT_FOUND"
   | "INVALID_STATE"
-  | "OVERRIDE_REQUIRED";
+  | "OVERRIDE_REQUIRED"
+  | "FORBIDDEN";
 
 export class DomainError extends Error {
   public readonly code: DomainErrorCode;
@@ -179,6 +180,7 @@ export interface ApplyEntryActionInput {
   action: EntryAction;
   override?: boolean;
   actorKey?: string;
+  enforceFifo?: boolean;
 }
 
 export interface WindowEvaluation {

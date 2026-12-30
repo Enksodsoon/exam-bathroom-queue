@@ -172,6 +172,29 @@ export function createSession(
   };
 }
 
+function isUndoRecordApplicable(
+  entries: QueueEntry[],
+  record: UndoRecord,
+): boolean {
+  if (record.action === "reorder") {
+    return true;
+  }
+  const target = entries.find((item) => item.id === record.entryId);
+  if (!target) {
+    return false;
+  }
+  if (record.action === "enter") {
+    return target.status === "in_bathroom";
+  }
+  if (record.action === "return") {
+    return target.status === "returned";
+  }
+  if (record.action === "remove") {
+    return target.status === "removed";
+  }
+  return false;
+}
+
 export function toSessionSnapshot(
   session: ExamSession,
   nowMs: number = Date.now(),
@@ -181,6 +204,9 @@ export function toSessionSnapshot(
   const { windowStatus, effectiveNowMs } = evaluateExamWindow(
     session.examConfig,
     nowMs,
+  );
+  const applicableUndoStack = (session.undoStack ?? []).filter((u) =>
+    isUndoRecordApplicable(session.entries, u),
   );
 
   return {
@@ -202,9 +228,9 @@ export function toSessionSnapshot(
     staff: session.staff.map(cloneStaff),
     nextBySex: cloneNextBySex(session.nextBySex),
     lastNextAlert: cloneAlert(session.lastNextAlert),
-    ...(session.undoStack && session.undoStack.length > 0
+    ...(applicableUndoStack.length > 0
       ? {
-          undoStack: session.undoStack.map((u) => ({
+          undoStack: applicableUndoStack.map((u) => ({
             id: u.id,
             action: u.action,
             actorKey: u.actorKey,
@@ -236,38 +262,21 @@ export function joinStaff(
   }
 
   const gen = options?.idGenerator ?? defaultIdGenerator;
-  const normalized = label.toLowerCase();
   const nextStaffList = session.staff.map(cloneStaff);
-  const existingIndex = nextStaffList.findIndex(
-    (member) => member.label.toLowerCase() === normalized,
-  );
-
-  let staffMember: StaffMember;
-  if (existingIndex >= 0) {
-    const existing = nextStaffList[existingIndex];
-    staffMember = {
-      id: existing.id,
-      label,
-      joinedAt: existing.joinedAt,
-      lastSeenAt: nowMs,
-    };
-    nextStaffList[existingIndex] = staffMember;
-  } else {
-    if (nextStaffList.length >= MAX_STAFF_PER_SESSION) {
-      throw new DomainError(
-        "INVALID_STATE",
-        `Maximum staff limit (${MAX_STAFF_PER_SESSION}) reached for this session`,
-      );
-    }
-    const id = assertNonEmptyId(gen(), "staff id");
-    staffMember = {
-      id,
-      label,
-      joinedAt: nowMs,
-      lastSeenAt: nowMs,
-    };
-    nextStaffList.push(staffMember);
+  if (nextStaffList.length >= MAX_STAFF_PER_SESSION) {
+    throw new DomainError(
+      "INVALID_STATE",
+      `Maximum staff limit (${MAX_STAFF_PER_SESSION}) reached for this session`,
+    );
   }
+  const id = assertNonEmptyId(gen(), "staff id");
+  const staffMember: StaffMember = {
+    id,
+    label,
+    joinedAt: nowMs,
+    lastSeenAt: nowMs,
+  };
+  nextStaffList.push(staffMember);
 
   const staffToken = assertNonEmptyId(gen(), "staffToken");
   const nextTokens = { ...(session.staffTokens ?? {}), [staffToken]: staffMember.id };
@@ -559,6 +568,21 @@ export function applyEntryAction(
       );
     }
 
+    const shouldEnforceFifo =
+      input.enforceFifo ?? Boolean(input.actorKey?.startsWith("staff:"));
+    if (shouldEnforceFifo) {
+      const headQueued = nextEntries.find(
+        (item) => item.sex === target.sex && item.status === "queued",
+      );
+      if (headQueued && headQueued.id !== target.id) {
+        throw new DomainError(
+          "INVALID_STATE",
+          `Only the next ${target.sex === "M" ? "Male" : "Female"} student in queue (#${headQueued.studentNumber}) can enter the bathroom`,
+          { details: { nextEntryId: headQueued.id } },
+        );
+      }
+    }
+
     const occupied = nextEntries.find(
       (item) => item.sex === target.sex && item.status === "in_bathroom",
     );
@@ -835,17 +859,18 @@ export function applyUndo(
   let recordIndex = -1;
   for (let i = stack.length - 1; i >= 0; i -= 1) {
     const candidate = stack[i];
-    if (input.isController) {
-      recordIndex = i;
-      break;
+    const matchesActor = input.isController
+      ? true
+      : candidate.actorKey === input.actorKey &&
+        (candidate.action === "enter" || candidate.action === "return");
+    if (!matchesActor) {
+      continue;
     }
-    if (
-      candidate.actorKey === input.actorKey &&
-      (candidate.action === "enter" || candidate.action === "return")
-    ) {
-      recordIndex = i;
-      break;
+    if (!isUndoRecordApplicable(session.entries, candidate)) {
+      continue;
     }
+    recordIndex = i;
+    break;
   }
 
   if (recordIndex < 0) {
@@ -983,6 +1008,13 @@ export function upsertPushSubscription(
   const endpoint = input.endpoint.trim();
   const cloned = cloneSession(session);
   const existing = cloned.pushSubscriptions ?? [];
+  const existingOwner = existing.find((s) => s.endpoint === endpoint);
+  if (existingOwner && existingOwner.actorKey !== input.actorKey) {
+    throw new DomainError(
+      "FORBIDDEN",
+      "Push subscription endpoint belongs to another user",
+    );
+  }
   const filtered = existing.filter((s) => s.endpoint !== endpoint);
   const nextRecord: PushSubscriptionRecord = {
     endpoint,
@@ -1009,12 +1041,17 @@ export function removePushSubscription(
 ): ExamSession {
   const trimmed = endpoint.trim();
   const existing = session.pushSubscriptions ?? [];
-  const nextSubs = existing.filter(
-    (s) => !(s.endpoint === trimmed && s.actorKey === actorKey),
-  );
-  if (nextSubs.length === existing.length) {
+  const match = existing.find((s) => s.endpoint === trimmed);
+  if (!match) {
     return session;
   }
+  if (match.actorKey !== actorKey) {
+    throw new DomainError(
+      "FORBIDDEN",
+      "Push subscription endpoint belongs to another user",
+    );
+  }
+  const nextSubs = existing.filter((s) => s.endpoint !== trimmed);
   const cloned = cloneSession(session);
   return {
     ...cloned,

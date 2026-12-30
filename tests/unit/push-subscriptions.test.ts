@@ -37,13 +37,34 @@ describe("push subscription domain helpers", () => {
       updatedAt: 1_700_000_001_000,
     });
 
-    // Re-upserting the same endpoint updates keys and updatedAt without duplicating
+    // Cross-actor upsert or removal on an existing endpoint is rejected with FORBIDDEN
+    expect(() =>
+      upsertPushSubscription(
+        sub1,
+        {
+          endpoint: "https://push.example.com/sub/1",
+          keys: { p256dh: "hijack", auth: "hijack" },
+          actorKey: "staff:s1",
+        },
+        1_700_000_001_500,
+      ),
+    ).toThrowError(expect.objectContaining({ code: "FORBIDDEN" }));
+
+    expect(() =>
+      removePushSubscription(
+        sub1,
+        "https://push.example.com/sub/1",
+        "staff:s1",
+      ),
+    ).toThrowError(expect.objectContaining({ code: "FORBIDDEN" }));
+
+    // Re-upserting the same endpoint by its owning actor updates keys and updatedAt without duplicating
     const sub1Updated = upsertPushSubscription(
       sub1,
       {
         endpoint: "https://push.example.com/sub/1",
         keys: { p256dh: "p256-1b", auth: "auth-1b" },
-        actorKey: "staff:s1",
+        actorKey: "controller",
       },
       1_700_000_002_000,
     );
@@ -51,7 +72,7 @@ describe("push subscription domain helpers", () => {
     expect(sub1Updated.pushSubscriptions).toHaveLength(1);
     expect(sub1Updated.pushSubscriptions?.[0]).toMatchObject({
       keys: { p256dh: "p256-1b", auth: "auth-1b" },
-      actorKey: "staff:s1",
+      actorKey: "controller",
       updatedAt: 1_700_000_002_000,
     });
 

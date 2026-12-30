@@ -4,9 +4,10 @@ import type { Locale } from "@/lib/i18n/translations";
 function escapeCsvCell(value: string | number | boolean | null | undefined): string {
   const raw = value === null || value === undefined ? "" : String(value);
   // Prevent spreadsheet formula execution when exported identifiers/labels begin
-  // with formula operators (including after leading whitespace/control chars).
-  const str = /^[\\t\\r\\n ]*[=+@-]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\\r\\n]/.test(str)) {
+  // with formula operators (including after leading whitespace/control chars)
+  // or raw tab/CR control characters.
+  const str = /^(?:[\t\r]|\s*[=+@-])/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;

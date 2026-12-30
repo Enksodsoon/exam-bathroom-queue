@@ -416,7 +416,7 @@ describe("M2 Storage & REST API Integration", () => {
       await missingStore.create(s);
       await expect(
         missingStore.mutate("redis-conflict", (curr) => ({
-          session: curr,
+          session: { ...curr, version: curr.version + 1 },
           result: null,
         })),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -428,10 +428,18 @@ describe("M2 Storage & REST API Integration", () => {
       await corruptStore.create(s);
       await expect(
         corruptStore.mutate("redis-conflict", (curr) => ({
-          session: curr,
+          session: { ...curr, version: curr.version + 1 },
           result: null,
         })),
       ).rejects.toMatchObject({ code: "CORRUPT_DATA" });
+
+      // True no-op mutations return without invoking Redis eval
+      await expect(
+        corruptStore.mutate("redis-conflict", (curr) => ({
+          session: curr,
+          result: "noop",
+        })),
+      ).resolves.toMatchObject({ result: "noop" });
     });
 
     it("converges 10 concurrent Promise.all writers against shared stateful Redis CAS with zero CONFLICT errors", async () => {
@@ -543,7 +551,7 @@ describe("M2 Storage & REST API Integration", () => {
       );
       expect(uninvitedJoin.status).toBe(403);
 
-      // Join staff & verify case-insensitive dedupe
+      // Join staff & verify isolated per-device staffId even when labels match case-insensitively
       const join1 = await joinSessionRoute(
         makeRequest(`/api/sessions/${created.sessionId}/join`, {
           method: "POST",
@@ -579,7 +587,7 @@ describe("M2 Storage & REST API Integration", () => {
         label: string;
         staffToken: string;
       };
-      expect(join2Body.staffId).toBe(join1Body.staffId);
+      expect(join2Body.staffId).not.toBe(join1Body.staffId);
       expect(join2Body.label).toBe("room 101");
       const staffHeader = { "x-staff-token": join2Body.staffToken };
 
@@ -770,7 +778,7 @@ describe("M2 Storage & REST API Integration", () => {
       };
       expect(clearBody.snapshot.entries).toHaveLength(0);
       expect(clearBody.snapshot.clearedSeq).toBe(1);
-      expect(clearBody.snapshot.staff).toHaveLength(1);
+      expect(clearBody.snapshot.staff).toHaveLength(2);
       expect(clearBody.snapshot.examConfig).not.toBeNull();
     });
   });

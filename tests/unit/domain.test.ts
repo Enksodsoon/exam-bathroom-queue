@@ -140,7 +140,7 @@ describe("Domain Engine", () => {
   });
 
   describe("2. Staff Join", () => {
-    it("trims labels, enforces 1..40 length, and reuses staffId case-insensitively", () => {
+    it("trims labels, enforces 1..40 length, and isolates staffId per joined device even on duplicate labels", () => {
       const idGen = makeSeqIdGen("st");
       const s0 = createSession(1000, { id: "s1", controllerKey: "k1" });
 
@@ -155,17 +155,20 @@ describe("Domain Engine", () => {
       });
       expect(r1.session.version).toBe(2);
 
-      // Rejoin with different casing updates lastSeenAt and label, preserves id & joinedAt
+      // Joining again with the same label (different casing) issues a distinct staffId & token
+      // so two devices using the same label cannot hijack each other's undo or push ownership.
       const r2 = joinStaff(r1.session, { label: "room 1" }, 5000, {
         idGenerator: idGen,
       });
       expect(r2.staff).toEqual({
-        id: "st-1",
+        id: "st-3",
         label: "room 1",
-        joinedAt: 2000,
+        joinedAt: 5000,
         lastSeenAt: 5000,
       });
-      expect(r2.session.staff).toHaveLength(1);
+      expect(r2.staff.id).not.toBe(r1.staff.id);
+      expect(r2.staffToken).not.toBe(r1.staffToken);
+      expect(r2.session.staff).toHaveLength(2);
       expect(r2.session.version).toBe(3);
 
       // Exact 40 chars accepted
@@ -174,7 +177,7 @@ describe("Domain Engine", () => {
         idGenerator: idGen,
       });
       expect(r3.staff.label).toBe(exact40);
-      expect(r3.session.staff).toHaveLength(2);
+      expect(r3.session.staff).toHaveLength(3);
 
       // Invalid labels rejected
       expect(() => joinStaff(s0, { label: "" }, 2000)).toThrowError(
