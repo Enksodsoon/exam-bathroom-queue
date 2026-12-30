@@ -318,7 +318,7 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
               "Separated at the bottom to prevent accidental taps; confirmations appear cleanly underneath without shifting buttons.",
           },
         ],
-        tip: "Export CSV before clearing or ending a room. Inactive rooms auto-delete after 24 hours.",
+        tip: "Export CSV before clearing or ending a room. Inactive rooms auto-delete after 72 hours.",
       },
       {
         id: "resume-session",
@@ -623,7 +623,7 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
               "แยกไว้ด้านล่างเพื่อป้องกันการเผลอกด โดยแถบยืนยันจะเปิดด้านล่างโดยไม่ขยับปุ่มอื่น",
           },
         ],
-        tip: "ควรส่งออก CSV ก่อนล้างคิวหรือปิดห้อง ห้องที่ไม่มีการใช้งานจะถูกลบอัตโนมัติหลัง 24 ชั่วโมง",
+        tip: "ควรส่งออก CSV ก่อนล้างคิวหรือปิดห้อง ห้องที่ไม่มีการใช้งานจะถูกลบอัตโนมัติหลัง 72 ชั่วโมง",
       },
       {
         id: "resume-session",

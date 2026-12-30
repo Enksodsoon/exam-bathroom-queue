@@ -441,7 +441,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     confirmEndRoom: "Delete Room",
     outPrefix: "Out:",
     roomToolsTitle: "Room",
-    autoExpireNote: "Auto-deletes after 24h inactive.",
+    autoExpireNote: "Auto-deletes after 72h inactive.",
 
     authorName: "Piyakawin Sodsoon",
     authorRole: "Creator",
@@ -662,7 +662,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     confirmEndRoom: "ลบห้องสอบ",
     outPrefix: "อยู่ในห้องน้ำ:",
     roomToolsTitle: "ห้องสอบ",
-    autoExpireNote: "ลบอัตโนมัติหลังไม่ใช้งาน 24 ชม.",
+    autoExpireNote: "ลบอัตโนมัติหลังไม่ใช้งาน 72 ชม.",
 
     authorName: "ปิยกวิน สดสุ่น",
     authorRole: "ผู้พัฒนา",

@@ -46,8 +46,8 @@ All operational logging controls work immediately without schema changes or data
 
 ## 4. Active-Session Compatibility
 
-- **Zero Storage Schema Changes:** `ExamSession` JSON payloads in `UpstashRedisSessionStore` and `FileSessionStore`, Redis key prefixes, TTLs (`24h`), and existing REST API response shapes are unchanged.
-- **Live Session Safety:** Active exam rooms, controller keys, staff tokens, invite links, and push subscriptions continue working uninterrupted across deployments, log-level changes, `EXAMQ_DISABLE_OPS_LOGS=1` toggles, and rollbacks.
+- **Additive Storage Compatibility:** `ExamSession` JSON payloads in `UpstashRedisSessionStore` and `FileSessionStore` preserve backward-compatible defaults (`roomCode`, `roomName`), Redis key prefixes, and an extended sliding TTL (`72h`) alongside the privacy-safe active-rooms index (`examq:active-rooms`).
+- **Live Session Safety:** Active exam rooms, controller keys, staff tokens, room codes, and push subscriptions continue working uninterrupted across deployments, log-level changes, `EXAMQ_DISABLE_OPS_LOGS=1` toggles, and rollbacks.
 
 ---
 
