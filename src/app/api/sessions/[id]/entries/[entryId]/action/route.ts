@@ -1,6 +1,5 @@
 import type { NextRequest } from "next/server";
 import {
-  ApiHttpError,
   apiJson,
   handleApiError,
   verifyActorAuth,
@@ -12,7 +11,7 @@ import {
   type OpsOperation,
   type OpsRole,
 } from "@/lib/observability";
-import { sendNextStudentPushNotifications } from "@/lib/push/sendPush";
+import { scheduleNextStudentPushNotifications } from "@/lib/push/sendPush";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -36,41 +35,38 @@ export async function POST(
           : "queue.enter";
 
     const store = getSessionStore();
-    const { session, result: { prevAlertSeq, includeInvite } } = await store.mutate(
-      id,
-      (current) => {
-        const actor = verifyActorAuth(request, current);
-        role = actor.role;
-        if (actor.role === "staff") {
-          if (actionInput.action === "remove" || actionInput.override) {
-            throw new ApiHttpError(
-              403,
-              "FORBIDDEN",
-              "Only the exam controller can remove or override queue entries",
-            );
-          }
-        }
-        const actorKey =
-          actor.role === "controller"
-            ? "controller"
-            : `staff:${actor.staffId}`;
-        const nowMs = Date.now();
-        const next = applyEntryAction(
-          current,
-          {
-            entryId,
-            action: actionInput.action,
-            override: actionInput.override,
-            actorKey,
-            enforceFifo: actor.role === "staff",
-          },
-          nowMs,
-        );
-        return { session: next.session, result: { prevAlertSeq: current.alertSeq, includeInvite: actor.role === "controller" } };
-      },
-    );
+    const {
+      session,
+      result: { prevAlertSeq, includeInvite },
+    } = await store.mutate(id, (current) => {
+      const actor = verifyActorAuth(request, current);
+      role = actor.role;
+      // Both members and controller can control Go (enter, incl. confirmed override), Back (return), and Cancel (remove).
+      // Only controller can reorder queue entries (/reorder).
+      const actorKey =
+        actor.role === "controller" ? "controller" : `staff:${actor.staffId}`;
+      const nowMs = Date.now();
+      const next = applyEntryAction(
+        current,
+        {
+          entryId,
+          action: actionInput.action,
+          override: actionInput.override,
+          actorKey,
+          enforceFifo: false,
+        },
+        nowMs,
+      );
+      return {
+        session: next.session,
+        result: {
+          prevAlertSeq: current.alertSeq,
+          includeInvite: actor.role === "controller",
+        },
+      };
+    });
 
-    await sendNextStudentPushNotifications(id, session, prevAlertSeq);
+    await scheduleNextStudentPushNotifications(session.id, session, prevAlertSeq);
 
     const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
     recordOpsEvent({

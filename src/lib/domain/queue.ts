@@ -3,9 +3,11 @@ import {
   DomainError,
   type AlertInfo,
   type ApplyEntryActionInput,
+  type EditEntryInput,
   type ExamConfig,
   type ExamSession,
   type NextBySex,
+  type PublicRoomSummary,
   type PushSubscriptionRecord,
   type QueueEntry,
   type ReorderInput,
@@ -13,6 +15,7 @@ import {
   type StaffMember,
   type SubmitStudentInput,
   type UndoRecord,
+  type WindowStatus,
 } from "./types";
 import {
   evaluateExamWindow,
@@ -22,11 +25,50 @@ import {
 
 const MAX_STAFF_LABEL_LENGTH = 40;
 const MAX_STUDENT_NUMBER_LENGTH = 32;
+export const MAX_ROOM_NAME_LENGTH = 60;
+export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const ROOM_CODE_LENGTH = 6;
 const MAX_ENTRIES_PER_SESSION = 500;
 const MAX_STAFF_PER_SESSION = 50;
 const MAX_UNDO_HISTORY = 10;
 const MAX_PUSH_SUBSCRIPTIONS = 200;
 const MAX_PUSH_SUBSCRIPTIONS_PER_ACTOR = 4;
+
+export function generateRoomCode(randomByteSource?: (length: number) => Uint8Array): string {
+  const bytes = new Uint8Array(ROOM_CODE_LENGTH);
+  if (randomByteSource) {
+    bytes.set(randomByteSource(ROOM_CODE_LENGTH).subarray(0, ROOM_CODE_LENGTH));
+  } else if (typeof globalThis.crypto?.getRandomValues === "function") {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < ROOM_CODE_LENGTH; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  let code = "";
+  for (let i = 0; i < ROOM_CODE_LENGTH; i += 1) {
+    code += ROOM_CODE_ALPHABET[bytes[i] % ROOM_CODE_ALPHABET.length];
+  }
+  return code;
+}
+
+export function normalizeRoomCode(raw: string): string {
+  return raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+}
+
+export function normalizeRoomName(raw: unknown): string {
+  if (typeof raw !== "string") {
+    throw new DomainError("INVALID_INPUT", "Room name must be a string");
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length > MAX_ROOM_NAME_LENGTH) {
+    throw new DomainError(
+      "INVALID_INPUT",
+      `Room name must be at most ${MAX_ROOM_NAME_LENGTH} characters`,
+    );
+  }
+  return trimmed;
+}
 
 function defaultIdGenerator(): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -101,6 +143,8 @@ function cloneAlert(alert: AlertInfo | null): AlertInfo | null {
 function cloneSession(session: ExamSession): ExamSession {
   return {
     id: session.id,
+    ...(session.roomCode !== undefined ? { roomCode: session.roomCode } : {}),
+    ...(session.roomName !== undefined ? { roomName: session.roomName } : {}),
     controllerKey: session.controllerKey,
     ...(session.inviteCode !== undefined ? { inviteCode: session.inviteCode } : {}),
     ...(session.inviteVersion !== undefined
@@ -138,6 +182,8 @@ export function createSession(
   nowMs: number = Date.now(),
   options?: {
     id?: string;
+    roomCode?: string;
+    roomName?: string;
     controllerKey?: string;
     inviteCode?: string;
     idGenerator?: () => string;
@@ -146,6 +192,12 @@ export function createSession(
   assertFiniteNow(nowMs);
   const gen = options?.idGenerator ?? defaultIdGenerator;
   const id = assertNonEmptyId(options?.id ?? gen(), "session id");
+  const roomCode = assertNonEmptyId(
+    options?.roomCode ?? id,
+    "roomCode",
+  );
+  const roomName =
+    options?.roomName !== undefined ? normalizeRoomName(options.roomName) : "";
   const controllerKey = assertNonEmptyId(
     options?.controllerKey ?? gen(),
     "controllerKey",
@@ -157,6 +209,8 @@ export function createSession(
 
   return {
     id,
+    roomCode,
+    roomName,
     controllerKey,
     inviteCode,
     inviteVersion: 1,
@@ -170,6 +224,23 @@ export function createSession(
     staff: [],
     nextBySex: { M: null, F: null },
     lastNextAlert: null,
+  };
+}
+
+export function updateRoomName(
+  session: ExamSession,
+  roomName: string,
+  nowMs: number = Date.now(),
+): ExamSession {
+  assertFiniteNow(nowMs);
+  const normalized = normalizeRoomName(roomName);
+  if ((session.roomName ?? "") === normalized) {
+    return session;
+  }
+  return {
+    ...cloneSession(session),
+    roomName: normalized,
+    version: session.version + 1,
   };
 }
 
@@ -193,6 +264,9 @@ function isUndoRecordApplicable(
   if (record.action === "remove") {
     return target.status === "removed";
   }
+  if (record.action === "edit") {
+    return target.status === "queued" || target.status === "in_bathroom";
+  }
   return false;
 }
 
@@ -212,6 +286,8 @@ export function toSessionSnapshot(
 
   return {
     id: session.id,
+    roomCode: session.roomCode ?? session.id,
+    roomName: session.roomName ?? "",
     ...(options?.includeInvite && session.inviteCode !== undefined
       ? { inviteCode: session.inviteCode }
       : {}),
@@ -240,6 +316,38 @@ export function toSessionSnapshot(
           })),
         }
       : {}),
+  };
+}
+
+export function toPublicRoomSummary(
+  session: ExamSession,
+  nowMs: number = Date.now(),
+): PublicRoomSummary {
+  assertFiniteNow(nowMs);
+  const { windowStatus } = evaluateExamWindow(session.examConfig, nowMs);
+  let queuedM = 0;
+  let queuedF = 0;
+  let inBathroomM = false;
+  let inBathroomF = false;
+  for (const entry of session.entries) {
+    if (entry.status === "queued") {
+      if (entry.sex === "M") queuedM += 1;
+      else queuedF += 1;
+    } else if (entry.status === "in_bathroom") {
+      if (entry.sex === "M") inBathroomM = true;
+      else inBathroomF = true;
+    }
+  }
+  return {
+    id: session.id,
+    roomCode: session.roomCode ?? session.id,
+    roomName: session.roomName ?? "",
+    createdAt: session.createdAt,
+    windowStatus,
+    examConfig: cloneExamConfig(session.examConfig),
+    staffCount: session.staff.length,
+    queuedCount: { M: queuedM, F: queuedF },
+    inBathroom: { M: inBathroomM, F: inBathroomF },
   };
 }
 
@@ -403,7 +511,12 @@ export function submitStudent(
   input: SubmitStudentInput,
   nowMs: number = Date.now(),
   options?: { idGenerator?: () => string },
-): { session: ExamSession; entry: QueueEntry } {
+): {
+  session: ExamSession;
+  entry: QueueEntry;
+  outsideWindow: boolean;
+  windowStatus: WindowStatus;
+} {
   assertFiniteNow(nowMs);
 
   if (!input || (input.sex !== "M" && input.sex !== "F")) {
@@ -425,15 +538,10 @@ export function submitStudent(
     );
   }
 
+  // Anyone may pre-register students into the queue even during no-toilet periods.
   const { windowStatus } = evaluateExamWindow(session.examConfig, nowMs);
+  const outsideWindow = windowStatus !== "ALLOWED";
   const override = Boolean(input.override);
-  if (windowStatus !== "ALLOWED" && !override) {
-    throw new DomainError(
-      "OUTSIDE_TIME_WINDOW",
-      `Bathroom submissions are blocked during ${windowStatus}`,
-      { windowStatus },
-    );
-  }
 
   const normalizedStudent = studentNumber.toLowerCase();
   const duplicate = session.entries.find(
@@ -529,6 +637,145 @@ export function submitStudent(
   return {
     session: nextSession,
     entry: { ...newEntry },
+    outsideWindow,
+    windowStatus,
+  };
+}
+
+export function editEntry(
+  session: ExamSession,
+  input: EditEntryInput,
+  nowMs: number = Date.now(),
+): { session: ExamSession; entry: QueueEntry } {
+  assertFiniteNow(nowMs);
+  if (!input || typeof input !== "object") {
+    throw new DomainError("INVALID_INPUT", "Edit input is required");
+  }
+  const entryId = assertNonEmptyId(input.entryId, "entryId");
+  const hasStudentNumber = input.studentNumber !== undefined;
+  const hasSex = input.sex !== undefined;
+  if (!hasStudentNumber && !hasSex) {
+    throw new DomainError(
+      "INVALID_INPUT",
+      "Provide studentNumber or sex to update",
+    );
+  }
+
+  const nextEntries = session.entries.map(cloneEntry);
+  const targetIndex = nextEntries.findIndex((item) => item.id === entryId);
+  if (targetIndex < 0) {
+    throw new DomainError("NOT_FOUND", `Queue entry '${entryId}' not found`);
+  }
+
+  const target = nextEntries[targetIndex];
+  if (target.status !== "queued" && target.status !== "in_bathroom") {
+    throw new DomainError(
+      "INVALID_STATE",
+      `Cannot edit entry '${entryId}' from status '${target.status}'`,
+    );
+  }
+
+  let nextStudentNumber = target.studentNumber;
+  if (hasStudentNumber) {
+    if (typeof input.studentNumber !== "string") {
+      throw new DomainError("INVALID_INPUT", "studentNumber must be a string");
+    }
+    const trimmed = input.studentNumber.trim();
+    if (trimmed.length === 0 || trimmed.length > MAX_STUDENT_NUMBER_LENGTH) {
+      throw new DomainError(
+        "INVALID_INPUT",
+        `studentNumber must be 1 to ${MAX_STUDENT_NUMBER_LENGTH} characters`,
+      );
+    }
+    nextStudentNumber = trimmed;
+  }
+
+  let nextSex = target.sex;
+  if (hasSex) {
+    if (input.sex !== "M" && input.sex !== "F") {
+      throw new DomainError("INVALID_INPUT", "sex must be 'M' or 'F'");
+    }
+    nextSex = input.sex;
+  }
+
+  if (nextStudentNumber === target.studentNumber && nextSex === target.sex) {
+    return { session, entry: { ...target } };
+  }
+
+  const normalizedStudent = nextStudentNumber.toLowerCase();
+  const duplicate = nextEntries.find(
+    (entry) =>
+      entry.id !== target.id &&
+      (entry.status === "queued" || entry.status === "in_bathroom") &&
+      entry.studentNumber.toLowerCase() === normalizedStudent,
+  );
+  if (duplicate) {
+    throw new DomainError(
+      "DUPLICATE_STUDENT",
+      `Student '${nextStudentNumber}' is already active in the queue`,
+      { details: { entryId: duplicate.id, status: duplicate.status } },
+    );
+  }
+
+  if (target.status === "in_bathroom" && nextSex !== target.sex) {
+    const occupied = nextEntries.find(
+      (entry) =>
+        entry.id !== target.id &&
+        entry.sex === nextSex &&
+        entry.status === "in_bathroom",
+    );
+    if (occupied) {
+      throw new DomainError(
+        "BATHROOM_OCCUPIED",
+        `A ${nextSex === "M" ? "Male" : "Female"} student is already in the bathroom`,
+        { details: { occupiedEntryId: occupied.id } },
+      );
+    }
+  }
+
+  const updatedEntry: QueueEntry = {
+    ...target,
+    studentNumber: nextStudentNumber,
+    sex: nextSex,
+  };
+  nextEntries[targetIndex] = updatedEntry;
+
+  const undoRecord: UndoRecord = {
+    id: defaultIdGenerator(),
+    action: "edit",
+    actorKey: input.actorKey ?? "controller",
+    entryId: target.id,
+    studentNumber: nextStudentNumber,
+    previousStudentNumber: target.studentNumber,
+    previousSex: target.sex,
+    createdAt: nowMs,
+  };
+  const nextUndoStack = [...(session.undoStack ?? []), undoRecord].slice(
+    -MAX_UNDO_HISTORY,
+  );
+
+  const reconciled = reconcileNextAndAlerts({
+    prevNextBySex: session.nextBySex,
+    prevEntries: session.entries,
+    entries: nextEntries,
+    prevAlertSeq: session.alertSeq,
+    prevLastNextAlert: session.lastNextAlert,
+    triggeredAt: nowMs,
+  });
+
+  const nextSession: ExamSession = {
+    ...cloneSession(session),
+    entries: nextEntries,
+    nextBySex: reconciled.nextBySex,
+    alertSeq: reconciled.alertSeq,
+    lastNextAlert: reconciled.lastNextAlert,
+    undoStack: nextUndoStack,
+    version: session.version + 1,
+  };
+
+  return {
+    session: nextSession,
+    entry: { ...updatedEntry },
   };
 }
 
@@ -569,8 +816,7 @@ export function applyEntryAction(
       );
     }
 
-    const shouldEnforceFifo =
-      input.enforceFifo ?? Boolean(input.actorKey?.startsWith("staff:"));
+    const shouldEnforceFifo = input.enforceFifo ?? false;
     if (shouldEnforceFifo) {
       const headQueued = nextEntries.find(
         (item) => item.sex === target.sex && item.status === "queued",
@@ -863,7 +1109,10 @@ export function applyUndo(
     const matchesActor = input.isController
       ? true
       : candidate.actorKey === input.actorKey &&
-        (candidate.action === "enter" || candidate.action === "return");
+        (candidate.action === "enter" ||
+          candidate.action === "return" ||
+          candidate.action === "remove" ||
+          candidate.action === "edit");
     if (!matchesActor) {
       continue;
     }
@@ -964,6 +1213,47 @@ export function applyUndo(
       nextEntries[idx] = {
         ...target,
         status: record.previousStatus ?? "queued",
+      };
+    } else if (record.action === "edit") {
+      if (target.status !== "queued" && target.status !== "in_bathroom") {
+        throw new DomainError(
+          "INVALID_STATE",
+          `Cannot undo edit for #${target.studentNumber} (status is '${target.status}')`,
+        );
+      }
+      const restoredNumber = record.previousStudentNumber ?? target.studentNumber;
+      const restoredSex = record.previousSex ?? target.sex;
+      const normalized = restoredNumber.trim().toLowerCase();
+      const duplicate = nextEntries.find(
+        (item) =>
+          item.id !== target.id &&
+          (item.status === "queued" || item.status === "in_bathroom") &&
+          item.studentNumber.trim().toLowerCase() === normalized,
+      );
+      if (duplicate) {
+        throw new DomainError(
+          "DUPLICATE_STUDENT",
+          `Cannot undo edit to #${restoredNumber} because that number is already active`,
+        );
+      }
+      if (target.status === "in_bathroom" && restoredSex !== target.sex) {
+        const occupied = nextEntries.find(
+          (item) =>
+            item.id !== target.id &&
+            item.sex === restoredSex &&
+            item.status === "in_bathroom",
+        );
+        if (occupied) {
+          throw new DomainError(
+            "BATHROOM_OCCUPIED",
+            `Cannot undo edit because ${restoredSex === "M" ? "Male" : "Female"} bathroom is occupied`,
+          );
+        }
+      }
+      nextEntries[idx] = {
+        ...target,
+        studentNumber: restoredNumber,
+        sex: restoredSex,
       };
     }
   }

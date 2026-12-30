@@ -30,7 +30,9 @@ function getSessionLocksMap(): Map<string, Promise<void>> {
 const sessionLocks = getSessionLocksMap();
 const RETRYABLE_FS_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
 const MAX_RENAME_ATTEMPTS = 6;
-export const FILE_SESSION_TTL_MS = 86_400_000;
+export const FILE_SESSION_TTL_MS = 259_200_000; // 72 hours sliding TTL
+const MAX_LISTED_SESSIONS = 50;
+const ROOM_CODE_6_RE = /^[a-z0-9]{6}$/i;
 
 function isNodeErrorWithCode(err: unknown, codes: Set<string>): boolean {
   return (
@@ -236,7 +238,7 @@ export class FileSessionStore implements SessionStore {
     );
   }
 
-  async get(sessionId: string): Promise<ExamSession | null> {
+  private async readSingleSession(sessionId: string): Promise<ExamSession | null> {
     const targetPath = this.sessionPath(sessionId);
 
     return this.withSessionLock(sessionId, async () => {
@@ -256,14 +258,99 @@ export class FileSessionStore implements SessionStore {
     });
   }
 
+  async get(sessionId: string): Promise<ExamSession | null> {
+    const exact = await this.readSingleSession(sessionId);
+    if (exact) {
+      return exact;
+    }
+    if (ROOM_CODE_6_RE.test(sessionId)) {
+      const upper = sessionId.toUpperCase();
+      if (upper !== sessionId) {
+        return this.readSingleSession(upper);
+      }
+    }
+    return null;
+  }
+
+  async list(): Promise<ExamSession[]> {
+    const startedAt = Date.now();
+    try {
+      await fs.mkdir(this.dataDir, { recursive: true });
+      await this.pruneExpiredFiles().catch(() => undefined);
+      const entries = await fs.readdir(this.dataDir);
+      const sessionFiles = entries.filter(
+        (name) => name.endsWith(".json") && !name.startsWith("."),
+      );
+      const loaded = await Promise.all(
+        sessionFiles.map(async (name) => {
+          const id = name.slice(0, -5);
+          try {
+            return await this.readSingleSession(id);
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const sessions = loaded
+        .filter((item): item is ExamSession => item !== null)
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, MAX_LISTED_SESSIONS);
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "storage.list",
+        outcome: "ok",
+        storage: "file",
+        durationMs: Date.now() - startedAt,
+      });
+      return sessions;
+    } catch (err) {
+      if (isNodeErrorCode(err, "ENOENT")) {
+        return [];
+      }
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "storage.list",
+        outcome: "error",
+        storage: "file",
+        errorCategory: "STORAGE_UNAVAILABLE",
+        durationMs: Date.now() - startedAt,
+      });
+      throw err;
+    }
+  }
+
+  private async resolveExistingSessionId(sessionId: string): Promise<string> {
+    const targetPath = this.sessionPath(sessionId);
+    try {
+      await fs.access(targetPath);
+      return sessionId;
+    } catch {
+      if (ROOM_CODE_6_RE.test(sessionId)) {
+        const upper = sessionId.toUpperCase();
+        if (upper !== sessionId) {
+          try {
+            await fs.access(this.sessionPath(upper));
+            return upper;
+          } catch {
+            // Fall through to original sessionId
+          }
+        }
+      }
+      return sessionId;
+    }
+  }
+
   async mutate<T>(
     sessionId: string,
     mutator: SessionMutator<T>,
   ): Promise<MutateResult<T>> {
     const startedAt = Date.now();
-    const targetPath = this.sessionPath(sessionId);
+    const resolvedId = await this.resolveExistingSessionId(sessionId);
+    const targetPath = this.sessionPath(resolvedId);
 
-    return this.withSessionLock(sessionId, async () => {
+    return this.withSessionLock(resolvedId, async () => {
       if (await this.isExpired(targetPath)) {
         await fs.rm(targetPath, { force: true }).catch(() => undefined);
         throw new StorageError(
@@ -335,8 +422,9 @@ export class FileSessionStore implements SessionStore {
   }
 
   async delete(sessionId: string): Promise<boolean> {
-    const targetPath = this.sessionPath(sessionId);
-    return this.withSessionLock(sessionId, async () => {
+    const resolvedId = await this.resolveExistingSessionId(sessionId);
+    const targetPath = this.sessionPath(resolvedId);
+    return this.withSessionLock(resolvedId, async () => {
       try {
         await fs.stat(targetPath);
         await fs.rm(targetPath, { force: true });

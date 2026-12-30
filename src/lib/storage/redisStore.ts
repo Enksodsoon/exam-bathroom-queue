@@ -10,8 +10,10 @@ import {
   type SessionStore,
 } from "./types";
 
-export const SESSION_TTL_SECONDS = 86_400;
+export const SESSION_TTL_SECONDS = 259_200; // 72 hours sliding TTL
 const DEFAULT_MAX_RETRIES = 24;
+const MAX_LISTED_SESSIONS = 50;
+const ROOM_CODE_6_RE = /^[a-z0-9]{6}$/i;
 
 function resolveDefaultKeyPrefix(): string {
   const explicit = process.env.EXAMQ_REDIS_PREFIX?.trim();
@@ -51,6 +53,15 @@ export interface RedisLike {
     args: TArgs,
   ): Promise<TData>;
   del?(...keys: string[]): Promise<number>;
+  zadd?(key: string, ...args: unknown[]): Promise<unknown>;
+  zrange?(
+    key: string,
+    min: number,
+    max: number,
+    opts?: { rev?: boolean },
+  ): Promise<unknown[]>;
+  zrem?(key: string, ...members: string[]): Promise<unknown>;
+  expire?(key: string, seconds: number): Promise<unknown>;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -141,6 +152,10 @@ export class UpstashRedisSessionStore implements SessionStore {
     return `${this.keyPrefix}${id}`;
   }
 
+  private get activeRoomsIndexKey(): string {
+    return `${this.keyPrefix}__active_rooms__`;
+  }
+
   async create(session: ExamSession): Promise<ExamSession> {
     const key = this.keyFor(session.id);
     const payload = JSON.stringify(session);
@@ -154,10 +169,23 @@ export class UpstashRedisSessionStore implements SessionStore {
         `Session '${session.id}' already exists`,
       );
     }
+    if (typeof this.redis.zadd === "function") {
+      await this.redis
+        .zadd(this.activeRoomsIndexKey, {
+          score: session.createdAt,
+          member: session.id,
+        })
+        .catch(() => undefined);
+      if (typeof this.redis.expire === "function") {
+        await this.redis
+          .expire(this.activeRoomsIndexKey, SESSION_TTL_SECONDS)
+          .catch(() => undefined);
+      }
+    }
     return parseStoredSession(payload);
   }
 
-  async get(sessionId: string): Promise<ExamSession | null> {
+  private async getExact(sessionId: string): Promise<ExamSession | null> {
     const key = this.keyFor(sessionId);
     const raw = await this.redis.get<ExamSession | string>(key);
     if (raw === null || raw === undefined) {
@@ -166,15 +194,114 @@ export class UpstashRedisSessionStore implements SessionStore {
     return parseStoredSession(raw);
   }
 
+  async get(sessionId: string): Promise<ExamSession | null> {
+    const exact = await this.getExact(sessionId);
+    if (exact) {
+      return exact;
+    }
+    if (ROOM_CODE_6_RE.test(sessionId)) {
+      const upper = sessionId.toUpperCase();
+      if (upper !== sessionId) {
+        return this.getExact(upper);
+      }
+    }
+    return null;
+  }
+
+  async list(): Promise<ExamSession[]> {
+    const startedAt = Date.now();
+    if (typeof this.redis.zrange !== "function") {
+      return [];
+    }
+    try {
+      const rawIds = await this.redis.zrange(
+        this.activeRoomsIndexKey,
+        0,
+        MAX_LISTED_SESSIONS - 1,
+        { rev: true },
+      );
+      const ids = Array.isArray(rawIds)
+        ? rawIds.filter((item): item is string => typeof item === "string")
+        : [];
+      if (ids.length === 0) {
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.list",
+          outcome: "ok",
+          storage: "upstash-redis",
+          durationMs: Date.now() - startedAt,
+        });
+        return [];
+      }
+      const staleIds: string[] = [];
+      const fetched = await Promise.all(
+        ids.map(async (id) => {
+          try {
+            const session = await this.getExact(id);
+            if (!session) {
+              staleIds.push(id);
+              return null;
+            }
+            return session;
+          } catch {
+            staleIds.push(id);
+            return null;
+          }
+        }),
+      );
+      if (staleIds.length > 0 && typeof this.redis.zrem === "function") {
+        void this.redis
+          .zrem(this.activeRoomsIndexKey, ...staleIds)
+          .catch(() => undefined);
+      }
+      const sessions = fetched
+        .filter((item): item is ExamSession => item !== null)
+        .sort((a, b) => b.createdAt - a.createdAt);
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "storage.list",
+        outcome: "ok",
+        storage: "upstash-redis",
+        durationMs: Date.now() - startedAt,
+      });
+      return sessions;
+    } catch (err) {
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "storage.list",
+        outcome: "error",
+        storage: "upstash-redis",
+        errorCategory: "STORAGE_UNAVAILABLE",
+        durationMs: Date.now() - startedAt,
+      });
+      throw err;
+    }
+  }
+
   async mutate<T>(
     sessionId: string,
     mutator: SessionMutator<T>,
   ): Promise<MutateResult<T>> {
     const startedAt = Date.now();
-    const key = this.keyFor(sessionId);
+    let resolvedId = sessionId;
+    let key = this.keyFor(resolvedId);
 
     for (let attempt = 0; attempt < this.maxRetries; attempt += 1) {
-      const current = await this.get(sessionId);
+      let current = await this.getExact(resolvedId);
+      if (!current && attempt === 0 && ROOM_CODE_6_RE.test(resolvedId)) {
+        const upper = resolvedId.toUpperCase();
+        if (upper !== resolvedId) {
+          const upperMatch = await this.getExact(upper);
+          if (upperMatch) {
+            resolvedId = upper;
+            key = this.keyFor(resolvedId);
+            current = upperMatch;
+          }
+        }
+      }
       if (!current) {
         throw new StorageError("NOT_FOUND", `Session '${sessionId}' not found`);
       }
@@ -293,7 +420,13 @@ export class UpstashRedisSessionStore implements SessionStore {
   }
 
   async delete(sessionId: string): Promise<boolean> {
-    const key = this.keyFor(sessionId);
+    const resolved = (await this.get(sessionId))?.id ?? sessionId;
+    const key = this.keyFor(resolved);
+    if (typeof this.redis.zrem === "function") {
+      await this.redis
+        .zrem(this.activeRoomsIndexKey, resolved)
+        .catch(() => undefined);
+    }
     if (typeof this.redis.del === "function") {
       const removed = await this.redis.del(key);
       return removed > 0;

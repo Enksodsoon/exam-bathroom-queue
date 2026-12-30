@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { TRANSLATIONS, type Locale } from "@/lib/i18n/translations";
 import { recordClientFailure } from "./opsTelemetry";
 
@@ -59,6 +59,7 @@ export interface UsePushNotificationsResult {
   pilotStatus: PushPilotStatus;
   error: string | null;
   enablePush: () => Promise<boolean>;
+  autoEnablePush: () => Promise<boolean>;
   disablePush: () => Promise<void>;
   togglePush: () => Promise<void>;
   testLockScreenAlert: () => Promise<boolean>;
@@ -193,8 +194,11 @@ export function usePushNotifications(
   locale: Locale = "en",
 ): UsePushNotificationsResult {
   const t = TRANSLATIONS[locale];
-  const vapidPublicKey =
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || "";
+  const vapidPublicKey = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\\r|\\n|\r|\n/g, "")
+    .trim();
   const vapidConfigured = vapidPublicKey.length > 0;
 
   const supported = useSyncExternalStore(
@@ -228,11 +232,16 @@ export function usePushNotifications(
         : errorState.raw;
 
   const hasAuth = Boolean(auth.controllerKey || auth.staffToken);
+  const autoAttemptedRef = useRef(false);
   const telemetryRole = auth.controllerKey
     ? "controller"
     : auth.staffToken
       ? "staff"
       : "home";
+
+  useEffect(() => {
+    autoAttemptedRef.current = false;
+  }, [sessionId]);
 
   useEffect(() => {
     if (!supported) {
@@ -246,20 +255,40 @@ export function usePushNotifications(
         const reg = await navigator.serviceWorker.register("/sw.js", {
           scope: "/",
         });
-        const existing = await reg.pushManager.getSubscription();
+        let existing = await reg.pushManager.getSubscription();
         if (cancelled) return;
-        if (!existing) {
-          setIsSubscribed(false);
-          return;
-        }
         if (
+          existing &&
           vapidConfigured &&
           !doesSubscriptionMatchVapidKey(existing, vapidPublicKey)
         ) {
           await existing.unsubscribe().catch(() => {});
-          if (!cancelled) {
-            setIsSubscribed(false);
+          existing = null;
+        }
+
+        // If notification permission is already granted, automatically subscribe
+        // and sync for this room without requiring the user to press the bell button.
+        if (
+          !existing &&
+          vapidConfigured &&
+          hasAuth &&
+          Notification.permission === "granted" &&
+          !isIosBrowserNotStandalone
+        ) {
+          try {
+            const readyReg = await navigator.serviceWorker.ready;
+            existing = await readyReg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+            });
+          } catch {
+            existing = null;
           }
+        }
+
+        if (cancelled) return;
+        if (!existing) {
+          setIsSubscribed(false);
           return;
         }
         const active = Boolean(
@@ -302,6 +331,7 @@ export function usePushNotifications(
     hasAuth,
     vapidConfigured,
     vapidPublicKey,
+    isIosBrowserNotStandalone,
   ]);
 
   const enablePush = useCallback(async (): Promise<boolean> => {
@@ -380,6 +410,66 @@ export function usePushNotifications(
     telemetryRole,
     vapidConfigured,
     vapidPublicKey,
+  ]);
+
+  const autoEnablePush = useCallback(async (): Promise<boolean> => {
+    if (
+      autoAttemptedRef.current ||
+      !supported ||
+      !vapidConfigured ||
+      !hasAuth ||
+      isSubscribed ||
+      isBusy ||
+      isIosBrowserNotStandalone ||
+      permission === "denied"
+    ) {
+      return isSubscribed;
+    }
+    autoAttemptedRef.current = true;
+    return enablePush();
+  }, [
+    enablePush,
+    hasAuth,
+    isBusy,
+    isIosBrowserNotStandalone,
+    isSubscribed,
+    permission,
+    supported,
+    vapidConfigured,
+  ]);
+
+  // Automatically enable notifications on the first user interaction in the room
+  // so users never have to hunt for a separate bell button.
+  useEffect(() => {
+    if (
+      !supported ||
+      !vapidConfigured ||
+      !hasAuth ||
+      isSubscribed ||
+      isIosBrowserNotStandalone ||
+      permission !== "default" ||
+      autoAttemptedRef.current
+    ) {
+      return;
+    }
+    const onFirstGesture = () => {
+      void autoEnablePush();
+    };
+    window.addEventListener("pointerdown", onFirstGesture, {
+      once: true,
+      passive: true,
+    });
+    return () => {
+      window.removeEventListener("pointerdown", onFirstGesture);
+    };
+  }, [
+    autoEnablePush,
+    hasAuth,
+    isIosBrowserNotStandalone,
+    isSubscribed,
+    permission,
+    supported,
+    vapidConfigured,
   ]);
 
   const disablePush = useCallback(async (): Promise<void> => {
@@ -503,6 +593,7 @@ export function usePushNotifications(
     pilotStatus,
     error,
     enablePush,
+    autoEnablePush,
     disablePush,
     togglePush,
     testLockScreenAlert,

@@ -58,6 +58,8 @@ function makeSyntheticSnapshot(
   const t0 = 1_700_000_000_000;
   return {
     id: "syn-csv-session",
+    roomCode: "SYNCSV",
+    roomName: "Synthetic Hall",
     createdAt: t0,
     version: 2,
     clearedSeq: 0,

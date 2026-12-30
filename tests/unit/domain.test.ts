@@ -80,6 +80,8 @@ describe("Domain Engine", () => {
       expect("alertSeq" in snapshot).toBe(false);
       expect(snapshot).toEqual({
         id: "s-1",
+        roomCode: "s-1",
+        roomName: "",
         createdAt: 1_000_000,
         version: 1,
         clearedSeq: 0,
@@ -522,19 +524,20 @@ describe("Domain Engine", () => {
       expect(s3.entry.status).toBe("queued");
     });
 
-    it("blocks submissions outside ALLOWED window and permits controller override", () => {
+    it("allows pre-registering students outside ALLOWED window with outsideWindow=true", () => {
       const unconfigured = createSession(BASE_START, {
         id: "u1",
         controllerKey: "k1",
       });
-      expect(() =>
-        submitStudent(unconfigured, { sex: "M", studentNumber: "100" }, BASE_START),
-      ).toThrowError(
-        expect.objectContaining({
-          code: "OUTSIDE_TIME_WINDOW",
-          windowStatus: "UNCONFIGURED",
-        }),
+      const preUnconf = submitStudent(
+        unconfigured,
+        { sex: "M", studentNumber: "100" },
+        BASE_START,
+        { idGenerator: makeSeqIdGen("pre-u") },
       );
+      expect(preUnconf.outsideWindow).toBe(true);
+      expect(preUnconf.windowStatus).toBe("UNCONFIGURED");
+      expect(preUnconf.entry.status).toBe("queued");
 
       const session = makeConfiguredSession(120);
       const end = BASE_START + 120 * MIN;
@@ -546,14 +549,15 @@ describe("Domain Engine", () => {
       ];
 
       for (const [ts, expectedStatus] of blockedTimes) {
-        expect(() =>
-          submitStudent(session, { sex: "M", studentNumber: "100" }, ts),
-        ).toThrowError(
-          expect.objectContaining({
-            code: "OUTSIDE_TIME_WINDOW",
-            windowStatus: expectedStatus,
-          }),
+        const queued = submitStudent(
+          session,
+          { sex: "M", studentNumber: "100" },
+          ts,
+          { idGenerator: makeSeqIdGen("pre") },
         );
+        expect(queued.outsideWindow).toBe(true);
+        expect(queued.windowStatus).toBe(expectedStatus);
+        expect(queued.entry.status).toBe("queued");
 
         const overridden = submitStudent(
           session,

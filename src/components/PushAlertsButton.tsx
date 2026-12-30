@@ -1,9 +1,8 @@
 "use client";
 
 import type { UsePushNotificationsResult } from "@/lib/client/usePushNotifications";
-import { useWakeLock } from "@/lib/client/useWakeLock";
 import { useAppPreferences } from "./AppPreferencesProvider";
-import { BellIcon, BellOffIcon, SmartphoneIcon } from "./Icons";
+import { BellIcon, BellOffIcon } from "./Icons";
 
 interface PushAlertsButtonProps {
   push: UsePushNotificationsResult;
@@ -55,7 +54,6 @@ export function PushAlertsNotice({
   push,
 }: PushAlertsButtonProps) {
   const { t } = useAppPreferences();
-  const wakeLock = useWakeLock();
 
   const statusText =
     push.pilotStatus === "test_sent"
@@ -105,25 +103,6 @@ export function PushAlertsNotice({
           </button>
         )}
       </div>
-
-      {wakeLock.supported && (
-        <button
-          type="button"
-          data-testid="wake-lock-toggle"
-          aria-pressed={wakeLock.active}
-          aria-label={wakeLock.active ? t.wakeLockOn : t.wakeLockOff}
-          title={wakeLock.active ? t.wakeLockOn : t.wakeLockOff}
-          onClick={() => void wakeLock.toggle()}
-          className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
-            wakeLock.active
-              ? "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200"
-              : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-          }`}
-        >
-          <SmartphoneIcon className="h-4 w-4 shrink-0" />
-          <span>{wakeLock.active ? t.wakeLockOn : t.wakeLockOff}</span>
-        </button>
-      )}
 
       {push.testState === "sent" && (
         <p

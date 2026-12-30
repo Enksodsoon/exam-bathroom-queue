@@ -432,10 +432,10 @@ describe("Tier 5 Adversarial Unit Tests", () => {
       // Failed mutate (DomainError + EPERM rename) does not poison withSessionLock mutex chain
       await expect(
         store.mutate("exdev-sess", (c) => {
-          submitStudent(c, { sex: "M", studentNumber: "100" }, 2000);
+          submitStudent(c, { sex: "M", studentNumber: "   " }, 2000);
           return { session: c, result: null };
         }),
-      ).rejects.toMatchObject({ code: "OUTSIDE_TIME_WINDOW" });
+      ).rejects.toMatchObject({ code: "INVALID_INPUT" });
 
       const renameSpy = vi
         .spyOn(fs, "rename")

@@ -1,10 +1,5 @@
 import type { NextRequest } from "next/server";
-import {
-  ApiHttpError,
-  apiJson,
-  handleApiError,
-  isControllerKeyValid,
-} from "@/lib/api/http";
+import { apiJson, handleApiError } from "@/lib/api/http";
 import { enforceRateLimit } from "@/lib/api/rateLimit";
 import { readJsonBody, validateJoinBody } from "@/lib/api/validation";
 import { joinStaff, toSessionSnapshot } from "@/lib/domain";
@@ -29,22 +24,10 @@ export async function POST(
     const { id } = await context.params;
     const body = await readJsonBody(request);
     const input = validateJoinBody(body);
-    const providedInvite =
-      typeof body.inviteCode === "string" ? body.inviteCode.trim() : "";
 
     const store = getSessionStore();
     const { session, result } = await store.mutate(id, (current) => {
-      if (
-        current.inviteCode &&
-        (!providedInvite ||
-          !isControllerKeyValid(current.inviteCode, providedInvite))
-      ) {
-        throw new ApiHttpError(
-          403,
-          "INVITE_INVALID",
-          "Invite link has expired or been rotated. Please scan the latest QR code.",
-        );
-      }
+      // Open-room join: anyone with the 6-char room code or open-rooms list may join freely.
       const nowMs = Date.now();
       const next = joinStaff(current, input, nowMs);
       return {

@@ -2,14 +2,12 @@ import type { NextRequest } from "next/server";
 import {
   apiJson,
   handleApiError,
-  requireControllerKeyHeader,
   verifyActorAuth,
-  verifyControllerKey,
 } from "@/lib/api/http";
 import { readJsonBody, validateSubmitEntryBody } from "@/lib/api/validation";
 import { submitStudent, toSessionSnapshot } from "@/lib/domain";
 import { recordOpsEvent, type OpsRole } from "@/lib/observability";
-import { sendNextStudentPushNotifications } from "@/lib/push/sendPush";
+import { scheduleNextStudentPushNotifications } from "@/lib/push/sendPush";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -24,17 +22,12 @@ export async function POST(
     const { id } = await context.params;
     const body = await readJsonBody(request);
     const input = validateSubmitEntryBody(body);
-    const providedControllerKey =
-      input.override === true ? requireControllerKeyHeader(request) : null;
 
     const store = getSessionStore();
     const {
       session,
-      result: { entry, prevAlertSeq, includeInvite },
+      result: { entry, prevAlertSeq, includeInvite, outsideWindow, windowStatus },
     } = await store.mutate(id, (current) => {
-      if (providedControllerKey !== null) {
-        verifyControllerKey(current.controllerKey, providedControllerKey);
-      }
       const actor = verifyActorAuth(request, current);
       role = actor.role;
       const nowMs = Date.now();
@@ -56,11 +49,17 @@ export async function POST(
       );
       return {
         session: next.session,
-        result: { entry: next.entry, prevAlertSeq: current.alertSeq, includeInvite: actor.role === "controller" },
+        result: {
+          entry: next.entry,
+          prevAlertSeq: current.alertSeq,
+          includeInvite: actor.role === "controller",
+          outsideWindow: next.outsideWindow,
+          windowStatus: next.windowStatus,
+        },
       };
     });
 
-    await sendNextStudentPushNotifications(id, session, prevAlertSeq);
+    await scheduleNextStudentPushNotifications(session.id, session, prevAlertSeq);
 
     const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
     recordOpsEvent({
@@ -72,7 +71,7 @@ export async function POST(
       status: 201,
       durationMs: Date.now() - startedAt,
     });
-    return apiJson({ entry, snapshot }, 201);
+    return apiJson({ entry, snapshot, outsideWindow, windowStatus }, 201);
   } catch (err) {
     return handleApiError(err, {
       domain: "queue",

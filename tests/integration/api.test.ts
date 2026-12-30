@@ -234,13 +234,13 @@ describe("M2 Storage & REST API Integration", () => {
         store.mutate("safe_session-1", (current) => {
           const res = submitStudent(
             current,
-            { sex: "M", studentNumber: "S100" },
+            { sex: "M", studentNumber: "   " },
             2_000,
           );
           return { session: res.session, result: res.entry };
         }),
       ).rejects.toMatchObject({
-        code: "OUTSIDE_TIME_WINDOW",
+        code: "INVALID_INPUT",
       });
 
       const persisted = await store.get("safe_session-1");
@@ -541,15 +541,15 @@ describe("M2 Storage & REST API Integration", () => {
       expect("controllerKey" in created.snapshot).toBe(false);
       expect("alertSeq" in created.snapshot).toBe(false);
 
-      // Joining without inviteCode is rejected with 403 INVITE_INVALID
-      const uninvitedJoin = await joinSessionRoute(
+      // Open-room join without inviteCode succeeds cleanly
+      const openJoin = await joinSessionRoute(
         makeRequest(`/api/sessions/${created.sessionId}/join`, {
           method: "POST",
-          body: { label: "Uninvited" },
+          body: { label: "Open Join Proctor" },
         }),
         { params: Promise.resolve({ id: created.sessionId }) },
       );
-      expect(uninvitedJoin.status).toBe(403);
+      expect(openJoin.status).toBe(200);
 
       // Join staff & verify isolated per-device staffId even when labels match case-insensitively
       const join1 = await joinSessionRoute(
@@ -778,7 +778,7 @@ describe("M2 Storage & REST API Integration", () => {
       };
       expect(clearBody.snapshot.entries).toHaveLength(0);
       expect(clearBody.snapshot.clearedSeq).toBe(1);
-      expect(clearBody.snapshot.staff).toHaveLength(2);
+      expect(clearBody.snapshot.staff).toHaveLength(3);
       expect(clearBody.snapshot.examConfig).not.toBeNull();
     });
   });
@@ -1030,7 +1030,7 @@ describe("M2 Storage & REST API Integration", () => {
         { params: Promise.resolve({ id }) },
       );
 
-      const blocked = await submitEntryRoute(
+      const preRegistered = await submitEntryRoute(
         makeRequest(`/api/sessions/${id}/entries`, {
           method: "POST",
           headers: { "x-controller-key": created.controllerKey },
@@ -1038,26 +1038,14 @@ describe("M2 Storage & REST API Integration", () => {
         }),
         { params: Promise.resolve({ id }) },
       );
-      expect(blocked.status).toBe(403);
-      await expect(blocked.json()).resolves.toMatchObject({
-        code: "OUTSIDE_TIME_WINDOW",
-        windowStatus: "FIRST_30_MIN",
-      });
-
-      // Controller override succeeds outside window
-      const overrideAdd = await submitEntryRoute(
-        makeRequest(`/api/sessions/${id}/entries`, {
-          method: "POST",
-          headers: { "x-controller-key": created.controllerKey },
-          body: { sex: "M", studentNumber: "S-OUT-1", override: true },
-        }),
-        { params: Promise.resolve({ id }) },
-      );
-      expect(overrideAdd.status).toBe(201);
-      const addedBody = (await overrideAdd.json()) as {
+      expect(preRegistered.status).toBe(201);
+      const addedBody = (await preRegistered.json()) as {
         entry: { id: string; override: boolean };
+        outsideWindow: boolean;
+        windowStatus: string;
       };
-      expect(addedBody.entry.override).toBe(true);
+      expect(addedBody.outsideWindow).toBe(true);
+      expect(addedBody.windowStatus).toBe("FIRST_30_MIN");
 
       const enterWithoutOverride = await entryActionRoute(
         makeRequest(
@@ -1320,7 +1308,7 @@ describe("M2 Storage & REST API Integration", () => {
         snapshot: SessionSnapshot;
       };
       expect(finalBody.snapshot.entries).toHaveLength(1);
-      expect(finalBody.snapshot.entries[0].studentNumber).toBe("DUP-101");
+      expect(finalBody.snapshot.entries[0].studentNumber.toUpperCase()).toBe("DUP-101");
     });
 
     it("resolves concurrent same-sex enter actions strictly as [200, 409]", async () => {
@@ -1456,8 +1444,8 @@ describe("M2 Storage & REST API Integration", () => {
         snapshot: { windowStatus: "LAST_20_MIN" },
       });
 
-      // Staff submission is now blocked (403)
-      const blockedStaff = await submitEntryRoute(
+      // Pre-registration outside window succeeds (201 with outsideWindow=true)
+      const preRegStaff = await submitEntryRoute(
         makeRequest(`/api/sessions/${id}/entries`, {
           method: "POST",
           headers: keyHeader,
@@ -1465,9 +1453,9 @@ describe("M2 Storage & REST API Integration", () => {
         }),
         { params: Promise.resolve({ id }) },
       );
-      expect(blockedStaff.status).toBe(403);
-      await expect(blockedStaff.json()).resolves.toMatchObject({
-        code: "OUTSIDE_TIME_WINDOW",
+      expect(preRegStaff.status).toBe(201);
+      await expect(preRegStaff.json()).resolves.toMatchObject({
+        outsideWindow: true,
         windowStatus: "LAST_20_MIN",
       });
 

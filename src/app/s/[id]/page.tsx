@@ -66,7 +66,7 @@ export default async function SessionPage({
   if (trimmedRawKey === null) {
     return (
       <SessionWorkspace
-        sessionId={id}
+        sessionId={session.id}
         initialKey={null}
         initialInviteCode={trimmedInvite}
         initialNotFound={false}
@@ -78,7 +78,7 @@ export default async function SessionPage({
   const validKey = isControllerKeyValid(session.controllerKey, trimmedRawKey);
   return (
     <SessionWorkspace
-      sessionId={id}
+      sessionId={session.id}
       initialKey={validKey ? trimmedRawKey : null}
       initialInviteCode={trimmedInvite}
       initialNotFound={false}

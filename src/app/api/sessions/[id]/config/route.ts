@@ -5,8 +5,16 @@ import {
   requireControllerKeyHeader,
   verifyControllerKey,
 } from "@/lib/api/http";
-import { readJsonBody, validateConfigBody } from "@/lib/api/validation";
-import { toSessionSnapshot, updateExamConfig } from "@/lib/domain";
+import {
+  readJsonBody,
+  validateConfigBody,
+  validateOptionalRoomName,
+} from "@/lib/api/validation";
+import {
+  toSessionSnapshot,
+  updateExamConfig,
+  updateRoomName,
+} from "@/lib/domain";
 import { recordOpsEvent } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
@@ -22,12 +30,17 @@ export async function PATCH(
     const providedKey = requireControllerKeyHeader(request);
     const body = await readJsonBody(request);
     const configInput = validateConfigBody(body);
+    const roomName = validateOptionalRoomName(body);
 
     const store = getSessionStore();
     const { session } = await store.mutate(id, (current) => {
       verifyControllerKey(current.controllerKey, providedKey);
       const nowMs = Date.now();
-      const nextSession = updateExamConfig(current, configInput, nowMs);
+      const updated = updateExamConfig(current, configInput, nowMs);
+      const nextSession =
+        roomName !== undefined
+          ? { ...updateRoomName(updated, roomName, nowMs), version: current.version + 1 }
+          : updated;
       return { session: nextSession, result: null };
     });
 

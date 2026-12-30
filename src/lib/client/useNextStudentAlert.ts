@@ -21,11 +21,13 @@ declare global {
 export interface UseNextStudentAlertResult {
   activeAlert: AlertInfo | null;
   muted: boolean;
+  soundEnabled: boolean;
   audioAlertCount: number;
   vibrateAlertCount: number;
   visualAlertCount: number;
   lastAlertSeq: number;
   toggleMute: () => void;
+  toggleSound: () => void;
   testTabAlert: () => void;
   dismissAlert: () => void;
   handleSnapshot: (snapshot: SessionSnapshot, meta: { isInitial: boolean }) => void;
@@ -66,6 +68,7 @@ function getAudioContextConstructor(): AudioContextConstructor | null {
 export interface UseNextStudentAlertOptions {
   enabled?: boolean;
   sessionId?: string;
+  roomName?: string;
 }
 
 export interface AlertTrackerState {
@@ -180,7 +183,9 @@ export function useNextStudentAlert(
 ): UseNextStudentAlertResult {
   const enabled = options?.enabled ?? true;
   const sessionId = options?.sessionId?.trim() || "";
+  const roomName = options?.roomName?.trim() || "";
   const [muted, setMuted] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [alertState, setAlertState] = useState<AlertRuntimeState>({
     activeAlert: null,
     audioAlertCount: 0,
@@ -192,6 +197,7 @@ export function useNextStudentAlert(
   const enabledRef = useRef(enabled);
   const sessionIdRef = useRef(sessionId);
   const mutedRef = useRef(false);
+  const soundEnabledRef = useRef(false);
   const seenAlertSeqRef = useRef(0);
   const prevClearedSeqRef = useRef<number | null>(null);
   const highWaterAlertSeqRef = useRef(0);
@@ -208,6 +214,10 @@ export function useNextStudentAlert(
   useEffect(() => {
     mutedRef.current = muted;
   }, [muted]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   const ensureAudioContext = useCallback((): AudioContext | null => {
     const Ctor = getAudioContextConstructor();
@@ -281,9 +291,11 @@ export function useNextStudentAlert(
     if (typeof document === "undefined") {
       return;
     }
-    const baseTitle = sessionId
-      ? `Session ${sessionId} · ExamQ`
-      : "ExamQ · Bathroom Queue";
+    const baseTitle = roomName
+      ? `${roomName} · ExamQ`
+      : sessionId
+        ? `Session ${sessionId} · ExamQ`
+        : "ExamQ · Bathroom Queue";
     const unacked =
       alertState.activeAlert && !alertState.activeAlert.acknowledgedBy;
     document.title = unacked ? `(1) Next · ExamQ` : baseTitle;
@@ -296,7 +308,7 @@ export function useNextStudentAlert(
     } else {
       void nav.clearAppBadge?.().catch(() => {});
     }
-  }, [alertState.activeAlert, sessionId]);
+  }, [alertState.activeAlert, roomName, sessionId]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -377,6 +389,8 @@ export function useNextStudentAlert(
           typeof document !== "undefined" &&
           document.visibilityState === "visible";
         const didVibrate = !isMuted && isVisible && vibrateForNextStudent();
+        const didAudio =
+          !isMuted && soundEnabledRef.current && isVisible && playChime();
 
         if (
           !isMuted &&
@@ -387,30 +401,31 @@ export function useNextStudentAlert(
           "serviceWorker" in navigator
         ) {
           const activeSessionId = sessionIdRef.current;
+          const sexLabel = evaluation.alert.sex === "M" ? "Male" : "Female";
           const tag = activeSessionId
-            ? "examq-next-" + activeSessionId + "-" + evaluation.alert.sex + "-" + evaluation.alert.seq
-            : "examq-next-" + evaluation.alert.sex + "-" + evaluation.alert.seq;
+            ? `examq-next-${activeSessionId}-${evaluation.alert.sex}-${evaluation.alert.seq}`
+            : `examq-next-${evaluation.alert.sex}-${evaluation.alert.seq}`;
           const targetUrl = activeSessionId
-            ? "/s/" + encodeURIComponent(activeSessionId)
+            ? `/s/${encodeURIComponent(activeSessionId)}`
             : "/";
 
-          // Server push handles subscribed devices. This local fallback is only
-          // for browsers that have not subscribed, preventing duplicate alerts.
+          // Use the same tag as server Web Push so the browser deduplicates
+          // cleanly while guaranteeing hidden-tab alerts even if push is slow.
           void navigator.serviceWorker.ready
-            .then(async (reg) => {
-              const subscription = await reg.pushManager
-                .getSubscription()
-                .catch(() => null);
-              if (subscription) return;
-              return reg.showNotification("ExamQ · Next student", {
-                body: "A student is ready. Tap to open the queue.",
+            .then((reg) =>
+              reg.showNotification(`ExamQ · Next ${sexLabel} student ready`, {
+                body: "Open the room to send the next student.",
                 icon: "/icons/icon-192.png",
                 badge: "/icons/icon-192.png",
                 tag,
+                renotify: true,
                 vibrate: [180, 80, 180],
                 data: { url: targetUrl },
-              } as NotificationOptions & { vibrate: number[] });
-            })
+              } as NotificationOptions & {
+                vibrate: number[];
+                renotify: boolean;
+              }),
+            )
             .catch(() => {});
         }
 
@@ -419,7 +434,8 @@ export function useNextStudentAlert(
 
         setAlertState((prev) => ({
           activeAlert: isStillNext ? evaluation.alert : null,
-          audioAlertCount: prev.audioAlertCount,
+          audioAlertCount:
+            prev.audioAlertCount + (didAudio ? evaluation.triggerCount : 0),
           vibrateAlertCount:
             prev.vibrateAlertCount + (didVibrate ? evaluation.triggerCount : 0),
           visualAlertCount: prev.visualAlertCount + evaluation.triggerCount,
@@ -427,7 +443,7 @@ export function useNextStudentAlert(
         }));
       }
     },
-    [],
+    [playChime],
   );
 
   const toggleMute = useCallback(() => {
@@ -436,6 +452,16 @@ export function useNextStudentAlert(
     mutedRef.current = next;
     setMuted(next);
   }, [ensureAudioContext]);
+
+  const toggleSound = useCallback(() => {
+    ensureAudioContext();
+    const next = !soundEnabledRef.current;
+    soundEnabledRef.current = next;
+    setSoundEnabled(next);
+    if (next && !mutedRef.current) {
+      playChime();
+    }
+  }, [ensureAudioContext, playChime]);
 
   const testTabAlert = useCallback(() => {
     playChime();
@@ -451,11 +477,13 @@ export function useNextStudentAlert(
   return {
     activeAlert: alertState.activeAlert,
     muted,
+    soundEnabled,
     audioAlertCount: alertState.audioAlertCount,
     vibrateAlertCount: alertState.vibrateAlertCount,
     visualAlertCount: alertState.visualAlertCount,
     lastAlertSeq: alertState.lastAlertSeq,
     toggleMute,
+    toggleSound,
     testTabAlert,
     dismissAlert,
     handleSnapshot,

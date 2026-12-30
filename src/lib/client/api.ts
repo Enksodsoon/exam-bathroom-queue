@@ -1,15 +1,24 @@
 import type {
   EntryAction,
   ExamConfig,
+  PublicRoomSummary,
   QueueEntry,
   ReorderInput,
   SessionSnapshot,
+  Sex,
   SubmitStudentInput,
   WindowStatus,
 } from "@/lib/domain/types";
 
+export interface ListSessionsResponse {
+  rooms: PublicRoomSummary[];
+  serverNowMs: number;
+}
+
 export interface CreateSessionResponse {
   sessionId: string;
+  roomCode: string;
+  roomName: string;
   controllerKey: string;
   joinUrl: string;
   controllerUrl: string;
@@ -48,6 +57,13 @@ export interface SnapshotResponse {
 export interface SubmitEntryResponse {
   entry: QueueEntry;
   snapshot: SessionSnapshot;
+  outsideWindow?: boolean;
+  windowStatus?: WindowStatus;
+}
+
+export interface EditEntryResponse {
+  entry: QueueEntry;
+  snapshot: SessionSnapshot;
 }
 
 export interface ApiErrorPayload {
@@ -82,7 +98,7 @@ export class ApiClientError extends Error {
   }
 }
 
-const DEFAULT_GET_TIMEOUT_MS = 8_000;
+const DEFAULT_GET_TIMEOUT_MS = 4_000;
 const DEFAULT_MUTATION_TIMEOUT_MS = 10_000;
 
 async function requestJson<T>(
@@ -95,6 +111,10 @@ async function requestJson<T>(
   }
 
   const method = (init?.method ?? "GET").toUpperCase();
+  if (method === "GET") {
+    headers.set("Pragma", "no-cache");
+    headers.set("Cache-Control", "no-cache");
+  }
   const timeoutMs =
     init?.timeoutMs ??
     (method === "GET" ? DEFAULT_GET_TIMEOUT_MS : DEFAULT_MUTATION_TIMEOUT_MS);
@@ -176,10 +196,40 @@ async function requestJson<T>(
   return parsed as T;
 }
 
-export function createSession(): Promise<CreateSessionResponse> {
+export function listSessions(
+  signal?: AbortSignal,
+): Promise<ListSessionsResponse> {
+  return requestJson<ListSessionsResponse>("/api/sessions", {
+    method: "GET",
+    signal,
+  });
+}
+
+export function createSession(options?: {
+  roomName?: string;
+}): Promise<CreateSessionResponse> {
+  const body =
+    options?.roomName !== undefined
+      ? JSON.stringify({ roomName: options.roomName })
+      : "{}";
   return requestJson<CreateSessionResponse>("/api/sessions", {
     method: "POST",
-    body: "{}",
+    body,
+  });
+}
+
+export function updateRoomName(
+  sessionId: string,
+  controllerKey: string,
+  roomName: string,
+): Promise<SnapshotResponse> {
+  const encodedId = encodeURIComponent(sessionId);
+  return requestJson<SnapshotResponse>(`/api/sessions/${encodedId}`, {
+    method: "PATCH",
+    headers: {
+      "x-controller-key": controllerKey,
+    },
+    body: JSON.stringify({ roomName }),
   });
 }
 
@@ -226,16 +276,22 @@ export function updateConfig(
   sessionId: string,
   controllerKey: string,
   config: ExamConfig,
+  options?: { roomName?: string },
 ): Promise<SnapshotResponse> {
   const encodedId = encodeURIComponent(sessionId);
-  const payload: ExamConfig = {
+  const payload: ExamConfig & { roomName?: string } = {
     startTimeMs: config.startTimeMs,
     durationMinutes: config.durationMinutes,
-    ...(config.firstBlockMinutes !== undefined ? { firstBlockMinutes: config.firstBlockMinutes } : {}),
-    ...(config.lastBlockMinutes !== undefined ? { lastBlockMinutes: config.lastBlockMinutes } : {}),
+    ...(config.firstBlockMinutes !== undefined
+      ? { firstBlockMinutes: config.firstBlockMinutes }
+      : {}),
+    ...(config.lastBlockMinutes !== undefined
+      ? { lastBlockMinutes: config.lastBlockMinutes }
+      : {}),
     ...(config.clockOffsetMs !== undefined
       ? { clockOffsetMs: config.clockOffsetMs }
       : {}),
+    ...(options?.roomName !== undefined ? { roomName: options.roomName } : {}),
   };
 
   return requestJson<SnapshotResponse>(`/api/sessions/${encodedId}/config`, {
@@ -268,6 +324,33 @@ export function submitEntry(
       method: "POST",
       headers,
       body: JSON.stringify(input),
+    },
+  );
+}
+
+export function editEntry(
+  sessionId: string,
+  auth: string | RequestAuth,
+  entryId: string,
+  patch: { studentNumber?: string; sex?: Sex },
+): Promise<EditEntryResponse> {
+  const encodedId = encodeURIComponent(sessionId);
+  const encodedEntryId = encodeURIComponent(entryId);
+  const headers: Record<string, string> = {};
+  if (typeof auth === "string") {
+    headers["x-controller-key"] = auth;
+  } else if (auth.controllerKey) {
+    headers["x-controller-key"] = auth.controllerKey;
+  } else if (auth.staffToken) {
+    headers["x-staff-token"] = auth.staffToken;
+  }
+
+  return requestJson<EditEntryResponse>(
+    `/api/sessions/${encodedId}/entries/${encodedEntryId}`,
+    {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(patch),
     },
   );
 }

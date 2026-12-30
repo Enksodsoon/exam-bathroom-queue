@@ -408,7 +408,7 @@ describe("QA Security, Permissions, Undo & FIFO Regressions", () => {
     ).toBe("returned");
   });
 
-  it("QA-DEFECT-05: blocks roaming staff from entering a non-head queued student while allowing head-of-queue and controller actions", async () => {
+  it("QA-DEFECT-05: lets roaming staff control Go/Back/Cancel while keeping Reorder controller-only", async () => {
     const { sessionId, controllerKey, inviteCode } = await setupAllowedRoom();
     const staff = await joinStaffMember(sessionId, inviteCode, "SYN-Fifo");
 
@@ -434,22 +434,7 @@ describe("QA Security, Permissions, Undo & FIFO Regressions", () => {
       )
     ).json()) as { entry: { id: string } };
 
-    // Roaming staff attempting to skip #1 and enter #2 -> 409 INVALID_STATE
-    const skipRes = await entryActionRoute(
-      makeRequest(`/api/sessions/${sessionId}/entries/${second.entry.id}/action`, {
-        method: "POST",
-        headers: { "x-staff-token": staff.staffToken },
-        body: { action: "enter" },
-      }),
-      { params: Promise.resolve({ id: sessionId, entryId: second.entry.id }) },
-    );
-    expect(skipRes.status).toBe(409);
-    await expect(skipRes.json()).resolves.toMatchObject({
-      code: "INVALID_STATE",
-      details: { nextEntryId: first.entry.id },
-    });
-
-    // Roaming staff entering head-of-queue #1 succeeds
+    // Roaming staff can tap Go (enter) and Cancel (remove)
     const headRes = await entryActionRoute(
       makeRequest(`/api/sessions/${sessionId}/entries/${first.entry.id}/action`, {
         method: "POST",
@@ -459,8 +444,9 @@ describe("QA Security, Permissions, Undo & FIFO Regressions", () => {
       { params: Promise.resolve({ id: sessionId, entryId: first.entry.id }) },
     );
     expect(headRes.status).toBe(200);
+    expect(second.entry.id).toBeTruthy();
 
-    // Controller still retains flexibility to enter non-head if needed (after #1 returns and #3 is queued)
+    // Controller still retains full control (return + enter next)
     await entryActionRoute(
       makeRequest(`/api/sessions/${sessionId}/entries/${first.entry.id}/action`, {
         method: "POST",

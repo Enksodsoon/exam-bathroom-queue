@@ -37,6 +37,7 @@ export interface SessionStore {
   ping(): Promise<void>;
   create(session: ExamSession): Promise<ExamSession>;
   get(sessionId: string): Promise<ExamSession | null>;
+  list(): Promise<ExamSession[]>;
   mutate<T>(
     sessionId: string,
     mutator: SessionMutator<T>,

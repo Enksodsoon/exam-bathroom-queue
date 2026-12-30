@@ -68,7 +68,7 @@ export interface PushSubscriptionRecord {
   updatedAt: number;
 }
 
-export type UndoActionType = "enter" | "return" | "remove" | "reorder";
+export type UndoActionType = "enter" | "return" | "remove" | "reorder" | "edit";
 
 export interface UndoRecord {
   id: string;
@@ -81,6 +81,8 @@ export interface UndoRecord {
   previousReturnedAt?: number | null;
   previousOverride?: boolean;
   previousEntryIds?: string[];
+  previousStudentNumber?: string;
+  previousSex?: Sex;
   createdAt: number;
 }
 
@@ -94,6 +96,8 @@ export interface UndoSummary {
 
 export interface ExamSession {
   id: string;
+  roomCode?: string;
+  roomName?: string;
   controllerKey: string;
   inviteCode?: string;
   inviteVersion?: number;
@@ -113,6 +117,8 @@ export interface ExamSession {
 
 export interface SessionSnapshot {
   id: string;
+  roomCode: string;
+  roomName: string;
   inviteCode?: string;
   inviteVersion?: number;
   createdAt: number;
@@ -127,6 +133,24 @@ export interface SessionSnapshot {
   nextBySex: NextBySex;
   lastNextAlert: AlertInfo | null;
   undoStack?: UndoSummary[];
+}
+
+export interface PublicRoomSummary {
+  id: string;
+  roomCode: string;
+  roomName: string;
+  createdAt: number;
+  windowStatus: WindowStatus;
+  examConfig: ExamConfig | null;
+  staffCount: number;
+  queuedCount: {
+    M: number;
+    F: number;
+  };
+  inBathroom: {
+    M: boolean;
+    F: boolean;
+  };
 }
 
 export type DomainErrorCode =
@@ -181,6 +205,13 @@ export interface ApplyEntryActionInput {
   override?: boolean;
   actorKey?: string;
   enforceFifo?: boolean;
+}
+
+export interface EditEntryInput {
+  entryId: string;
+  studentNumber?: string;
+  sex?: Sex;
+  actorKey?: string;
 }
 
 export interface WindowEvaluation {

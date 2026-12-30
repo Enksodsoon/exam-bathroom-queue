@@ -1,11 +1,13 @@
 import {
   isValidExamBlockMinutes,
   MAX_BLOCK_MINUTES,
+  MAX_ROOM_NAME_LENGTH,
   MAX_VALID_DATE_MS,
   MS_PER_MINUTE,
   type EntryAction,
   type ExamConfig,
   type ReorderInput,
+  type Sex,
   type SubmitStudentInput,
 } from "@/lib/domain";
 import { ApiHttpError } from "./http";
@@ -302,5 +304,64 @@ export function validateReorderBody(
   return {
     entryId: body.entryId,
     targetIndex: body.targetIndex,
+  };
+}
+
+export function validateOptionalRoomName(
+  body: Record<string, unknown>,
+): string | undefined {
+  if (body.roomName === undefined) {
+    return undefined;
+  }
+  if (typeof body.roomName !== "string") {
+    throw new ApiHttpError(400, "INVALID_INPUT", "roomName must be a string");
+  }
+  const trimmed = body.roomName.trim();
+  if (trimmed.length > MAX_ROOM_NAME_LENGTH) {
+    throw new ApiHttpError(
+      400,
+      "INVALID_INPUT",
+      `roomName must be at most ${MAX_ROOM_NAME_LENGTH} characters`,
+    );
+  }
+  return trimmed;
+}
+
+export function validateRoomNameBody(body: Record<string, unknown>): {
+  roomName: string;
+} {
+  const roomName = validateOptionalRoomName(body);
+  if (roomName === undefined) {
+    throw new ApiHttpError(400, "INVALID_INPUT", "roomName is required");
+  }
+  return { roomName };
+}
+
+export function validateEditEntryBody(body: Record<string, unknown>): {
+  studentNumber?: string;
+  sex?: Sex;
+} {
+  const hasNumber = body.studentNumber !== undefined;
+  const hasSex = body.sex !== undefined;
+  if (!hasNumber && !hasSex) {
+    throw new ApiHttpError(
+      400,
+      "INVALID_INPUT",
+      "Provide studentNumber or sex to update",
+    );
+  }
+  if (hasNumber && typeof body.studentNumber !== "string") {
+    throw new ApiHttpError(
+      400,
+      "INVALID_INPUT",
+      "studentNumber must be a string",
+    );
+  }
+  if (hasSex && body.sex !== "M" && body.sex !== "F") {
+    throw new ApiHttpError(400, "INVALID_INPUT", "sex must be 'M' or 'F'");
+  }
+  return {
+    ...(hasNumber ? { studentNumber: body.studentNumber as string } : {}),
+    ...(hasSex ? { sex: body.sex as Sex } : {}),
   };
 }

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { sendNotification, setVapidDetails } from "web-push";
 import type { ExamSession, PushSubscriptionRecord } from "@/lib/domain/types";
 import { prunePushSubscriptions } from "@/lib/domain/queue";
@@ -9,12 +10,52 @@ import {
 import { getSessionStore } from "@/lib/storage";
 
 let vapidConfiguredForKey: string | null = null;
+const PUSH_REQUEST_TIMEOUT_MS = 5_000;
+const FALLBACK_VAPID_SUBJECT = "https://exam-bathroom-queue.vercel.app";
+
+export function sanitizeVapidEnvValue(raw: string | undefined): string {
+  if (!raw) return "";
+  return raw
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\\r|\\n|\r|\n/g, "")
+    .trim();
+}
+
+export function resolveVapidSubject(raw: string | undefined): string {
+  const cleaned = sanitizeVapidEnvValue(raw);
+  const prodHost = sanitizeVapidEnvValue(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  );
+  const fallback = prodHost
+    ? prodHost.startsWith("https://")
+      ? prodHost
+      : `https://${prodHost}`
+    : FALLBACK_VAPID_SUBJECT;
+
+  if (!cleaned) {
+    return fallback;
+  }
+
+  // APNs and FCM reject .local / .localhost / .invalid domains with HTTP 400/403 (BadJwtToken).
+  const lower = cleaned.toLowerCase();
+  const hasValidScheme =
+    lower.startsWith("mailto:") || lower.startsWith("https://");
+  const hasDisallowedTld =
+    /\.(local|localhost|invalid|example)(?:$|[/:?#])/i.test(lower) ||
+    lower.includes("@localhost");
+  if (!hasValidScheme || hasDisallowedTld) {
+    return fallback;
+  }
+  return cleaned;
+}
 
 function ensureVapidConfigured(): boolean {
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || "";
-  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim() || "";
-  const subject =
-    process.env.VAPID_SUBJECT?.trim() || "mailto:admin@examq.local";
+  const publicKey = sanitizeVapidEnvValue(
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+  );
+  const privateKey = sanitizeVapidEnvValue(process.env.VAPID_PRIVATE_KEY);
+  const subject = resolveVapidSubject(process.env.VAPID_SUBJECT);
 
   if (!publicKey || !privateKey) {
     return false;
@@ -22,10 +63,43 @@ function ensureVapidConfigured(): boolean {
 
   const cacheKey = `${publicKey}:${privateKey}:${subject}`;
   if (vapidConfiguredForKey !== cacheKey) {
-    setVapidDetails(subject, publicKey, privateKey);
-    vapidConfiguredForKey = cacheKey;
+    try {
+      setVapidDetails(subject, publicKey, privateKey);
+      vapidConfiguredForKey = cacheKey;
+    } catch {
+      vapidConfiguredForKey = null;
+      return false;
+    }
   }
   return true;
+}
+
+/**
+ * Schedules Web Push delivery outside the HTTP response path using Next.js `after()`
+ * so queue mutations return immediately without waiting on APNs/FCM round trips.
+ */
+export async function scheduleNextStudentPushNotifications(
+  sessionId: string,
+  session: ExamSession,
+  prevAlertSeq: number,
+): Promise<void> {
+  const alert = session.lastNextAlert;
+  if (!alert || alert.seq <= prevAlertSeq) {
+    return;
+  }
+  if ((session.pushSubscriptions?.length ?? 0) === 0) {
+    return;
+  }
+  const task = () =>
+    sendNextStudentPushNotifications(sessionId, session, prevAlertSeq).catch(
+      () => undefined,
+    );
+  try {
+    after(task);
+  } catch {
+    // Outside a Next.js request lifecycle (e.g. unit/integration tests), await deterministically.
+    await task();
+  }
 }
 
 export interface PushDeliverySummary {
@@ -62,9 +136,10 @@ export async function sendNextStudentPushNotifications(
   }
 
   const startedAt = Date.now();
+  const sexLabel = alert.sex === "M" ? "Male" : "Female";
   const payload = JSON.stringify({
-    title: "ExamQ · Queue updated",
-    body: "A student is ready. Tap to open the queue.",
+    title: `ExamQ · Next ${sexLabel} student ready`,
+    body: "Open the room to send the next student.",
     tag: `examq-next-${sessionId}-${alert.sex}-${alert.seq}`,
     url: `/s/${encodeURIComponent(sessionId)}`,
   });
@@ -73,6 +148,7 @@ export async function sendNextStudentPushNotifications(
   let sent = 0;
   let failed = 0;
   let lastFailureCategory: OpsErrorCategory = "NONE";
+  let lastFailureStatus: number | undefined;
 
   await Promise.allSettled(
     subs.map(async (sub) => {
@@ -83,7 +159,7 @@ export async function sendNextStudentPushNotifications(
             keys: sub.keys,
           },
           payload,
-          { TTL: 300, urgency: "high" },
+          { TTL: 300, urgency: "high", timeout: PUSH_REQUEST_TIMEOUT_MS },
         );
         sent += 1;
       } catch (err) {
@@ -96,6 +172,9 @@ export async function sendNextStudentPushNotifications(
         } else {
           failed += 1;
           lastFailureCategory = classifyPushStatusCategory(statusCode);
+          if (typeof statusCode === "number" && Number.isFinite(statusCode)) {
+            lastFailureStatus = statusCode;
+          }
         }
       }
     }),
@@ -117,6 +196,7 @@ export async function sendNextStudentPushNotifications(
     domain: "notification",
     op: "push.next_alert",
     outcome: failed > 0 ? "degraded" : "ok",
+    ...(lastFailureStatus !== undefined ? { status: lastFailureStatus } : {}),
     errorCategory:
       failed > 0
         ? lastFailureCategory
@@ -176,7 +256,7 @@ export async function sendTestPushNotification(
         keys: sub.keys,
       },
       payload,
-      { TTL: 300, urgency: "high" },
+      { TTL: 300, urgency: "high", timeout: PUSH_REQUEST_TIMEOUT_MS },
     );
     recordOpsEvent({
       event: "push.delivery",
@@ -220,10 +300,20 @@ export async function sendTestPushNotification(
       domain: "notification",
       op: "push.test",
       outcome: "error",
+      ...(typeof statusCode === "number" && Number.isFinite(statusCode)
+        ? { status: statusCode }
+        : {}),
       errorCategory: category,
       durationMs: Date.now() - startedAt,
       counts: { attempted: 1, sent: 0, expiredPruned: 0, failed: 1 },
     });
-    return { sent: false, reason: "Push delivery failed.", category };
+    return {
+      sent: false,
+      reason:
+        typeof statusCode === "number"
+          ? `Push service rejected delivery (HTTP ${statusCode}).`
+          : "Push delivery failed.",
+      category,
+    };
   }
 }

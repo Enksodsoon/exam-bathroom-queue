@@ -7,8 +7,16 @@ import {
   verifyActorAuth,
   verifyControllerKey,
 } from "@/lib/api/http";
-import { parseSinceVersion } from "@/lib/api/validation";
-import { evaluateExamWindow, toSessionSnapshot } from "@/lib/domain";
+import {
+  parseSinceVersion,
+  readJsonBody,
+  validateRoomNameBody,
+} from "@/lib/api/validation";
+import {
+  evaluateExamWindow,
+  toSessionSnapshot,
+  updateRoomName,
+} from "@/lib/domain";
 import { recordOpsEvent, type OpsRole } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
@@ -85,6 +93,47 @@ export async function GET(
       op: "session.get",
       startedAt,
       role,
+    });
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const startedAt = Date.now();
+  try {
+    const { id } = await context.params;
+    const providedKey = requireControllerKeyHeader(request);
+    const body = await readJsonBody(request);
+    const { roomName } = validateRoomNameBody(body);
+
+    const store = getSessionStore();
+    const { session } = await store.mutate(id, (current) => {
+      verifyControllerKey(current.controllerKey, providedKey);
+      const nextSession = updateRoomName(current, roomName, Date.now());
+      return { session: nextSession, result: null };
+    });
+
+    const snapshot = toSessionSnapshot(session, Date.now(), {
+      includeInvite: true,
+    });
+    recordOpsEvent({
+      event: "api.op",
+      domain: "queue",
+      op: "session.rename",
+      outcome: "ok",
+      role: "controller",
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
+    return apiJson({ snapshot }, 200);
+  } catch (err) {
+    return handleApiError(err, {
+      domain: "queue",
+      op: "session.rename",
+      startedAt,
+      role: "controller",
     });
   }
 }

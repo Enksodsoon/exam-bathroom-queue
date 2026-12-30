@@ -12,10 +12,12 @@ import {
 } from "./api";
 import { recordClientFailure } from "./opsTelemetry";
 
-const VISIBLE_POLL_MS = 1200;
-const HIDDEN_POLL_MS = 5000;
-const MAX_BACKOFF_MS = 10_000;
+const VISIBLE_POLL_MS = 1000;
+const HIDDEN_POLL_MS = 4000;
+const MAX_BACKOFF_MS = 8_000;
 const STALE_THRESHOLD_MS = 10_000;
+const STALLED_INFLIGHT_MS = 4_500;
+const WATCHDOG_INTERVAL_MS = 2_000;
 
 interface SyncState {
   snapshot: SessionSnapshot | null;
@@ -317,8 +319,11 @@ export function useSessionSync(
     let cancelled = false;
     let stopped = false;
     let timerId: number | null = null;
+    let watchdogId: number | null = null;
     let activeController: AbortController | null = null;
     let inFlight = false;
+    let inFlightStartedAt = 0;
+    let lastPollFinishedAt = Date.now();
     let pendingPoll = false;
     let consecutiveErrors = 0;
     let errorBurstStartedAt: number | null = null;
@@ -378,6 +383,7 @@ export function useSessionSync(
       }
 
       inFlight = true;
+      inFlightStartedAt = Date.now();
       pendingPoll = false;
       let retryForceFull = false;
       const controller = new AbortController();
@@ -491,6 +497,7 @@ export function useSessionSync(
         }));
       } finally {
         inFlight = false;
+        lastPollFinishedAt = Date.now();
         if (activeController === controller) {
           activeController = null;
         }
@@ -505,25 +512,73 @@ export function useSessionSync(
       }
     };
 
-    pollTriggerRef.current = () => {
+    const wakeAndRefresh = (forceAbortStale = false, forceFull = false) => {
+      if (cancelled || stopped) {
+        return;
+      }
       if (timerId !== null) {
         window.clearTimeout(timerId);
         timerId = null;
       }
+      consecutiveErrors = 0;
       if (inFlight) {
+        const elapsed = Date.now() - inFlightStartedAt;
+        if (forceAbortStale || elapsed >= 1500) {
+          // Mobile OS sleep often leaves an old fetch socket hanging for 30-60s; abort and re-poll immediately.
+          pendingPoll = true;
+          activeController?.abort();
+          return;
+        }
         pendingPoll = true;
         return;
       }
-      void runPoll(false);
+      void runPoll(forceFull);
+    };
+
+    pollTriggerRef.current = () => {
+      wakeAndRefresh(false, false);
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        pollTriggerRef.current?.();
+        wakeAndRefresh(true, true);
       }
     };
 
+    const handleFocus = () => {
+      wakeAndRefresh(false, false);
+    };
+
+    const handlePageShow = () => {
+      wakeAndRefresh(true, true);
+    };
+
+    const handleOnline = () => {
+      wakeAndRefresh(true, true);
+    };
+
+    // Wall-clock watchdog catches frozen setTimeout timers or stalled mobile TCP sockets.
+    watchdogId = window.setInterval(() => {
+      if (cancelled || stopped) return;
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden"
+      ) {
+        return;
+      }
+      const now = Date.now();
+      if (inFlight && now - inFlightStartedAt > STALLED_INFLIGHT_MS) {
+        pendingPoll = true;
+        activeController?.abort();
+      } else if (!inFlight && now - lastPollFinishedAt > STALLED_INFLIGHT_MS) {
+        wakeAndRefresh(false, false);
+      }
+    }, WATCHDOG_INTERVAL_MS);
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("online", handleOnline);
     void runPoll();
 
     return () => {
@@ -532,10 +587,16 @@ export function useSessionSync(
       if (timerId !== null) {
         window.clearTimeout(timerId);
       }
+      if (watchdogId !== null) {
+        window.clearInterval(watchdogId);
+      }
       if (activeController) {
         activeController.abort();
       }
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("online", handleOnline);
       if (channel) {
         channel.close();
       }
