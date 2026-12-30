@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ApiClientError, joinSession } from "@/lib/client/api";
+import {
+  ApiClientError,
+  joinSession,
+  renameStaffSession,
+} from "@/lib/client/api";
 import {
   clearControllerKey,
   clearStaffIdentity,
@@ -248,6 +252,23 @@ export function SessionWorkspace({
     async (newName: string) => {
       const trimmed = newName.trim();
       if (!trimmed) return;
+      if (staffIdentity?.staffToken) {
+        const res = await renameStaffSession(
+          sessionId,
+          staffIdentity.staffToken,
+          trimmed,
+        );
+        saveRememberedProctorName(trimmed);
+        const nextIdentity: StoredStaffIdentity = {
+          staffId: res.staffId,
+          label: res.label,
+          staffToken: staffIdentity.staffToken,
+        };
+        saveStaffIdentity(sessionId, nextIdentity);
+        setInMemoryStaffIdentity(nextIdentity);
+        applyMutationSnapshot(res.snapshot);
+        return;
+      }
       const res = await joinSession(sessionId, trimmed, initialInviteCode);
       saveRememberedProctorName(trimmed);
       const nextIdentity: StoredStaffIdentity = {
@@ -259,7 +280,7 @@ export function SessionWorkspace({
       setInMemoryStaffIdentity(nextIdentity);
       applyMutationSnapshot(res.snapshot);
     },
-    [sessionId, initialInviteCode, applyMutationSnapshot],
+    [sessionId, staffIdentity, initialInviteCode, applyMutationSnapshot],
   );
 
   const storageWarning =

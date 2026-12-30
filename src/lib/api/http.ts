@@ -201,7 +201,11 @@ export type VerifiedActor =
 
 export function verifyActorAuth(
   request: Request,
-  session: { controllerKey: string; staffTokens?: Record<string, string> },
+  session: {
+    controllerKey: string;
+    staffTokens?: Record<string, string>;
+    staff?: ReadonlyArray<{ id: string }>;
+  },
 ): VerifiedActor {
   const ctrlHeader = request.headers.get("x-controller-key")?.trim() ?? "";
   if (ctrlHeader.length > 0) {
@@ -213,8 +217,17 @@ export function verifyActorAuth(
 
   const staffToken = request.headers.get("x-staff-token")?.trim() ?? "";
   if (staffToken.length > 0) {
-    const staffId = session.staffTokens?.[staffToken];
-    if (!staffId) {
+    const tokenMap = session.staffTokens;
+    const staffId =
+      tokenMap && Object.prototype.hasOwnProperty.call(tokenMap, staffToken)
+        ? tokenMap[staffToken]
+        : undefined;
+    const hasValidMember =
+      typeof staffId === "string" &&
+      staffId.length > 0 &&
+      (!Array.isArray(session.staff) ||
+        session.staff.some((member) => member.id === staffId));
+    if (!hasValidMember || typeof staffId !== "string") {
       throw new ApiHttpError(
         401,
         "UNAUTHORIZED",

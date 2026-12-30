@@ -18,24 +18,102 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 const MAX_JSON_BODY_BYTES = 16_384;
 
-export async function readJsonBody(
+export function assertJsonContentType(request: Request): void {
+  const rawContentType = request.headers.get("content-type");
+  if (!rawContentType) {
+    return;
+  }
+  const mediaType = rawContentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (
+    mediaType.length > 0 &&
+    mediaType !== "application/json" &&
+    !mediaType.endsWith("+json")
+  ) {
+    throw new ApiHttpError(
+      415,
+      "UNSUPPORTED_MEDIA_TYPE",
+      "Content-Type must be application/json",
+    );
+  }
+}
+
+export async function readBoundedBodyText(
   request: Request,
-  options?: { allowEmpty?: boolean },
-): Promise<Record<string, unknown>> {
+  maxBytes: number,
+  limitLabel = `${Math.round(maxBytes / 1024)}KB`,
+): Promise<string> {
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      throw new ApiHttpError(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        `Request body exceeds ${limitLabel} limit`,
+      );
+    }
+  }
+
+  if (request.body && typeof request.body.getReader === "function") {
+    const reader = request.body.getReader();
+    const decoder = new TextDecoder("utf-8", { fatal: false });
+    let totalBytes = 0;
+    let text = "";
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > maxBytes) {
+            await reader.cancel().catch(() => undefined);
+            throw new ApiHttpError(
+              413,
+              "PAYLOAD_TOO_LARGE",
+              `Request body exceeds ${limitLabel} limit`,
+            );
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+      }
+      text += decoder.decode();
+      return text;
+    } catch (err) {
+      if (err instanceof ApiHttpError) {
+        throw err;
+      }
+      throw new ApiHttpError(400, "INVALID_INPUT", "Unable to read request body");
+    }
+  }
+
   let rawText: string;
   try {
     rawText = await request.text();
   } catch {
     throw new ApiHttpError(400, "INVALID_INPUT", "Unable to read request body");
   }
-
-  if (Buffer.byteLength(rawText, "utf8") > MAX_JSON_BODY_BYTES) {
+  if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
     throw new ApiHttpError(
       413,
       "PAYLOAD_TOO_LARGE",
-      "Request body exceeds 16KB limit",
+      `Request body exceeds ${limitLabel} limit`,
     );
   }
+  return rawText;
+}
+
+export async function readJsonBody(
+  request: Request,
+  options?: { allowEmpty?: boolean },
+): Promise<Record<string, unknown>> {
+  assertJsonContentType(request);
+  const rawText = await readBoundedBodyText(
+    request,
+    MAX_JSON_BODY_BYTES,
+    "16KB",
+  );
 
   if (rawText.trim().length === 0) {
     if (options?.allowEmpty) {

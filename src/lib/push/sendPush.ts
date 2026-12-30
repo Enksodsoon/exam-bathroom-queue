@@ -8,6 +8,10 @@ import {
   type OpsErrorCategory,
 } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
+import {
+  isSafePushEndpointUrl,
+  isValidPushKeyMaterial,
+} from "./validateEndpoint";
 
 let vapidConfiguredForKey: string | null = null;
 const PUSH_REQUEST_TIMEOUT_MS = 5_000;
@@ -152,6 +156,15 @@ export async function sendNextStudentPushNotifications(
 
   await Promise.allSettled(
     subs.map(async (sub) => {
+      if (
+        !isSafePushEndpointUrl(sub.endpoint) ||
+        !isValidPushKeyMaterial(sub.keys?.p256dh) ||
+        !isValidPushKeyMaterial(sub.keys?.auth)
+      ) {
+        failed += 1;
+        lastFailureCategory = "VALIDATION";
+        return;
+      }
       try {
         await sendNotification(
           {
@@ -239,6 +252,27 @@ export async function sendTestPushNotification(
       sent: false,
       reason: "VAPID keys not configured on server.",
       category: "PUSH_UNCONFIGURED",
+    };
+  }
+
+  if (
+    !isSafePushEndpointUrl(sub.endpoint) ||
+    !isValidPushKeyMaterial(sub.keys?.p256dh) ||
+    !isValidPushKeyMaterial(sub.keys?.auth)
+  ) {
+    recordOpsEvent({
+      event: "push.delivery",
+      domain: "notification",
+      op: "push.test",
+      outcome: "error",
+      errorCategory: "VALIDATION",
+      durationMs: Date.now() - startedAt,
+      counts: { attempted: 1, sent: 0, expiredPruned: 0, failed: 1 },
+    });
+    return {
+      sent: false,
+      reason: "Invalid push subscription destination.",
+      category: "VALIDATION",
     };
   }
 

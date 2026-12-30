@@ -404,6 +404,55 @@ export function joinStaff(
   };
 }
 
+export function renameStaffMember(
+  session: ExamSession,
+  input: { staffId: string; label: string },
+  nowMs: number = Date.now(),
+): { session: ExamSession; staff: StaffMember } {
+  assertFiniteNow(nowMs);
+  if (typeof input?.label !== "string") {
+    throw new DomainError("INVALID_INPUT", "Staff label must be a string");
+  }
+  const label = input.label.trim();
+  if (label.length === 0 || label.length > MAX_STAFF_LABEL_LENGTH) {
+    throw new DomainError(
+      "INVALID_INPUT",
+      `Staff label must be 1 to ${MAX_STAFF_LABEL_LENGTH} characters`,
+    );
+  }
+
+  const targetIndex = session.staff.findIndex(
+    (member) => member.id === input.staffId,
+  );
+  if (targetIndex < 0) {
+    throw new DomainError("NOT_FOUND", "Staff member not found in this room");
+  }
+
+  const existing = session.staff[targetIndex]!;
+  if (existing.label === label) {
+    return { session, staff: { ...existing } };
+  }
+
+  const nextStaffList = session.staff.map(cloneStaff);
+  const updated: StaffMember = {
+    ...nextStaffList[targetIndex]!,
+    label,
+    lastSeenAt: nowMs,
+  };
+  nextStaffList[targetIndex] = updated;
+
+  const nextSession: ExamSession = {
+    ...cloneSession(session),
+    staff: nextStaffList,
+    version: session.version + 1,
+  };
+
+  return {
+    session: nextSession,
+    staff: { ...updated },
+  };
+}
+
 export function rotateInvite(
   session: ExamSession,
   nowMs: number = Date.now(),

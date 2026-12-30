@@ -1,6 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { ApiHttpError } from "@/lib/api/http";
 import { enforceRateLimit } from "@/lib/api/rateLimit";
+import {
+  assertJsonContentType,
+  readBoundedBodyText,
+} from "@/lib/api/validation";
 import {
   isOpsLoggingDisabled,
   MAX_TELEMETRY_PAYLOAD_BYTES,
@@ -31,11 +36,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const rawText = await request.text();
-    if (
-      rawText.length === 0 ||
-      Buffer.byteLength(rawText, "utf8") > MAX_TELEMETRY_PAYLOAD_BYTES
-    ) {
+    assertJsonContentType(request);
+    const rawText = await readBoundedBodyText(
+      request,
+      MAX_TELEMETRY_PAYLOAD_BYTES,
+      `${MAX_TELEMETRY_PAYLOAD_BYTES}B`,
+    );
+    if (rawText.trim().length === 0) {
       recordOpsEvent({
         event: "api.op",
         domain: "client",
@@ -93,7 +100,22 @@ export async function POST(request: NextRequest) {
       status: 204,
       headers: { "Cache-Control": "no-store" },
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) {
+      recordOpsEvent({
+        event: "api.op",
+        domain: "client",
+        op: "client.telemetry",
+        outcome: "error",
+        status: err.status,
+        errorCategory: "VALIDATION",
+        durationMs: Date.now() - startedAt,
+      });
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.status, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     // Fail safely without blocking client flows or leaking raw errors.
     return new NextResponse(null, {
       status: 204,

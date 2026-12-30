@@ -234,14 +234,14 @@ describe("Tier 5 Adversarial Storage & API Integration Tests", () => {
     const id = created.sessionId;
     const key = created.controllerKey;
 
-    // Non-JSON / malformed Content-Type bodies on POST /api/sessions
-    for (const [ct, rawBody] of [
-      ["text/plain", "hello world"],
-      ["application/x-www-form-urlencoded", "foo=bar&baz=1"],
-      ["application/json", "true"],
-      ["application/json", '"string"'],
-      ["application/json", "123"],
-      ["application/json", "[]"],
+    // Non-JSON Content-Type bodies reject with 415; JSON primitives reject with 400
+    for (const [ct, rawBody, expectedStatus, expectedCode] of [
+      ["text/plain", "hello world", 415, "UNSUPPORTED_MEDIA_TYPE"],
+      ["application/x-www-form-urlencoded", "foo=bar&baz=1", 415, "UNSUPPORTED_MEDIA_TYPE"],
+      ["application/json", "true", 400, "INVALID_INPUT"],
+      ["application/json", '"string"', 400, "INVALID_INPUT"],
+      ["application/json", "123", 400, "INVALID_INPUT"],
+      ["application/json", "[]", 400, "INVALID_INPUT"],
     ] as const) {
       const res = await createSessionRoute(
         makeRawRequest("/api/sessions", {
@@ -250,9 +250,9 @@ describe("Tier 5 Adversarial Storage & API Integration Tests", () => {
           rawBody,
         }),
       );
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(expectedStatus);
       await expect(res.json()).resolves.toMatchObject({
-        code: "INVALID_INPUT",
+        code: expectedCode,
       });
     }
 
@@ -308,6 +308,7 @@ describe("Tier 5 Adversarial Storage & API Integration Tests", () => {
     expect(wsKeyRes.status).toBe(401);
 
     const multiKeyHeaders = new Headers();
+    multiKeyHeaders.set("content-type", "application/json");
     multiKeyHeaders.append("x-controller-key", key);
     multiKeyHeaders.append("x-controller-key", "extra-key");
     const multiKeyRes = await clearSessionRoute(

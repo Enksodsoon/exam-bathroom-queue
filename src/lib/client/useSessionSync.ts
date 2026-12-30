@@ -291,9 +291,13 @@ export function useSessionSync(
 
       if (source !== "broadcast" && channelRef.current) {
         try {
+          // Broadcast invalidation metadata only so cross-role tabs in the same browser
+          // never overwrite controller secrets (inviteCode) or leak them to staff tabs.
           channelRef.current.postMessage({
-            type: "SNAPSHOT",
-            snapshot: nextSnapshot,
+            type: "INVALIDATE",
+            sessionId: nextSnapshot.id,
+            version: nextSnapshot.version,
+            clearedSeq: nextSnapshot.clearedSeq,
           });
         } catch {
           // Ignore BroadcastChannel serialization/closed errors
@@ -337,13 +341,26 @@ export function useSessionSync(
         channelRef.current = channel;
         channel.onmessage = (event: MessageEvent) => {
           const data = event.data as unknown;
+          if (!isPlainObject(data)) {
+            return;
+          }
           if (
-            isPlainObject(data) &&
-            data.type === "SNAPSHOT" &&
-            isValidBroadcastSnapshot(data.snapshot) &&
-            data.snapshot.id === sessionId
+            data.type === "INVALIDATE" &&
+            data.sessionId === sessionId &&
+            typeof data.version === "number" &&
+            Number.isInteger(data.version) &&
+            typeof data.clearedSeq === "number" &&
+            Number.isInteger(data.clearedSeq)
           ) {
-            commitSnapshot(data.snapshot, "broadcast");
+            const current = currentSnapshotRef.current;
+            const isNewer =
+              !current ||
+              data.clearedSeq > current.clearedSeq ||
+              (data.clearedSeq === current.clearedSeq &&
+                data.version > current.version);
+            if (isNewer) {
+              pollTriggerRef.current?.();
+            }
           }
         };
       } catch {
@@ -440,6 +457,13 @@ export function useSessionSync(
             window.clearTimeout(timerId);
             timerId = null;
           }
+          if (channel) {
+            channel.close();
+            if (channelRef.current === channel) {
+              channelRef.current = null;
+            }
+            channel = null;
+          }
           currentSnapshotRef.current = null;
           setState({
             snapshot: null,
@@ -460,6 +484,13 @@ export function useSessionSync(
           if (timerId !== null) {
             window.clearTimeout(timerId);
             timerId = null;
+          }
+          if (channel) {
+            channel.close();
+            if (channelRef.current === channel) {
+              channelRef.current = null;
+            }
+            channel = null;
           }
           currentSnapshotRef.current = null;
           setState({

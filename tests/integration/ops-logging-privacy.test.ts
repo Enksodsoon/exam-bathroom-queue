@@ -286,28 +286,31 @@ describe("operational logging privacy and resilience (synthetic data only)", () 
     });
 
     it("rejects identifiers, free text, URLs, oversize and malformed bodies without echoing them", async () => {
-      const attempts: Array<string | object> = [
-        { counts: { syncError: 1 }, sessionId: "SYN-SESSION-LEAK" },
+      const attempts: Array<{ body: string | object; expectedStatus: number }> = [
+        { body: { counts: { syncError: 1 }, sessionId: "SYN-SESSION-LEAK" }, expectedStatus: 400 },
         {
-          counts: { syncError: 1 },
-          url: "https://leak.example.test/s/abc?invite=SYN-INVITE-LEAK",
+          body: {
+            counts: { syncError: 1 },
+            url: "https://leak.example.test/s/abc?invite=SYN-INVITE-LEAK",
+          },
+          expectedStatus: 400,
         },
-        { counts: { syncError: 1 }, message: "SYN-FREE-TEXT-LEAK" },
-        { counts: { "SYN-METRIC-LEAK": 1 } },
-        "{not json SYN-RAW-LEAK",
-        JSON.stringify({ counts: { syncError: 1 }, pad: "x".repeat(2_000) }),
-        "",
+        { body: { counts: { syncError: 1 }, message: "SYN-FREE-TEXT-LEAK" }, expectedStatus: 400 },
+        { body: { counts: { "SYN-METRIC-LEAK": 1 } }, expectedStatus: 400 },
+        { body: "{not json SYN-RAW-LEAK", expectedStatus: 400 },
+        { body: JSON.stringify({ counts: { syncError: 1 }, pad: "x".repeat(2_000) }), expectedStatus: 413 },
+        { body: "", expectedStatus: 400 },
       ];
       for (const attempt of attempts) {
         const res = await telemetryRoute(
           makeRequest("/api/telemetry", {
             method: "POST",
-            ...(typeof attempt === "string"
-              ? { rawBody: attempt }
-              : { body: attempt }),
+            ...(typeof attempt.body === "string"
+              ? { rawBody: attempt.body }
+              : { body: attempt.body }),
           }),
         );
-        expect(res.status).toBe(400);
+        expect(res.status).toBe(attempt.expectedStatus);
         const text = await res.text();
         expect(text).not.toContain("LEAK");
       }

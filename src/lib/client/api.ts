@@ -137,6 +137,7 @@ async function requestJson<T>(
   }
 
   let response: Response;
+  let parsed: unknown = null;
   try {
     response = await fetch(url, {
       ...init,
@@ -144,6 +145,15 @@ async function requestJson<T>(
       signal: timeoutController.signal,
       cache: "no-store",
     });
+    // Keep the timeout active while reading the response body so stalled streams cannot hang.
+    try {
+      parsed = await response.json();
+    } catch (jsonErr) {
+      if (timedOut) {
+        throw jsonErr;
+      }
+      parsed = null;
+    }
   } catch (err) {
     if (timedOut) {
       throw new ApiClientError(
@@ -158,13 +168,6 @@ async function requestJson<T>(
     if (callerSignal) {
       callerSignal.removeEventListener("abort", onCallerAbort);
     }
-  }
-
-  let parsed: unknown = null;
-  try {
-    parsed = await response.json();
-  } catch {
-    parsed = null;
   }
 
   if (!response.ok) {
@@ -269,6 +272,25 @@ export function joinSession(
       label,
       ...(inviteCode ? { inviteCode } : {}),
     }),
+  });
+}
+
+export function renameStaffSession(
+  sessionId: string,
+  staffToken: string,
+  label: string,
+): Promise<{ staffId: string; label: string; snapshot: SessionSnapshot }> {
+  const encodedId = encodeURIComponent(sessionId);
+  return requestJson<{
+    staffId: string;
+    label: string;
+    snapshot: SessionSnapshot;
+  }>(`/api/sessions/${encodedId}/join`, {
+    method: "PATCH",
+    headers: {
+      "x-staff-token": staffToken,
+    },
+    body: JSON.stringify({ label }),
   });
 }
 

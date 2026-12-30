@@ -12,6 +12,10 @@ import {
   upsertPushSubscription,
 } from "@/lib/domain/queue";
 import { recordOpsEvent, type OpsRole } from "@/lib/observability";
+import {
+  isSafePushEndpointUrl,
+  isValidPushKeyMaterial,
+} from "@/lib/push/validateEndpoint";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -22,36 +26,33 @@ function parseSubscriptionBody(body: Record<string, unknown>): {
 } {
   const endpoint =
     typeof body.endpoint === "string" ? body.endpoint.trim() : "";
-  if (!endpoint || !endpoint.startsWith("https://")) {
+  if (!isSafePushEndpointUrl(endpoint)) {
     throw new ApiHttpError(
       400,
       "INVALID_INPUT",
-      "Push subscription endpoint must be a valid https URL",
+      "Push subscription endpoint must be a valid public https URL",
     );
   }
 
   const rawKeys = body.keys;
-  if (typeof rawKeys !== "object" || rawKeys === null) {
+  if (typeof rawKeys !== "object" || rawKeys === null || Array.isArray(rawKeys)) {
     throw new ApiHttpError(400, "INVALID_INPUT", "Push keys are required");
   }
-  const p256dh =
-    typeof (rawKeys as { p256dh?: unknown }).p256dh === "string"
-      ? (rawKeys as { p256dh: string }).p256dh.trim()
-      : "";
-  const auth =
-    typeof (rawKeys as { auth?: unknown }).auth === "string"
-      ? (rawKeys as { auth: string }).auth.trim()
-      : "";
+  const rawP256dh = (rawKeys as { p256dh?: unknown }).p256dh;
+  const rawAuth = (rawKeys as { auth?: unknown }).auth;
 
-  if (!p256dh || !auth) {
+  if (!isValidPushKeyMaterial(rawP256dh) || !isValidPushKeyMaterial(rawAuth)) {
     throw new ApiHttpError(
       400,
       "INVALID_INPUT",
-      "Push keys p256dh and auth are required",
+      "Push keys p256dh and auth must be valid non-empty base64url strings",
     );
   }
 
-  return { endpoint, keys: { p256dh, auth } };
+  return {
+    endpoint,
+    keys: { p256dh: rawP256dh.trim(), auth: rawAuth.trim() },
+  };
 }
 
 export async function POST(
