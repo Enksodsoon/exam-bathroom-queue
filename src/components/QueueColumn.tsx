@@ -22,6 +22,8 @@ interface QueueColumnProps {
   mode: "controller" | "staff";
   windowStatus: WindowStatus;
   nextEntryId: string | null;
+  syncStale?: boolean;
+  entryError?: { entryId: string; text: string } | null;
   busyEntryId?: string | null;
   busyEntryIds?: ReadonlySet<string>;
   onEntryAction?: (
@@ -42,6 +44,8 @@ export function QueueColumn({
   mode,
   windowStatus,
   nextEntryId,
+  syncStale = false,
+  entryError = null,
   busyEntryId = null,
   busyEntryIds,
   onEntryAction,
@@ -101,7 +105,7 @@ export function QueueColumn({
 
   const saveEdit = async (entryId: string) => {
     const trimmed = editStudentNumber.trim();
-    if (!trimmed || !onEditEntry) return;
+    if (!trimmed || !onEditEntry || syncStale) return;
     setSavingEdit(true);
     try {
       await onEditEntry(entryId, { studentNumber: trimmed, sex: editSex });
@@ -112,7 +116,7 @@ export function QueueColumn({
   };
 
   const handleGoClick = (entryId: string) => {
-    if (!onEntryAction || inBathroom) return;
+    if (!onEntryAction || inBathroom || syncStale) return;
     if (isAllowed) {
       setConfirmGoEntryId(null);
       onEntryAction(entryId, "enter");
@@ -123,7 +127,8 @@ export function QueueColumn({
   };
 
   const getVisitBadge = (studentNumber: string) => {
-    const prior = returnedCountByStudent.get(studentNumber.trim().toLowerCase()) ?? 0;
+    const prior =
+      returnedCountByStudent.get(studentNumber.trim().toLowerCase()) ?? 0;
     if (prior < 1) return null;
     return (
       <span
@@ -142,11 +147,11 @@ export function QueueColumn({
       aria-label={regionLabel}
       data-testid={`queue-column-${sex}`}
       data-sex={sex}
-      className="scroll-mt-4 flex min-w-0 flex-col gap-3 rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-4 dark:border-zinc-800 dark:bg-[#161922]"
+      className="@container scroll-mt-4 flex min-w-0 flex-col gap-3 rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-4 dark:border-zinc-800 dark:bg-[#161922]"
     >
       {/* Column Header */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span
             className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
               sex === "M"
@@ -160,11 +165,11 @@ export function QueueColumn({
               <FemaleIcon className="h-4 w-4" />
             )}
           </span>
-          <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          <h2 className="truncate text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
             {sexLabel}
           </h2>
         </div>
-        <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-xs font-semibold text-zinc-700 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
+        <span className="shrink-0 rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-xs font-semibold text-zinc-700 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
           {queued.length}
         </span>
       </div>
@@ -181,7 +186,7 @@ export function QueueColumn({
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${
                 inBathroom
@@ -197,7 +202,7 @@ export function QueueColumn({
                   </span>
                   {getVisitBadge(inBathroom.studentNumber)}
                 </div>
-                <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                <p className="truncate text-[11px] text-zinc-600 dark:text-zinc-400">
                   {inBathroom.submittedBy}
                   {inBathroom.enteredAt !== null
                     ? ` · ${formatClockHm(inBathroom.enteredAt)}`
@@ -215,17 +220,31 @@ export function QueueColumn({
             <button
               type="button"
               data-testid={`return-entry-${inBathroom.id}`}
-              disabled={isEntryBusy(inBathroom.id)}
+              disabled={isEntryBusy(inBathroom.id) || syncStale}
               onClick={() => onEntryAction(inBathroom.id, "return")}
               aria-label={`${t.markReturnedAria} #${inBathroom.studentNumber}`}
-              title={`${t.markReturnedAria} #${inBathroom.studentNumber}`}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-emerald-800 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              title={
+                syncStale
+                  ? t.staleActionError
+                  : `${t.markReturnedAria} #${inBathroom.studentNumber}`
+              }
+              className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-emerald-800 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               <CheckReturnIcon className="h-4 w-4 shrink-0" />
               <span>{t.backBtn}</span>
             </button>
           )}
         </div>
+
+        {inBathroom && entryError?.entryId === inBathroom.id && (
+          <p
+            role="alert"
+            data-testid={`entry-error-${inBathroom.id}`}
+            className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+          >
+            {entryError.text}
+          </p>
+        )}
       </div>
 
       {/* Waiting FIFO Queue */}
@@ -237,7 +256,7 @@ export function QueueColumn({
         <ol
           tabIndex={isLongQueue ? 0 : undefined}
           aria-label={isLongQueue ? `${regionLabel} (${queued.length})` : undefined}
-          className={`space-y-1.5 ${
+          className={`space-y-2 ${
             isLongQueue
               ? "max-h-[440px] overflow-y-auto pr-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
               : ""
@@ -247,14 +266,17 @@ export function QueueColumn({
             const isNext = nextEntryId === entry.id || idx === 0;
             const isBusy = isEntryBusy(entry.id);
             const isEditing = editingEntryId === entry.id;
-            const isConfirmingGo = confirmGoEntryId === entry.id;
+            const isConfirmingGo = confirmGoEntryId === entry.id && !inBathroom;
+            const rowError =
+              entryError?.entryId === entry.id ? entryError.text : null;
+            const goDisabled = isBusy || Boolean(inBathroom) || syncStale;
 
             return (
               <li
                 key={entry.id}
                 data-entry-id={entry.id}
                 data-student-number={entry.studentNumber}
-                className={`rounded-lg border px-3 py-2 transition-colors ${
+                className={`min-w-0 rounded-lg border px-3 py-2.5 transition-colors ${
                   isNext
                     ? "border-emerald-300/90 bg-emerald-50/45 dark:border-emerald-800/80 dark:bg-emerald-950/30"
                     : "border-zinc-200/80 bg-zinc-50/50 dark:border-zinc-800 dark:bg-zinc-900/45"
@@ -308,7 +330,7 @@ export function QueueColumn({
                     </div>
                     <button
                       type="submit"
-                      disabled={savingEdit || !editStudentNumber.trim()}
+                      disabled={savingEdit || syncStale || !editStudentNumber.trim()}
                       aria-label={t.save}
                       title={t.save}
                       className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-40"
@@ -326,7 +348,7 @@ export function QueueColumn({
                     </button>
                   </form>
                 ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col gap-2.5 @[430px]:flex-row @[430px]:items-center @[430px]:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-mono text-xs font-medium text-zinc-400 tabular-nums dark:text-zinc-500">
@@ -347,28 +369,32 @@ export function QueueColumn({
                       </p>
                     </div>
 
-                    {/* Icon-First Actions: Go, Edit, Cancel for ALL; Up/Down for Controller ONLY */}
-                    <div className="flex items-center gap-1">
+                    {/* Action Row: Primary Go separated from Edit/Reorder and destructive Cancel */}
+                    <div className="flex flex-wrap items-center gap-1.5 @[430px]:shrink-0 @[430px]:justify-end">
                       {onEntryAction && (
                         <button
                           type="button"
                           data-testid={`go-entry-${entry.id}`}
-                          disabled={isBusy || Boolean(inBathroom)}
+                          disabled={goDisabled}
                           onClick={() => handleGoClick(entry.id)}
                           aria-label={`${t.enterBathroomAria} #${entry.studentNumber}`}
                           title={
-                            inBathroom
-                              ? t.occupiedTooltip
-                              : `${t.goBtn} #${entry.studentNumber}`
+                            syncStale
+                              ? t.staleActionError
+                              : inBathroom
+                                ? t.occupiedTooltip
+                                : `${t.goBtn} #${entry.studentNumber}`
                           }
-                          className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 ${
+                          className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 ${
                             isNext
                               ? "bg-zinc-950 px-3 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
-                              : "w-11 border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                              : "border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                           }`}
                         >
                           <DoorEnterIcon className="h-4 w-4 shrink-0" />
-                          {isNext && <span className="hidden sm:inline">{t.goBtn}</span>}
+                          <span className={isNext ? "inline" : "hidden sm:inline"}>
+                            {t.goBtn}
+                          </span>
                         </button>
                       )}
 
@@ -376,11 +402,11 @@ export function QueueColumn({
                         <button
                           type="button"
                           data-testid={`edit-entry-${entry.id}`}
-                          disabled={isBusy}
+                          disabled={isBusy || syncStale}
                           onClick={() => startEdit(entry)}
                           aria-label={`${t.editEntryAria} #${entry.studentNumber}`}
                           title={t.editEntryAria}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 hover:text-zinc-950 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 hover:text-zinc-950 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                         >
                           <PencilIcon className="h-3.5 w-3.5" />
                         </button>
@@ -390,7 +416,7 @@ export function QueueColumn({
                         <>
                           <button
                             type="button"
-                            disabled={isBusy || idx === 0}
+                            disabled={isBusy || syncStale || idx === 0}
                             onClick={() => onReorder(entry.id, "up")}
                             aria-label={`${t.moveUpAria} #${entry.studentNumber}`}
                             title={t.moveUpAria}
@@ -400,7 +426,9 @@ export function QueueColumn({
                           </button>
                           <button
                             type="button"
-                            disabled={isBusy || idx === queued.length - 1}
+                            disabled={
+                              isBusy || syncStale || idx === queued.length - 1
+                            }
                             onClick={() => onReorder(entry.id, "down")}
                             aria-label={`${t.moveDownAria} #${entry.studentNumber}`}
                             title={t.moveDownAria}
@@ -412,20 +440,36 @@ export function QueueColumn({
                       )}
 
                       {onEntryAction && (
-                        <button
-                          type="button"
-                          data-testid={`cancel-entry-${entry.id}`}
-                          disabled={isBusy}
-                          onClick={() => onEntryAction(entry.id, "remove")}
-                          aria-label={`${t.cancelEntryAria} #${entry.studentNumber}`}
-                          title={t.cancelEntryAria}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 transition-[background-color,color,transform] duration-150 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
-                        >
-                          <CloseIcon className="h-4 w-4" />
-                        </button>
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="mx-0.5 hidden h-5 w-px bg-zinc-200 @[320px]:inline-block dark:bg-zinc-700"
+                          />
+                          <button
+                            type="button"
+                            data-testid={`cancel-entry-${entry.id}`}
+                            disabled={isBusy || syncStale}
+                            onClick={() => onEntryAction(entry.id, "remove")}
+                            aria-label={`${t.cancelEntryAria} #${entry.studentNumber}`}
+                            title={t.cancelEntryAria}
+                            className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 transition-[background-color,color,transform] duration-150 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 @[430px]:ml-0 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
+                          >
+                            <CloseIcon className="h-4 w-4" />
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
+                )}
+
+                {rowError && (
+                  <p
+                    role="alert"
+                    data-testid={`entry-error-${entry.id}`}
+                    className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+                  >
+                    {rowError}
+                  </p>
                 )}
 
                 {/* Confirm Go outside bathroom window (for ANY user: member or controller) */}
@@ -434,31 +478,31 @@ export function QueueColumn({
                     role="alertdialog"
                     aria-label={t.confirmGoTitle}
                     data-testid={`confirm-go-prompt-${entry.id}`}
-                    className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs dark:border-amber-700/80 dark:bg-amber-950/60"
+                    className="mt-2.5 flex flex-col gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-amber-700/80 dark:bg-amber-950/60"
                   >
-                    <div className="flex items-center gap-2 text-amber-950 dark:text-amber-100">
+                    <div className="flex min-w-0 items-center gap-2 text-amber-950 dark:text-amber-100">
                       <WarningIcon className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                       <span className="font-medium">
                         {t.confirmGoTitle} — {t.confirmGoBody}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setConfirmGoEntryId(null)}
-                        className="inline-flex h-10 items-center justify-center rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-amber-800 dark:bg-zinc-900 dark:text-zinc-200"
+                        className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-amber-300 bg-white px-3.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none dark:border-amber-800 dark:bg-zinc-900 dark:text-zinc-200"
                       >
                         {t.cancel}
                       </button>
                       <button
                         type="button"
                         data-testid={`confirm-go-button-${entry.id}`}
-                        disabled={isBusy}
+                        disabled={goDisabled}
                         onClick={() => {
                           setConfirmGoEntryId(null);
                           onEntryAction(entry.id, "enter", { override: true });
                         }}
-                        className="inline-flex h-10 items-center justify-center rounded-lg bg-amber-700 px-3.5 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500"
+                        className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg bg-amber-700 px-4 text-xs font-semibold text-white hover:bg-amber-800 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 dark:bg-amber-600 dark:hover:bg-amber-500"
                       >
                         {t.confirmGoBtn}
                       </button>

@@ -83,6 +83,11 @@ export function StaffView({
     tone: "error" | "success" | "notice";
     text: string;
   } | null>(null);
+  const [entryErrorState, setEntryErrorState] = useState<{
+    clearedSeq: number;
+    entryId: string;
+    text: string;
+  } | null>(null);
 
   const push = usePushNotifications(
     sessionId,
@@ -114,6 +119,19 @@ export function StaffView({
     submitMessageState && submitMessageState.clearedSeq === currentClearedSeq
       ? submitMessageState
       : null;
+  const entryError =
+    entryErrorState && entryErrorState.clearedSeq === currentClearedSeq
+      ? { entryId: entryErrorState.entryId, text: entryErrorState.text }
+      : null;
+
+  const formatEntryError = (err: unknown): string => {
+    if (err instanceof ApiClientError) {
+      if (err.code === "BATHROOM_OCCUPIED") return t.occupiedError;
+      if (err.code === "TIMEOUT") return t.staleActionError;
+      return err.message;
+    }
+    return t.actionFailedError;
+  };
 
   const code = (snapshot.roomCode || snapshot.id).toUpperCase();
   const roomTitle = displayRoomTitle(snapshot.roomName, code, locale);
@@ -214,12 +232,17 @@ export function StaffView({
     action: EntryAction,
     options?: { override?: boolean },
   ) => {
-    if (!staffIdentity.staffToken || busyEntryIdsRef.current.has(entryId)) {
+    if (
+      !staffIdentity.staffToken ||
+      busyEntryIdsRef.current.has(entryId) ||
+      syncStale
+    ) {
       return;
     }
     busyEntryIdsRef.current.add(entryId);
     setBusyEntryIds(new Set(busyEntryIdsRef.current));
     setSubmitMessageState(null);
+    setEntryErrorState(null);
     void push.autoEnablePush();
     try {
       const res = await applyEntryAction(
@@ -231,13 +254,16 @@ export function StaffView({
       );
       onMutationSnapshot(res.snapshot);
     } catch (err) {
+      const msg = formatEntryError(err);
+      setEntryErrorState({
+        clearedSeq: snapshot.clearedSeq,
+        entryId,
+        text: msg,
+      });
       setSubmitMessageState({
         clearedSeq: snapshot.clearedSeq,
         tone: "error",
-        text:
-          err instanceof ApiClientError
-            ? err.message
-            : `Failed to ${action} entry.`,
+        text: msg,
       });
     } finally {
       busyEntryIdsRef.current.delete(entryId);
@@ -249,8 +275,9 @@ export function StaffView({
     entryId: string,
     patch: { studentNumber: string; sex: Sex },
   ) => {
-    if (!staffIdentity.staffToken) return;
+    if (!staffIdentity.staffToken || syncStale) return;
     setSubmitMessageState(null);
+    setEntryErrorState(null);
     void push.autoEnablePush();
     try {
       const res = await editEntry(
@@ -261,10 +288,16 @@ export function StaffView({
       );
       onMutationSnapshot(res.snapshot);
     } catch (err) {
+      const msg = formatEntryError(err);
+      setEntryErrorState({
+        clearedSeq: snapshot.clearedSeq,
+        entryId,
+        text: msg,
+      });
       setSubmitMessageState({
         clearedSeq: snapshot.clearedSeq,
         tone: "error",
-        text: err instanceof ApiClientError ? err.message : "Failed to edit entry.",
+        text: msg,
       });
     }
   };
@@ -292,10 +325,10 @@ export function StaffView({
   };
 
   return (
-    <div className="space-y-3">
-      {/* Single Clean Staff Header */}
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-[160px] flex-1 items-center gap-1.5">
+    <div className="min-w-0 space-y-3">
+      {/* Staff Header: Explicit two-row layout on < md, single-row on tablet/desktop */}
+      <header className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <Link
             href="/"
             aria-label={t.homeAria}
@@ -306,50 +339,54 @@ export function StaffView({
           </Link>
           <h1
             data-testid="room-title-heading"
-            className="truncate text-sm font-semibold tracking-tight text-zinc-950 sm:text-base dark:text-zinc-50"
+            className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-zinc-950 sm:text-base dark:text-zinc-50"
           >
             {roomTitle}
           </h1>
           <span
             data-testid="header-room-code"
-            className="hidden shrink-0 rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-zinc-700 tabular-nums sm:inline dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300"
+            className="shrink-0 rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-zinc-700 tabular-nums dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300"
           >
             {formatRoomCode(code)}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
-          {hasStaffUndo && (
+        <div className="flex flex-wrap items-center justify-between gap-1.5 md:shrink-0 md:justify-end">
+          <div className="flex min-w-0 items-center gap-1">
+            {hasStaffUndo && (
+              <button
+                type="button"
+                data-testid="undo-button"
+                onClick={() => void handleUndo()}
+                aria-label={t.undoAria}
+                title={t.undoAria}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                <UndoIcon className="h-4 w-4" />
+              </button>
+            )}
+
             <button
               type="button"
-              data-testid="undo-button"
-              onClick={() => void handleUndo()}
-              aria-label={t.undoAria}
-              title={t.undoAria}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              data-testid="edit-proctor-name-button"
+              onClick={() => {
+                setNameDraft(staffIdentity.label);
+                setEditingName((prev) => !prev);
+              }}
+              aria-expanded={editingName}
+              aria-label={t.editNameAria}
+              title={`${t.editNameAria} (${staffIdentity.label})`}
+              className="inline-flex h-11 max-w-[140px] items-center gap-1.5 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none sm:max-w-[180px] dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <UndoIcon className="h-4 w-4" />
+              <span className="truncate">{staffIdentity.label}</span>
+              <PencilIcon className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
             </button>
-          )}
+          </div>
 
-          <button
-            type="button"
-            data-testid="edit-proctor-name-button"
-            onClick={() => {
-              setNameDraft(staffIdentity.label);
-              setEditingName((prev) => !prev);
-            }}
-            aria-expanded={editingName}
-            aria-label={t.editNameAria}
-            title={`${t.editNameAria} (${staffIdentity.label})`}
-            className="inline-flex h-11 max-w-[96px] items-center gap-1 rounded-lg border border-zinc-200/90 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none sm:max-w-[150px] sm:px-2.5 dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <span className="truncate">{staffIdentity.label}</span>
-            <PencilIcon className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-          </button>
-
-          <NotificationMenu alert={alert} push={push} />
-          <ThemeLangToggle />
+          <div className="flex items-center gap-1">
+            <NotificationMenu alert={alert} push={push} />
+            <ThemeLangToggle />
+          </div>
         </div>
       </header>
 
@@ -582,6 +619,8 @@ export function StaffView({
           mode="staff"
           windowStatus={snapshot.windowStatus}
           nextEntryId={snapshot.nextBySex.M}
+          syncStale={syncStale}
+          entryError={entryError}
           busyEntryIds={busyEntryIds}
           onEntryAction={
             staffIdentity.staffToken
@@ -598,6 +637,8 @@ export function StaffView({
           mode="staff"
           windowStatus={snapshot.windowStatus}
           nextEntryId={snapshot.nextBySex.F}
+          syncStale={syncStale}
+          entryError={entryError}
           busyEntryIds={busyEntryIds}
           onEntryAction={
             staffIdentity.staffToken

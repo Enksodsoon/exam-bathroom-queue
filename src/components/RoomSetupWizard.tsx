@@ -50,8 +50,8 @@ export function RoomSetupWizard({
       </div>
 
       {/* Minimal 2-Step Progress Indicator */}
-      <div className="flex items-center justify-between gap-3 px-0.5">
-        <div className="flex items-center gap-2 text-xs font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span
             className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-[11px] ${
               step === 1
@@ -138,23 +138,23 @@ export function RoomSetupWizard({
             memberCount={snapshot.staff.length}
           />
 
-          <div className="mt-6 flex items-center gap-2.5">
+          <div className="mt-6 flex flex-col-reverse gap-2.5 min-[380px]:flex-row min-[380px]:items-center">
             <button
               type="button"
               onClick={onBackToStep1}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="inline-flex h-11 min-w-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none min-[380px]:w-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <ArrowLeftIcon className="h-4 w-4" />
+              <ArrowLeftIcon className="h-4 w-4 shrink-0" />
               <span>{t.back}</span>
             </button>
             <button
               type="button"
               data-testid="start-monitoring-button"
               onClick={onStartMonitoring}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-emerald-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex h-11 min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-emerald-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none min-[380px]:w-auto min-[380px]:flex-1 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               <span>{t.wizardStartMonitoringBtn}</span>
-              <ArrowRightIcon className="h-4 w-4" />
+              <ArrowRightIcon className="h-4 w-4 shrink-0" />
             </button>
           </div>
         </section>

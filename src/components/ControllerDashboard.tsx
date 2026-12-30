@@ -134,6 +134,11 @@ export function ControllerDashboard({
     clearedSeq: number;
     text: string;
   } | null>(null);
+  const [entryErrorState, setEntryErrorState] = useState<{
+    clearedSeq: number;
+    entryId: string;
+    text: string;
+  } | null>(null);
 
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [clearingSession, setClearingSession] = useState(false);
@@ -318,6 +323,19 @@ export function ControllerDashboard({
     queueErrorState && queueErrorState.clearedSeq === currentClearedSeq
       ? queueErrorState.text
       : null;
+  const entryError =
+    entryErrorState && entryErrorState.clearedSeq === currentClearedSeq
+      ? { entryId: entryErrorState.entryId, text: entryErrorState.text }
+      : null;
+
+  const formatEntryError = (err: unknown): string => {
+    if (err instanceof ApiClientError) {
+      if (err.code === "BATHROOM_OCCUPIED") return t.occupiedError;
+      if (err.code === "TIMEOUT") return t.staleActionError;
+      return err.message;
+    }
+    return t.actionFailedError;
+  };
 
   const code = (snapshot.roomCode || snapshot.id).toUpperCase();
   const roomTitle = displayRoomTitle(snapshot.roomName, code, locale);
@@ -416,10 +434,11 @@ export function ControllerDashboard({
     action: EntryAction,
     options?: { override?: boolean },
   ) => {
-    if (busyEntryIdsRef.current.has(entryId)) return;
+    if (busyEntryIdsRef.current.has(entryId) || syncStale) return;
     busyEntryIdsRef.current.add(entryId);
     setBusyEntryIds(new Set(busyEntryIdsRef.current));
     setQueueErrorState(null);
+    setEntryErrorState(null);
     void push.autoEnablePush();
     try {
       await enqueueMutation(async () => {
@@ -433,12 +452,15 @@ export function ControllerDashboard({
         onMutationSnapshot(res.snapshot);
       });
     } catch (err) {
+      const msg = formatEntryError(err);
+      setEntryErrorState({
+        clearedSeq: latestClearedSeqRef.current,
+        entryId,
+        text: msg,
+      });
       setQueueErrorState({
         clearedSeq: latestClearedSeqRef.current,
-        text:
-          err instanceof ApiClientError
-            ? err.message
-            : `Failed to ${action} entry.`,
+        text: msg,
       });
     } finally {
       busyEntryIdsRef.current.delete(entryId);
@@ -450,22 +472,31 @@ export function ControllerDashboard({
     entryId: string,
     patch: { studentNumber: string; sex: Sex },
   ) => {
+    if (syncStale) return;
     setQueueErrorState(null);
+    setEntryErrorState(null);
     try {
       await enqueueMutation(async () => {
         const res = await editEntry(sessionId, controllerKey, entryId, patch);
         onMutationSnapshot(res.snapshot);
       });
     } catch (err) {
+      const msg = formatEntryError(err);
+      setEntryErrorState({
+        clearedSeq: latestClearedSeqRef.current,
+        entryId,
+        text: msg,
+      });
       setQueueErrorState({
         clearedSeq: latestClearedSeqRef.current,
-        text: err instanceof ApiClientError ? err.message : "Failed to edit entry.",
+        text: msg,
       });
     }
   };
 
   const handleUndo = async () => {
     setQueueErrorState(null);
+    setEntryErrorState(null);
     try {
       await enqueueMutation(async () => {
         const res = await postUndo(sessionId, { controllerKey });
@@ -480,10 +511,11 @@ export function ControllerDashboard({
   };
 
   const handleReorder = async (entryId: string, direction: "up" | "down") => {
-    if (busyEntryIdsRef.current.has(entryId)) return;
+    if (busyEntryIdsRef.current.has(entryId) || syncStale) return;
     busyEntryIdsRef.current.add(entryId);
     setBusyEntryIds(new Set(busyEntryIdsRef.current));
     setQueueErrorState(null);
+    setEntryErrorState(null);
     try {
       await enqueueMutation(async () => {
         const res = await reorderEntry(sessionId, controllerKey, {
@@ -493,9 +525,15 @@ export function ControllerDashboard({
         onMutationSnapshot(res.snapshot);
       });
     } catch (err) {
+      const msg = formatEntryError(err);
+      setEntryErrorState({
+        clearedSeq: latestClearedSeqRef.current,
+        entryId,
+        text: msg,
+      });
       setQueueErrorState({
         clearedSeq: latestClearedSeqRef.current,
-        text: err instanceof ApiClientError ? err.message : "Failed to reorder.",
+        text: msg,
       });
     } finally {
       busyEntryIdsRef.current.delete(entryId);
@@ -554,10 +592,10 @@ export function ControllerDashboard({
   );
 
   return (
-    <div className="space-y-3">
-      {/* Single Clean Operational Header */}
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-[180px] flex-1 items-center gap-1.5">
+    <div className="min-w-0 space-y-3">
+      {/* Operational Header: Explicit two-row layout on < lg, single-row on desktop */}
+      <header className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <Link
             href="/"
             aria-label={t.homeAria}
@@ -581,13 +619,13 @@ export function ControllerDashboard({
                 value={roomNameDraft}
                 onChange={(e) => setRoomNameDraft(e.target.value)}
                 placeholder={t.roomNamePlaceholder}
-                className="h-11 min-w-[110px] flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-[#161922] dark:text-zinc-50"
+                className="h-11 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-[#161922] dark:text-zinc-50"
               />
               <button
                 type="submit"
                 disabled={savingRoomName}
                 aria-label={t.save}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
               >
                 <CheckReturnIcon className="h-4 w-4" />
               </button>
@@ -595,16 +633,16 @@ export function ControllerDashboard({
                 type="button"
                 onClick={() => setEditingRoomName(false)}
                 aria-label={t.cancel}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#161922] dark:text-zinc-300"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-[#161922] dark:text-zinc-300"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
             </form>
           ) : (
-            <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <h1
                 data-testid="room-title-heading"
-                className="truncate text-sm font-semibold tracking-tight text-zinc-950 sm:text-base dark:text-zinc-50"
+                className="min-w-0 truncate text-sm font-semibold tracking-tight text-zinc-950 sm:text-base dark:text-zinc-50"
               >
                 {roomTitle}
               </h1>
@@ -623,7 +661,7 @@ export function ControllerDashboard({
               </button>
               <span
                 data-testid="header-room-code"
-                className="hidden shrink-0 rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-zinc-700 tabular-nums sm:inline dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300"
+                className="ml-auto shrink-0 rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-zinc-700 tabular-nums lg:ml-0 dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300"
               >
                 {formatRoomCode(code)}
               </span>
@@ -631,62 +669,66 @@ export function ControllerDashboard({
           )}
         </div>
 
-        {/* Compact Icon-First Toolbar */}
-        <div className="flex flex-wrap items-center gap-1">
-          <button
-            ref={scheduleBtnRef}
-            type="button"
-            data-testid="schedule-modal-button"
-            onClick={() => openModal("schedule")}
-            aria-expanded={activeModal === "schedule"}
-            aria-label={t.scheduleAria}
-            title={t.scheduleAria}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <SlidersIcon className="h-4 w-4" />
-          </button>
+        {/* Compact Icon-First Toolbar (wraps cleanly without colliding with room title) */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 lg:shrink-0 lg:justify-end">
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              ref={scheduleBtnRef}
+              type="button"
+              data-testid="schedule-modal-button"
+              onClick={() => openModal("schedule")}
+              aria-expanded={activeModal === "schedule"}
+              aria-label={t.scheduleAria}
+              title={t.scheduleAria}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              <SlidersIcon className="h-4 w-4" />
+            </button>
 
-          <button
-            ref={shareBtnRef}
-            type="button"
-            data-testid="share-modal-button"
-            onClick={() => openModal("share")}
-            aria-expanded={activeModal === "share"}
-            aria-label={t.qrAria}
-            title={t.qrAria}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <QrIcon className="h-4 w-4" />
-          </button>
+            <button
+              ref={shareBtnRef}
+              type="button"
+              data-testid="share-modal-button"
+              onClick={() => openModal("share")}
+              aria-expanded={activeModal === "share"}
+              aria-label={t.qrAria}
+              title={t.qrAria}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              <QrIcon className="h-4 w-4" />
+            </button>
 
-          <button
-            ref={membersBtnRef}
-            type="button"
-            data-testid="members-modal-button"
-            onClick={() => openModal("members")}
-            aria-expanded={activeModal === "members"}
-            aria-label={`${t.membersAria} (${snapshot.staff.length})`}
-            title={t.membersPopoverTitle}
-            className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-xs font-semibold text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <UsersIcon className="h-4 w-4 shrink-0" />
-            <span className="font-mono tabular-nums">{snapshot.staff.length}</span>
-          </button>
+            <button
+              ref={membersBtnRef}
+              type="button"
+              data-testid="members-modal-button"
+              onClick={() => openModal("members")}
+              aria-expanded={activeModal === "members"}
+              aria-label={`${t.membersAria} (${snapshot.staff.length})`}
+              title={t.membersPopoverTitle}
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-xs font-semibold text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              <UsersIcon className="h-4 w-4 shrink-0" />
+              <span className="font-mono tabular-nums">{snapshot.staff.length}</span>
+            </button>
 
-          <button
-            type="button"
-            data-testid="undo-button"
-            disabled={!snapshot.undoStack || snapshot.undoStack.length === 0}
-            onClick={() => void handleUndo()}
-            aria-label={t.undoAria}
-            title={t.undoAria}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <UndoIcon className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              data-testid="undo-button"
+              disabled={!snapshot.undoStack || snapshot.undoStack.length === 0}
+              onClick={() => void handleUndo()}
+              aria-label={t.undoAria}
+              title={t.undoAria}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              <UndoIcon className="h-4 w-4" />
+            </button>
+          </div>
 
-          <NotificationMenu alert={alert} push={push} />
-          <ThemeLangToggle />
+          <div className="flex items-center gap-1">
+            <NotificationMenu alert={alert} push={push} />
+            <ThemeLangToggle />
+          </div>
         </div>
       </header>
 
@@ -864,13 +906,15 @@ export function ControllerDashboard({
       />
 
       {/* Live Male & Female Queues */}
-      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
         <QueueColumn
           sex="M"
           entries={snapshot.entries}
           mode="controller"
           windowStatus={snapshot.windowStatus}
           nextEntryId={snapshot.nextBySex.M}
+          syncStale={syncStale}
+          entryError={entryError}
           busyEntryIds={busyEntryIds}
           onEntryAction={(entryId, action, opts) => {
             void handleEntryAction(entryId, action, opts);
@@ -886,6 +930,8 @@ export function ControllerDashboard({
           mode="controller"
           windowStatus={snapshot.windowStatus}
           nextEntryId={snapshot.nextBySex.F}
+          syncStale={syncStale}
+          entryError={entryError}
           busyEntryIds={busyEntryIds}
           onEntryAction={(entryId, action, opts) => {
             void handleEntryAction(entryId, action, opts);
@@ -1049,12 +1095,12 @@ export function ControllerDashboard({
           }
           data-testid={`${activeModal}-modal`}
           onClick={closeModal}
-          className="fixed inset-0 z-40 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-zinc-950/60 p-3 backdrop-blur-xs sm:p-4"
         >
           <div
             ref={modalRef}
             onClick={(e) => e.stopPropagation()}
-            className="examq-modal max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#161922]"
+            className="examq-modal max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-5 dark:border-zinc-800 dark:bg-[#161922]"
           >
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">

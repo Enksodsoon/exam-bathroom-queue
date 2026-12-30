@@ -36,7 +36,7 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
     heroSubtitle:
       "Visual step-by-step guide for Exam Controllers and Proctors.",
     verifiedNote:
-      "Verified for ExamQ v0.3.0 · Open rooms, 6-char codes, setup wizard & shared queue controls",
+      "Verified for ExamQ v0.3.1 · Live hall pulse, open room cards, 6-char codes, setup wizard & shared queue controls",
     allRoles: "All",
     roleLabels: {
       all: "All",
@@ -351,7 +351,7 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
     heroSubtitle:
       "คู่มือการใช้งานแบบกระชับพร้อมภาพประกอบสำหรับผู้คุมสอบหลักและผู้ช่วยคุมสอบ",
     verifiedNote:
-      "อัปเดตให้ตรงกับ ExamQ v0.3.0 · รายการห้องเปิด รหัสห้อง 6 หลัก ตัวช่วยตั้งค่า และสิทธิ์จัดการคิวร่วมกัน",
+      "อัปเดตให้ตรงกับ ExamQ v0.3.1 · นาฬิกาห้องสอบสด การ์ดห้องเปิด รหัส 6 หลัก ตัวช่วยตั้งค่า และสิทธิ์จัดการคิวร่วมกัน",
     allRoles: "ทั้งหมด",
     roleLabels: {
       all: "ทั้งหมด",

@@ -185,15 +185,15 @@ export function HomeQrScanner({ onJoin, iconOnly = false }: HomeQrScannerProps) 
           aria-label={t.scannerModalTitle}
           data-testid="qr-scanner-modal"
           onClick={close}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-3 backdrop-blur-xs sm:p-4"
         >
           <section
             ref={dialogRef}
             onClick={(e) => e.stopPropagation()}
-            className="examq-modal flex w-full max-w-md flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#161922]"
+            className="examq-modal flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-5 dark:border-zinc-800 dark:bg-[#161922]"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <h2 className="truncate text-sm font-semibold text-zinc-950 dark:text-zinc-50">
                 {t.scannerModalTitle}
               </h2>
               <button
@@ -202,20 +202,20 @@ export function HomeQrScanner({ onJoin, iconOnly = false }: HomeQrScannerProps) 
                 onClick={close}
                 aria-label={t.closeQrScanner}
                 title={t.closeQrScanner}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="relative overflow-hidden rounded-lg bg-zinc-950">
+            <div className="relative mx-auto aspect-square max-h-[min(52dvh,300px)] w-full max-w-[min(100%,300px,52dvh)] overflow-hidden rounded-lg bg-zinc-950">
               <video
                 ref={video}
                 muted
                 playsInline
                 autoPlay
                 aria-label={t.cameraPreviewAria}
-                className={`aspect-square w-full object-cover ${ready ? "" : "opacity-80"}`}
+                className={`h-full w-full object-cover ${ready ? "" : "opacity-80"}`}
               />
             </div>
 

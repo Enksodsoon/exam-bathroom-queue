@@ -239,7 +239,7 @@ async function main() {
     });
 
     // 1. Home & Open Rooms Directory
-    const homeCtx = await browser.newContext({ viewport: { width: 1040, height: 680 } });
+    const homeCtx = await browser.newContext({ viewport: { width: 1080, height: 760 } });
     const homePage = await homeCtx.newPage();
     await homePage.goto(BASE_URL, { waitUntil: "load" });
     await homePage.getByTestId(`open-room-${seeded.roomCode}`).waitFor();
@@ -259,7 +259,7 @@ async function main() {
     await homePage.getByTestId("create-room-button").click();
     await homePage.waitForURL(/\/s\/[^/?#]+$/);
     const ctrlPage = homePage;
-    await ctrlPage.setViewportSize({ width: 1040, height: 820 });
+    await ctrlPage.setViewportSize({ width: 1040, height: 960 });
     await ctrlPage.getByTestId("setup-wizard-step-1").waitFor();
 
     const pastStart = new Date(Date.now() - 45 * 60_000);
@@ -396,6 +396,7 @@ async function main() {
     );
 
     // 9. Returning to Open Rooms & Shared-Device Cleanup on Home
+    await ctrlPage.setViewportSize({ width: 1080, height: 760 });
     await ctrlPage.goto(BASE_URL, { waitUntil: "load" });
     await ctrlPage.getByTestId(`open-room-${roomCode}`).waitFor();
     await ctrlPage.waitForTimeout(200);
@@ -411,7 +412,7 @@ async function main() {
 
     await staffCtx.close();
     await homeCtx.close();
-    console.log("Successfully generated 9 v0.3 guide screenshots in public/guide/");
+    console.log("Successfully generated 9 v0.3.1 guide screenshots in public/guide/");
   } finally {
     if (browser) await browser.close();
     if (serverProc && serverProc.pid) {

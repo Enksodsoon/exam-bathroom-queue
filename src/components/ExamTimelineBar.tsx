@@ -10,6 +10,7 @@ interface ExamTimelineBarProps {
   windowStatus: WindowStatus;
   compact?: boolean;
   showTicks?: boolean;
+  showNeedle?: boolean;
 }
 
 export function ExamTimelineBar({
@@ -18,6 +19,7 @@ export function ExamTimelineBar({
   windowStatus,
   compact = false,
   showTicks = false,
+  showNeedle,
 }: ExamTimelineBarProps) {
   if (!examConfig) {
     return (
@@ -82,7 +84,7 @@ export function ExamTimelineBar({
           className="h-full bg-rose-400/85 dark:bg-rose-500/70"
           title={`Last ${last}m no-toilet`}
         />
-        {!showTicks && (
+        {(showNeedle ?? !showTicks) && (
           <span
             style={{ left: `calc(${progressPct}% - 2px)` }}
             className={`absolute top-0 bottom-0 w-1 rounded-full ring-2 ring-white dark:ring-[#161922] ${needleColor}`}

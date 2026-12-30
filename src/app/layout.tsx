@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   JetBrains_Mono,
   Noto_Sans_Thai,
@@ -26,6 +26,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('examq_theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}var l=localStorage.getItem('examq_locale');if(l==='th'||l==='en'){document.documentElement.lang=l;}}catch(e){}})();`;
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: "ExamQ · Bathroom Queue",

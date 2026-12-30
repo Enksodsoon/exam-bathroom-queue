@@ -242,9 +242,9 @@ export function ExamScheduleFields({
   const activeError = localError ?? (statusMessage?.tone === "error" ? statusMessage.text : null);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+    <form onSubmit={handleSubmit} className="@container min-w-0 space-y-5" noValidate>
       {showRoomNameField && (
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="exam-room-name"
             className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
@@ -261,14 +261,14 @@ export function ExamScheduleFields({
               setDraft((prev) => ({ ...prev, roomName: e.target.value }))
             }
             placeholder={t.roomNamePlaceholder}
-            className="h-11 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3.5 text-sm font-medium text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
+            className="h-11 w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3.5 text-sm font-medium text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
           />
         </div>
       )}
 
-      {/* Date + Start Time + End Time (separate inputs, NO datetime-local) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="space-y-1.5">
+      {/* Date + Start Time + End Time (container-aware responsive columns, zero native input clipping) */}
+      <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2 @[540px]:grid-cols-3">
+        <div className="min-w-0 space-y-1.5 @[420px]:col-span-2 @[540px]:col-span-1">
           <label
             htmlFor="exam-date"
             className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
@@ -283,21 +283,33 @@ export function ExamScheduleFields({
             onChange={(e) =>
               setStartDateOrTime(e.target.value, draft.startTimeStr, null)
             }
-            className="h-11 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
+            className="h-11 w-full min-w-0 max-w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
           />
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="exam-start-time"
-              className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
-            >
-              {t.startTimeLabel}
-            </label>
+        <div className="min-w-0 space-y-1.5">
+          <label
+            htmlFor="exam-start-time"
+            className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
+          >
+            {t.startTimeLabel}
+          </label>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <input
+              id="exam-start-time"
+              name="startTime"
+              type="time"
+              value={draft.startTimeStr}
+              onChange={(e) =>
+                setStartDateOrTime(draft.dateStr, e.target.value, null)
+              }
+              className="h-11 min-w-0 max-w-full flex-1 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
+            />
             <button
               type="button"
+              data-testid="set-start-now-button"
               aria-label={t.setStartNowAria}
+              title={t.setStartNowAria}
               onClick={() => {
                 const nowMs = Date.now();
                 setStartDateOrTime(
@@ -306,25 +318,15 @@ export function ExamScheduleFields({
                   nowMs,
                 );
               }}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-emerald-400 dark:hover:bg-emerald-950/60"
+              className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-lg border border-emerald-200/90 bg-emerald-50/80 px-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
             >
-              <ClockIcon className="h-3 w-3" />
+              <ClockIcon className="h-3.5 w-3.5 shrink-0" />
               <span>{t.setStartNow}</span>
             </button>
           </div>
-          <input
-            id="exam-start-time"
-            name="startTime"
-            type="time"
-            value={draft.startTimeStr}
-            onChange={(e) =>
-              setStartDateOrTime(draft.dateStr, e.target.value, null)
-            }
-            className="h-11 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
-          />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="exam-end-time"
             className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
@@ -337,13 +339,13 @@ export function ExamScheduleFields({
             type="time"
             value={draft.endTimeStr}
             onChange={(e) => setEndTime(e.target.value)}
-            className="h-11 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
+            className="h-11 w-full min-w-0 max-w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
           />
         </div>
       </div>
 
-      {/* Synced Duration slider + quick presets + numeric input */}
-      <div className="space-y-2.5 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+      {/* Synced Duration slider + 44px quick presets + numeric input */}
+      <div className="min-w-0 space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label
             htmlFor="exam-duration-minutes"
@@ -352,43 +354,46 @@ export function ExamScheduleFields({
             {t.durationMinLabel}
           </label>
           <div className="flex items-center gap-1.5">
-            {[60, 90, 120, 180].map((mins) => (
-              <button
-                key={mins}
-                type="button"
-                onClick={() => setDuration(mins)}
-                className={`inline-flex h-8 min-w-[40px] items-center justify-center rounded-md border px-2 font-mono text-xs font-medium transition-[background-color,border-color,color] duration-150 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
-                  validDuration === mins
-                    ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
-                    : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                }`}
-              >
-                {mins}m
-              </button>
-            ))}
-            <div className="flex items-center gap-1">
-              <input
-                id="exam-duration-minutes"
-                name="durationMinutes"
-                type="number"
-                min={1}
-                max={1440}
-                step={1}
-                value={draft.durationInput}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (Number.isFinite(val) && val >= 1) {
-                    setDuration(val, e.target.value);
-                  } else {
-                    setDraft((prev) => ({ ...prev, durationInput: e.target.value }));
-                  }
-                }}
-                className="h-9 w-16 rounded-md border border-zinc-200 bg-white px-2 text-right font-mono text-xs font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
-              />
-              <span className="font-mono text-xs text-zinc-500">m</span>
-            </div>
+            <input
+              id="exam-duration-minutes"
+              name="durationMinutes"
+              type="number"
+              min={1}
+              max={1440}
+              step={1}
+              value={draft.durationInput}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                if (Number.isFinite(val) && val >= 1) {
+                  setDuration(val, e.target.value);
+                } else {
+                  setDraft((prev) => ({ ...prev, durationInput: e.target.value }));
+                }
+              }}
+              className="h-11 w-20 rounded-lg border border-zinc-200 bg-white px-2.5 text-right font-mono text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+            />
+            <span className="font-mono text-xs text-zinc-500">m</span>
           </div>
         </div>
+
+        <div className="grid grid-cols-2 gap-1.5 min-[320px]:grid-cols-4">
+          {[60, 90, 120, 180].map((mins) => (
+            <button
+              key={mins}
+              type="button"
+              data-testid={`duration-preset-${mins}`}
+              onClick={() => setDuration(mins)}
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border px-2 font-mono text-xs font-semibold transition-[background-color,border-color,color] duration-150 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
+                validDuration === mins
+                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
+                  : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+              }`}
+            >
+              {mins}m
+            </button>
+          ))}
+        </div>
+
         <input
           type="range"
           aria-label={t.durationMinLabel}
@@ -403,8 +408,8 @@ export function ExamScheduleFields({
       </div>
 
       {/* Live Timeline + No-Toilet Sliders */}
-      <div className="space-y-4 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
-        <div className="flex items-center justify-between gap-2">
+      <div className="min-w-0 space-y-4 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
             {t.openWindowSummary}:{" "}
             <strong className="font-mono font-semibold text-zinc-950 tabular-nums dark:text-zinc-50">
@@ -413,11 +418,12 @@ export function ExamScheduleFields({
           </span>
           <button
             type="button"
+            data-testid="reset-blocks-button"
             onClick={() => {
               setFirstBand(FIRST_BLOCK_MINUTES);
               setLastBand(LAST_BLOCK_MINUTES);
             }}
-            className="rounded-md px-2 py-1 font-mono text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-200/70 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 font-mono text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
           >
             {t.resetBlocksBtn}
           </button>
@@ -430,18 +436,18 @@ export function ExamScheduleFields({
           showTicks
         />
 
-        <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 pt-1 @[420px]:grid-cols-2">
           {/* No-Toilet Start Band */}
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="exam-first-block"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
               >
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                <span>{t.noToiletStartLabel}</span>
+                <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+                <span className="truncate">{t.noToiletStartLabel}</span>
               </label>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 <input
                   id="exam-first-block"
                   type="number"
@@ -457,7 +463,7 @@ export function ExamScheduleFields({
                       setDraft((prev) => ({ ...prev, firstBlockInput: e.target.value }));
                     }
                   }}
-                  className="h-9 w-16 rounded-md border border-zinc-200 bg-white px-2 text-right font-mono text-xs font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+                  className="h-11 w-20 rounded-lg border border-zinc-200 bg-white px-2.5 text-right font-mono text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
                 />
                 <span className="font-mono text-xs text-zinc-500">m</span>
               </div>
@@ -476,16 +482,16 @@ export function ExamScheduleFields({
           </div>
 
           {/* No-Toilet End Band */}
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="exam-last-block"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
               >
-                <span className="h-2 w-2 rounded-full bg-rose-500" />
-                <span>{t.noToiletEndLabel}</span>
+                <span className="h-2 w-2 shrink-0 rounded-full bg-rose-500" />
+                <span className="truncate">{t.noToiletEndLabel}</span>
               </label>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 <input
                   id="exam-last-block"
                   type="number"
@@ -501,7 +507,7 @@ export function ExamScheduleFields({
                       setDraft((prev) => ({ ...prev, lastBlockInput: e.target.value }));
                     }
                   }}
-                  className="h-9 w-16 rounded-md border border-zinc-200 bg-white px-2 text-right font-mono text-xs font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+                  className="h-11 w-20 rounded-lg border border-zinc-200 bg-white px-2.5 text-right font-mono text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
                 />
                 <span className="font-mono text-xs text-zinc-500">m</span>
               </div>
@@ -544,7 +550,7 @@ export function ExamScheduleFields({
       )}
 
       {showShortWarning && (
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
           <input
             type="checkbox"
             checked={confirmNoWindow}

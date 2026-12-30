@@ -28,7 +28,14 @@ export interface Translations {
 
   // Home — Open Rooms & 6-char Code
   homeTitle: string;
+  hallClockLabel: string;
+  activeRoomsMetric: string;
+  proctorsOnDutyMetric: string;
+  lanesActiveMetric: string;
+  waitingQueueMetric: string;
+  commandDockLabel: string;
   newRoomBtn: string;
+  newExamRoomBtn: string;
   createExamAria: string;
   starting: string;
   unableToStart: string;
@@ -39,7 +46,20 @@ export interface Translations {
   joinButton: string;
   openRoomsTitle: string;
   refreshRoomsAria: string;
+  updatedAtPrefix: string;
+  staleBadge: string;
+  roomsErrorTitle: string;
+  roomsErrorBody: string;
+  retryBtn: string;
   noOpenRooms: string;
+  emptyStep1Title: string;
+  emptyStep1Desc: string;
+  emptyStep2Title: string;
+  emptyStep2Desc: string;
+  emptyStep3Title: string;
+  emptyStep3Desc: string;
+  createFirstRoomBtn: string;
+  notScheduledShort: string;
   roomsLoading: string;
   openRoomBtn: string;
   controllerBadge: string;
@@ -113,6 +133,7 @@ export interface Translations {
   codeCopiedAria: string;
   copied: string;
   copyCode: string;
+  copyCodeError: string;
   enlargeQr: string;
   closeQrModal: string;
   joinedMembersCount: string;
@@ -147,6 +168,9 @@ export interface Translations {
   goBtn: string;
   enterBathroomAria: string;
   occupiedTooltip: string;
+  occupiedError: string;
+  staleActionError: string;
+  actionFailedError: string;
   editEntryAria: string;
   cancelEntryAria: string;
   moveUpAria: string;
@@ -227,6 +251,9 @@ export interface Translations {
   backToApp: string;
   backToSession: string;
   jumpToSectionLabel: string;
+  enlargeScreenshotAria: string;
+  closeLightboxAria: string;
+  zoomHint: string;
 
   // Errors & Recovery
   sessionNotFoundTitle: string;
@@ -263,23 +290,43 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     homeAria: "Open rooms",
 
     homeTitle: "Open Exam Rooms",
+    hallClockLabel: "Hall Clock",
+    activeRoomsMetric: "Active rooms",
+    proctorsOnDutyMetric: "Proctors",
+    lanesActiveMetric: "In use",
+    waitingQueueMetric: "Waiting",
+    commandDockLabel: "Join or create an exam room",
     newRoomBtn: "New Room",
+    newExamRoomBtn: "New Exam Room",
     createExamAria: "Create Exam Room",
     starting: "Creating…",
     unableToStart: "Could not create room.",
-    roomCodePlaceholder: "6-char code",
+    roomCodePlaceholder: "6-char code or link",
     roomCodeAria: "Room code",
     roomCodeError: "Enter a 6-character room code.",
     joinSessionAria: "Join Room",
     joinButton: "Join",
     openRoomsTitle: "Open Rooms",
     refreshRoomsAria: "Refresh open rooms",
+    updatedAtPrefix: "Updated",
+    staleBadge: "Stale",
+    roomsErrorTitle: "Unable to load live rooms",
+    roomsErrorBody: "Check your connection and retry. Previously loaded rooms stay visible below.",
+    retryBtn: "Retry",
     noOpenRooms: "No open rooms yet.",
+    emptyStep1Title: "Create room",
+    emptyStep1Desc: "Set hall name, exam hours & no-toilet bands.",
+    emptyStep2Title: "Share 6-char QR",
+    emptyStep2Desc: "Proctors scan once; their name stays remembered.",
+    emptyStep3Title: "Quiet M/F queue",
+    emptyStep3Desc: "Live occupancy, FIFO alerts & instant handoff.",
+    createFirstRoomBtn: "Create First Room",
+    notScheduledShort: "Schedule not set",
     roomsLoading: "Loading rooms…",
     openRoomBtn: "Open",
     controllerBadge: "Host",
     dismissRecentAria: "Forget saved access on this device",
-    inUseShort: "out",
+    inUseShort: "In use",
     waitingShort: "waiting",
     proctorsCountLabel: "staff",
 
@@ -344,6 +391,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     codeCopiedAria: "Code copied",
     copied: "Copied",
     copyCode: "Copy",
+    copyCodeError: "Clipboard blocked — select the 6-character code above to copy manually.",
     enlargeQr: "Enlarge QR",
     closeQrModal: "Close QR",
     joinedMembersCount: "joined",
@@ -375,6 +423,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     goBtn: "Go",
     enterBathroomAria: "Enter Bathroom",
     occupiedTooltip: "Bathroom occupied",
+    occupiedError: "Bathroom is currently occupied. Wait until the student returns.",
+    staleActionError: "Reconnecting — wait for live sync before updating the queue.",
+    actionFailedError: "Could not update entry. Please retry.",
     editEntryAria: "Edit student",
     cancelEntryAria: "Cancel entry",
     moveUpAria: "Move Up",
@@ -451,6 +502,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     backToApp: "Home",
     backToSession: "Back to Room",
     jumpToSectionLabel: "Sections",
+    enlargeScreenshotAria: "Enlarge screenshot",
+    closeLightboxAria: "Close image preview",
+    zoomHint: "Zoom",
 
     sessionNotFoundTitle: "Room Not Found",
     sessionNotFoundBody: "This room has ended or the code is invalid.",
@@ -484,18 +538,38 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     homeAria: "รายการห้องสอบ",
 
     homeTitle: "ห้องสอบที่เปิดอยู่",
+    hallClockLabel: "เวลาห้องสอบ",
+    activeRoomsMetric: "ห้องที่เปิด",
+    proctorsOnDutyMetric: "ผู้คุมสอบ",
+    lanesActiveMetric: "กำลังเข้าใช้",
+    waitingQueueMetric: "รอคิว",
+    commandDockLabel: "เข้าห้องหรือสร้างห้องสอบใหม่",
     newRoomBtn: "สร้างห้อง",
+    newExamRoomBtn: "สร้างห้องสอบใหม่",
     createExamAria: "สร้างห้องสอบใหม่",
     starting: "กำลังสร้าง…",
     unableToStart: "สร้างห้องไม่สำเร็จ",
-    roomCodePlaceholder: "รหัสห้อง 6 หลัก",
+    roomCodePlaceholder: "รหัสห้อง 6 หลัก หรือวางลิงก์",
     roomCodeAria: "รหัสห้องสอบ",
     roomCodeError: "กรอกรหัสห้อง 6 ตัวอักษร",
     joinSessionAria: "เข้าห้องสอบ",
     joinButton: "เข้าห้อง",
     openRoomsTitle: "ห้องที่เปิดอยู่",
     refreshRoomsAria: "รีเฟรชรายการห้อง",
+    updatedAtPrefix: "อัปเดต",
+    staleBadge: "ข้อมูลเก่า",
+    roomsErrorTitle: "โหลดรายการห้องไม่สำเร็จ",
+    roomsErrorBody: "ตรวจสอบการเชื่อมต่อแล้วลองใหม่ หากเคยโหลดห้องไว้จะยังแสดงด้านล่าง",
+    retryBtn: "ลองใหม่",
     noOpenRooms: "ยังไม่มีห้องสอบที่เปิดอยู่",
+    emptyStep1Title: "สร้างห้องสอบ",
+    emptyStep1Desc: "ตั้งชื่อห้อง เวลาสอบ และช่วงงดเข้าห้องน้ำ",
+    emptyStep2Title: "แชร์รหัส 6 หลักและ QR",
+    emptyStep2Desc: "ผู้ช่วยสแกนครั้งเดียว ระบบจำชื่อให้ตลอด",
+    emptyStep3Title: "คิวชาย/หญิงแบบเงียบ",
+    emptyStep3Desc: "ดูสถานะว่าง/เข้าอยู่ พร้อมแจ้งเตือนคิวถัดไป",
+    createFirstRoomBtn: "สร้างห้องสอบแรก",
+    notScheduledShort: "ยังไม่ตั้งเวลาสอบ",
     roomsLoading: "กำลังโหลดรายการห้อง…",
     openRoomBtn: "เปิด",
     controllerBadge: "ผู้คุมหลัก",
@@ -565,6 +639,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     codeCopiedAria: "คัดลอกรหัสแล้ว",
     copied: "คัดลอกแล้ว",
     copyCode: "คัดลอก",
+    copyCodeError: "คัดลอกอัตโนมัติไม่ได้ — แตะเลือกรหัส 6 หลักด้านบนเพื่อคัดลอกเอง",
     enlargeQr: "ขยาย QR",
     closeQrModal: "ปิด QR",
     joinedMembersCount: "เข้าร่วมแล้ว",
@@ -596,6 +671,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     goBtn: "เข้า",
     enterBathroomAria: "เข้าห้องน้ำ",
     occupiedTooltip: "ห้องน้ำไม่ว่าง",
+    occupiedError: "ห้องน้ำไม่ว่าง กรุณารอให้ผู้เข้าสอบคนก่อนกลับมา",
+    staleActionError: "กำลังเชื่อมต่อใหม่ — รอซิงค์ข้อมูลล่าสุดก่อนปรับคิว",
+    actionFailedError: "อัปเดตคิวไม่สำเร็จ กรุณาลองใหม่",
     editEntryAria: "แก้ไขข้อมูลผู้เข้าสอบ",
     cancelEntryAria: "ยกเลิกคิว",
     moveUpAria: "เลื่อนขึ้น",
@@ -672,6 +750,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     backToApp: "หน้าหลัก",
     backToSession: "กลับเข้าห้อง",
     jumpToSectionLabel: "หัวข้อ",
+    enlargeScreenshotAria: "ขยายภาพตัวอย่าง",
+    closeLightboxAria: "ปิดภาพขยาย",
+    zoomHint: "ขยาย",
 
     sessionNotFoundTitle: "ไม่พบห้องสอบ",
     sessionNotFoundBody: "ห้องสอบถูกปิดแล้วหรือรหัสไม่ถูกต้อง",

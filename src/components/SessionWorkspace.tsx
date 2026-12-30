@@ -298,9 +298,9 @@ export function SessionWorkspace({
   return (
     <main
       id="main-content"
-      className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col overflow-x-hidden px-3.5 py-3.5 sm:px-6 sm:py-5"
+      className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-3.5 py-3.5 sm:px-6 sm:py-5"
     >
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         {storageWarning && (
           <div
             role="status"

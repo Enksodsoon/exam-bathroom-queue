@@ -76,7 +76,7 @@ export function DualQueueSummaryStrip({
     <nav
       data-testid="dual-queue-summary"
       aria-label="Male and Female Live Summary"
-      className="grid grid-cols-2 gap-2.5"
+      className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 min-[360px]:gap-2.5"
     >
       {renderSlot("M")}
       {renderSlot("F")}

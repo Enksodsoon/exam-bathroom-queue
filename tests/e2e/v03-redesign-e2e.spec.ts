@@ -263,7 +263,7 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
 
       // Check /guide at this viewport in TH Dark
       await page.goto("/guide");
-      await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.0");
+      await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.1");
       await assertNoOverflowAndTargets(page);
 
       await ctx.close();
