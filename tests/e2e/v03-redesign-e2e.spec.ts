@@ -110,11 +110,16 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
     await staffPage.getByTestId(`join-room-${roomCode}`).click();
     await staffPage.waitForURL(new RegExp(`/s/${roomCode}$`));
 
-    // First visit ever: asks name once
+    // First visit ever: asks name once and creates EXACTLY 1 staff member (no duplicate POST /join race)
     await expect(staffPage.getByTestId("proctor-name-card")).toBeVisible();
     await staffPage.locator("#staff-label-input").fill("SYN-Proctor-1");
     await staffPage.getByRole("button", { name: "Join Room" }).click();
     await expect(staffPage.getByTestId("dual-queue-summary")).toBeVisible();
+
+    // Verify controller sees exactly 1 joined member, not 2
+    await expect(ctrlPage.getByRole("button", { name: "Room Members" })).toContainText("1", {
+      timeout: 6000,
+    });
 
     // Reload & reopen: remembered forever (auto-joins without asking name again!)
     await staffPage.reload();
@@ -130,6 +135,29 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
     await staffPage.reload();
     await expect(staffPage.getByTestId("dual-queue-summary")).toBeVisible({ timeout: 8000 });
     await expect(staffPage.getByTestId("proctor-name-card")).toHaveCount(0);
+
+    // Returning proctor enters a brand-new 2nd room -> auto-joins cleanly without hanging on "Joining as..."
+    const room2Res = await ctrlPage.request.post("/api/sessions");
+    expect(room2Res.status()).toBe(201);
+    const room2 = (await room2Res.json()) as {
+      sessionId: string;
+      controllerKey: string;
+    };
+    const staffPage2 = await staffCtx.newPage();
+    await staffPage2.goto(`/s/${room2.sessionId}`);
+    await expect(staffPage2.getByTestId("dual-queue-summary")).toBeVisible({ timeout: 8000 });
+    await expect(staffPage2.getByTestId("auto-joining-status")).toHaveCount(0);
+    await expect(staffPage2.getByTestId("proctor-name-card")).toHaveCount(0);
+    // Verify exactly 1 member joined room2 (no phantom duplicates)
+    const room2Get = await ctrlPage.request.get(`/api/sessions/${room2.sessionId}`, {
+      headers: { "X-Controller-Key": room2.controllerKey },
+    });
+    const room2Snap = (await room2Get.json()) as { snapshot: { staff: unknown[] } };
+    expect(room2Snap.snapshot.staff).toHaveLength(1);
+    await staffPage2.close();
+    await ctrlPage.request.delete(`/api/sessions/${room2.sessionId}`, {
+      headers: { "X-Controller-Key": room2.controllerKey },
+    });
 
     // 4. Pre-register during no-toilet time (FIRST_30_MIN since started 5m ago with 45m start band!)
     await expect(staffPage.getByTestId("window-status-badge")).toHaveAttribute(
@@ -174,6 +202,31 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
     // Member cancels SYN-102
     await staffPage.getByRole("button", { name: "Cancel entry #SYN-102" }).click();
     await expect(staffPage.getByTestId("queue-column-M")).not.toContainText("#SYN-102");
+
+    // Controller modal focus traps (Schedule, Share, Members) keep initial & Tab focus inside modal
+    for (const [btnName, modalTestId] of [
+      ["Exam Schedule", "schedule-modal"],
+      ["Share Room Code & QR", "share-modal"],
+      ["Room Members", "members-modal"],
+    ] as const) {
+      const trigger = ctrlPage.getByRole("button", { name: btnName });
+      await trigger.click();
+      const modal = ctrlPage.getByTestId(modalTestId);
+      await expect(modal).toBeVisible();
+      const startsInside = await modal.evaluate((el) => el.contains(document.activeElement));
+      expect(startsInside).toBe(true);
+      for (let i = 0; i < 12; i += 1) {
+        await ctrlPage.keyboard.press("Tab");
+        const stillInside = await modal.evaluate((el) => el.contains(document.activeElement));
+        expect(stillInside).toBe(true);
+      }
+      await ctrlPage.keyboard.press("Shift+Tab");
+      const insideAfterShiftTab = await modal.evaluate((el) => el.contains(document.activeElement));
+      expect(insideAfterShiftTab).toBe(true);
+      await ctrlPage.keyboard.press("Escape");
+      await expect(modal).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
 
     // Clean up: Controller ends room
     await ctrlPage.getByTestId("end-room-button").click();

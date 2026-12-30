@@ -6,7 +6,7 @@ import {
 } from "@/lib/api/http";
 import { applyUndo, toSessionSnapshot } from "@/lib/domain";
 import { recordOpsEvent, type OpsRole } from "@/lib/observability";
-import { sendNextStudentPushNotifications } from "@/lib/push/sendPush";
+import { scheduleNextStudentPushNotifications } from "@/lib/push/sendPush";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export async function POST(
       },
     );
 
-    await sendNextStudentPushNotifications(id, session, prevAlertSeq);
+    await scheduleNextStudentPushNotifications(session.id, session, prevAlertSeq);
 
     const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
     recordOpsEvent({

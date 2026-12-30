@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { SessionSnapshot } from "@/lib/domain/types";
 import { ApiClientError, joinSession } from "@/lib/client/api";
 import {
-  saveRememberedProctorName,
   saveStaffIdentity,
   type StoredStaffIdentity,
 } from "@/lib/client/storage";
@@ -59,7 +58,6 @@ export function StaffJoinForm({
     setError(null);
 
     try {
-      saveRememberedProctorName(trimmed);
       const res = await joinSession(sessionId, trimmed, inviteCode);
       const identity: StoredStaffIdentity = {
         staffId: res.staffId,

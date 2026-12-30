@@ -277,7 +277,17 @@ describe("v0.3 Open Rooms, 6-Char Room Code, Edit/Cancel, Pre-Registration, Repe
       afterUndo.snapshot.entries.find((e) => e.id === sub1.entry.id),
     ).toMatchObject({ studentNumber: "SYN-101", sex: "M" });
 
-    // Staff cannot reorder (controller-only -> 401)
+    // Unauthenticated reorder -> 401
+    const reorderAnon = await reorderRoute(
+      makeReq(`/api/sessions/${id}/reorder`, {
+        method: "POST",
+        body: { entryId: sub2.entry.id, direction: "up" },
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(reorderAnon.status).toBe(401);
+
+    // Staff cannot reorder (controller-only -> 403 FORBIDDEN)
     const reorderByStaff = await reorderRoute(
       makeReq(`/api/sessions/${id}/reorder`, {
         method: "POST",
@@ -286,7 +296,7 @@ describe("v0.3 Open Rooms, 6-Char Room Code, Edit/Cancel, Pre-Registration, Repe
       }),
       { params: Promise.resolve({ id }) },
     );
-    expect(reorderByStaff.status).toBe(401);
+    expect(reorderByStaff.status).toBe(403);
 
     // Controller CAN reorder
     const reorderByCtrl = await reorderRoute(

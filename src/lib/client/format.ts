@@ -156,6 +156,15 @@ export function computeDurationFromEndTime(startMs: number, endTimeStr: string):
   const endMin = Number(match[2]);
   if (endHour < 0 || endHour > 23 || endMin < 0 || endMin > 59) return null;
   const start = new Date(startMs);
+  const startMinuteMs = new Date(
+    start.getFullYear(),
+    start.getMonth(),
+    start.getDate(),
+    start.getHours(),
+    start.getMinutes(),
+    0,
+    0,
+  ).getTime();
   const candidate = new Date(
     start.getFullYear(),
     start.getMonth(),
@@ -165,7 +174,7 @@ export function computeDurationFromEndTime(startMs: number, endTimeStr: string):
     0,
     0,
   ).getTime();
-  let diffMins = Math.round((candidate - startMs) / 60_000);
+  let diffMins = Math.round((candidate - startMinuteMs) / 60_000);
   if (diffMins <= 0) {
     diffMins += 24 * 60;
   }

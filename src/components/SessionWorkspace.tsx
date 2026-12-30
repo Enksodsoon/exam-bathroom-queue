@@ -120,6 +120,8 @@ export function SessionWorkspace({
     onSnapshot: alert.handleSnapshot,
   });
 
+  const { applyMutationSnapshot } = sync;
+
   // Auto-join silently whenever a remembered proctor name exists and room staffIdentity is missing
   useEffect(() => {
     if (
@@ -153,7 +155,7 @@ export function SessionWorkspace({
         const persisted = saveStaffIdentity(sessionId, identity);
         setInMemoryStaffIdentity(identity);
         if (!persisted) setStorageWarningKind("staff");
-        sync.applyMutationSnapshot(res.snapshot);
+        applyMutationSnapshot(res.snapshot);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -170,6 +172,9 @@ export function SessionWorkspace({
 
     return () => {
       cancelled = true;
+      if (autoJoinAttemptedRef.current === attemptKey) {
+        autoJoinAttemptedRef.current = null;
+      }
     };
   }, [
     effectiveNotFound,
@@ -179,7 +184,7 @@ export function SessionWorkspace({
     autoJoinFailed,
     sessionId,
     initialInviteCode,
-    sync,
+    applyMutationSnapshot,
   ]);
 
   useEffect(() => {
@@ -210,7 +215,7 @@ export function SessionWorkspace({
             };
             saveStaffIdentity(sessionId, nextIdentity);
             setInMemoryStaffIdentity(nextIdentity);
-            sync.applyMutationSnapshot(res.snapshot);
+            applyMutationSnapshot(res.snapshot);
           })
           .catch(() => {
             clearStaffIdentity(sessionId);
@@ -230,7 +235,8 @@ export function SessionWorkspace({
       });
     }
   }, [
-    sync,
+    sync.authExpired,
+    applyMutationSnapshot,
     isController,
     staffIdentity,
     rememberedProctorName,
@@ -242,8 +248,8 @@ export function SessionWorkspace({
     async (newName: string) => {
       const trimmed = newName.trim();
       if (!trimmed) return;
-      saveRememberedProctorName(trimmed);
       const res = await joinSession(sessionId, trimmed, initialInviteCode);
+      saveRememberedProctorName(trimmed);
       const nextIdentity: StoredStaffIdentity = {
         staffId: res.staffId,
         label: res.label,
@@ -251,9 +257,9 @@ export function SessionWorkspace({
       };
       saveStaffIdentity(sessionId, nextIdentity);
       setInMemoryStaffIdentity(nextIdentity);
-      sync.applyMutationSnapshot(res.snapshot);
+      applyMutationSnapshot(res.snapshot);
     },
-    [sessionId, initialInviteCode, sync],
+    [sessionId, initialInviteCode, applyMutationSnapshot],
   );
 
   const storageWarning =

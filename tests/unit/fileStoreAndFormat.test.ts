@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession, type WindowStatus } from "@/lib/domain";
 import { FileSessionStore } from "@/lib/storage";
 import {
+  computeDurationFromEndTime,
+  computeEndTimeValue,
   describeWindowStatus,
   formatTimeOnly,
   fromDateTimeLocalValue,
@@ -146,6 +148,17 @@ describe("FileSessionStore Rename Retry Recovery & Client Format Helpers", () =>
       const formatted = formatTimeOnly(Date.UTC(2026, 10, 25, 14, 30, 15));
       expect(typeof formatted).toBe("string");
       expect(formatted.trim().length).toBeGreaterThan(0);
+    });
+
+    it("preserves exact minute duration in computeDurationFromEndTime even when startMs has seconds >= 30", () => {
+      const startWith50s = new Date(2026, 10, 25, 9, 10, 50, 999).getTime();
+      const endStr = computeEndTimeValue(startWith50s, 120);
+      expect(endStr).toBe("11:10");
+      expect(computeDurationFromEndTime(startWith50s, endStr)).toBe(120);
+
+      // Overnight wrap-around also preserves exact minutes
+      const lateStart = new Date(2026, 10, 25, 23, 30, 45, 0).getTime();
+      expect(computeDurationFromEndTime(lateStart, "01:30")).toBe(120);
     });
   });
 });

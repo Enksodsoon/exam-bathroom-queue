@@ -112,6 +112,7 @@ export function ControllerDashboard({
   const shareBtnRef = useRef<HTMLButtonElement | null>(null);
   const membersBtnRef = useRef<HTMLButtonElement | null>(null);
   const modalRef = useRef<HTMLDivElement | null>(null);
+  const modalCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const lastModalRef = useRef<ActiveModal>(null);
 
   // Quick-add student state (pre-register anytime!)
@@ -185,14 +186,45 @@ export function ControllerDashboard({
 
   useEffect(() => {
     if (!activeModal) return;
+    modalCloseBtnRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
+      // Let inner Enlarge QR modal handle Escape & Tab focus trapping first
+      if (document.querySelector('[data-testid="qr-enlarge-modal"]')) {
+        return;
+      }
       if (event.key === "Escape") {
-        // Let inner Enlarge QR modal handle Escape first
-        if (document.querySelector('[data-testid="qr-enlarge-modal"]')) {
-          return;
-        }
         event.preventDefault();
         closeModal();
+        return;
+      }
+      if (event.key === "Tab") {
+        const container = modalRef.current;
+        if (!container) return;
+        const focusables = Array.from(
+          container.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0;
+        });
+        if (focusables.length <= 1) {
+          event.preventDefault();
+          (focusables[0] ?? modalCloseBtnRef.current)?.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (event.shiftKey) {
+          if (active === first || !container.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !container.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -1033,6 +1065,7 @@ export function ControllerDashboard({
                     : `${t.membersPopoverTitle} (${snapshot.staff.length})`}
               </h2>
               <button
+                ref={modalCloseBtnRef}
                 type="button"
                 onClick={closeModal}
                 aria-label={t.close}
