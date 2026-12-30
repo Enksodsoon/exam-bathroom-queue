@@ -20,7 +20,6 @@ interface QueueColumnProps {
   entries: QueueEntry[];
   mode: "controller" | "staff";
   nextEntryId: string | null;
-  overrideEnabled?: boolean;
   busyEntryId?: string | null;
   busyEntryIds?: ReadonlySet<string>;
   onEntryAction?: (entryId: string, action: EntryAction) => void;
@@ -32,7 +31,6 @@ export function QueueColumn({
   entries,
   mode,
   nextEntryId,
-  overrideEnabled = false,
   busyEntryId = null,
   busyEntryIds,
   onEntryAction,
@@ -214,17 +212,10 @@ export function QueueColumn({
                     {onEntryAction && (mode === "controller" || isNext) && (
                       <button
                         type="button"
-                        disabled={
-                          isBusy ||
-                          (mode === "controller" && !isNext && !overrideEnabled)
-                        }
+                        disabled={isBusy}
                         onClick={() => onEntryAction(entry.id, "enter")}
                         aria-label={`${t.enterBathroomAria} #${entry.studentNumber}`}
-                        title={
-                          mode === "controller" && !isNext && !overrideEnabled
-                            ? t.fifoEnterDisabledHint
-                            : `${t.enterBathroomAria} #${entry.studentNumber}`
-                        }
+                        title={`${t.enterBathroomAria} #${entry.studentNumber}`}
                         className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
                       >
                         <DoorEnterIcon className="h-4 w-4" />

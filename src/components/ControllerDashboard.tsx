@@ -1335,7 +1335,6 @@ export function ControllerDashboard({
           entries={snapshot.entries}
           mode="controller"
           nextEntryId={snapshot.nextBySex.M}
-          overrideEnabled={overrideEnabled}
           busyEntryIds={busyEntryIds}
           onEntryAction={(entryId, action) => {
             void handleEntryAction(entryId, action);
@@ -1349,7 +1348,6 @@ export function ControllerDashboard({
           entries={snapshot.entries}
           mode="controller"
           nextEntryId={snapshot.nextBySex.F}
-          overrideEnabled={overrideEnabled}
           busyEntryIds={busyEntryIds}
           onEntryAction={(entryId, action) => {
             void handleEntryAction(entryId, action);

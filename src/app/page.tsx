@@ -53,7 +53,11 @@ export default function HomePage() {
 
   const handleJoinSession = (e: FormEvent) => {
     e.preventDefault();
-    const destination = resolveExamJoinPath(joinInput, window.location.origin);
+    const destination = resolveExamJoinPath(
+      joinInput,
+      window.location.origin,
+      true,
+    );
     if (!destination) {
       setJoinError(t.pasteLinkError);
       return;

@@ -121,18 +121,25 @@ test.describe("UI & Accessibility P0/P1 verification (synthetic data)", () => {
     await ctrlPage.getByRole("button", { name: "Add Student" }).click();
     await expect(ctrlPage.getByTestId("queue-column-M")).toContainText("#SYN-M2");
 
-    // Controller FIFO UI: #1 enabled, #2 disabled until Override enabled
+    // Controller retains full control on both queued rows (matches e457a87 backend)
     const ctrlM1Enter = ctrlPage.getByRole("button", { name: "Enter Bathroom #SYN-M1" });
     const ctrlM2Enter = ctrlPage.getByRole("button", { name: "Enter Bathroom #SYN-M2" });
     await expect(ctrlM1Enter).toBeEnabled();
-    await expect(ctrlM2Enter).toBeDisabled();
-    await ctrlPage.getByRole("switch", { name: "Controller Override" }).click();
     await expect(ctrlM2Enter).toBeEnabled();
-    await ctrlPage.getByRole("switch", { name: "Controller Override" }).click();
 
     // Staff mobile context (375x667)
     const staffCtx = await browser.newContext({ viewport: { width: 375, height: 667 } });
     const staffPage = await staffCtx.newPage();
+
+    // P0-3: Home rejects bare session ID without invite code and guides user to paste full invite link
+    await staffPage.goto("/");
+    await staffPage.locator("#join-session-input").fill(sessionId);
+    await staffPage.getByRole("button", { name: "Join Session" }).click();
+    await expect(
+      staffPage
+        .getByRole("alert")
+        .filter({ hasText: "Paste the full staff invite link" }),
+    ).toBeVisible();
 
     // P0-3: Bare /s/<id> without ?invite= shows missing-invite-notice + Home scanner link
     await staffPage.goto(`/s/${sessionId}`);
