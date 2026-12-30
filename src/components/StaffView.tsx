@@ -90,17 +90,19 @@ export function StaffView({
 
   if (!snapshot) {
     return (
-      <div className="mx-auto max-w-3xl space-y-3 rounded-3xl border border-slate-200/90 bg-white p-8 text-center text-sm break-words [overflow-wrap:anywhere] text-slate-500 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-        <p className="text-xs">{t.loading}…</p>
-        {syncError && (
-          <div
-            role="alert"
-            data-testid="initial-sync-error"
-            className="min-w-0 max-w-full rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs break-words [overflow-wrap:anywhere] text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-          >
-            {t.reconnecting}
-          </div>
-        )}
+      <div className="min-h-dvh w-full">
+        <div className="mx-auto flex max-w-md flex-col items-center justify-center space-y-3 rounded-3xl border border-slate-200/90 bg-white p-8 text-center text-sm break-words [overflow-wrap:anywhere] text-slate-600 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+          <p className="text-xs">{t.loading}…</p>
+          {syncError && (
+            <div
+              role="alert"
+              data-testid="initial-sync-error"
+              className="min-w-0 max-w-full rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs break-words [overflow-wrap:anywhere] text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+            >
+              {t.reconnecting}
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -241,14 +243,28 @@ export function StaffView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       <h1 className="sr-only">
         {t.appName} · {t.staff} · {staffIdentity.label}
       </h1>
-      {/* Slim Staff Top Bar */}
-      <header className="rounded-3xl border border-slate-200/90 bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+
+      {/* Slim Global Utility Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-slate-200/90 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-2xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-sky-600 dark:bg-sky-400" />
+          <span>{t.appName}</span>
+          <span aria-hidden="true" className="text-slate-400">
+            ·
+          </span>
+          <span className="text-sky-800 dark:text-sky-300">{t.staff}</span>
+        </div>
+        <ThemeLangToggle />
+      </div>
+
+      {/* Compact Staff Operational Header */}
+      <header className="rounded-3xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-xs sm:px-4 sm:py-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span
               data-testid="window-status-badge"
               data-window-status={snapshot.windowStatus}
@@ -257,7 +273,7 @@ export function StaffView({
               )}`}
             >
               <span
-                className={`h-2 w-2 rounded-full ${
+                className={`h-2 w-2 shrink-0 rounded-full ${
                   isAllowed ? "bg-emerald-500" : "bg-amber-500"
                 }`}
               />
@@ -271,7 +287,7 @@ export function StaffView({
               compact
             />
 
-            <span className="font-mono text-xs text-slate-600 tabular-nums dark:text-slate-400">
+            <span className="font-mono text-xs font-medium text-slate-700 tabular-nums dark:text-slate-300">
               {formatTimeOnly(snapshot.effectiveNowMs)}
             </span>
             {syncStale ? (
@@ -295,7 +311,7 @@ export function StaffView({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {hasStaffUndo && (
               <button
                 type="button"
@@ -305,10 +321,10 @@ export function StaffView({
                 }}
                 aria-label={t.undoAria}
                 title={t.undoAria}
-                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-800 transition-[background-color,transform] duration-150 hover:bg-slate-200 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
-                <UndoIcon className="h-4 w-4" />
-                <span className="sr-only">{t.undoBtn}</span>
+                <UndoIcon className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">{t.undoBtn}</span>
               </button>
             )}
             <PushAlertsButton push={push} />
@@ -319,10 +335,10 @@ export function StaffView({
               aria-pressed={alert.muted}
               aria-label={alert.muted ? t.unmuteAlerts : t.muteAlerts}
               title={alert.muted ? t.unmuteAlerts : t.muteAlerts}
-              className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 alert.muted
-                  ? "bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950/70 dark:text-amber-200"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  ? "bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-950/70 dark:text-amber-200"
+                  : "bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               }`}
             >
               {alert.muted ? (
@@ -332,51 +348,56 @@ export function StaffView({
               )}
             </button>
 
-            {!confirmingSwitch ? (
-              <button
-                type="button"
-                onClick={() => setConfirmingSwitch(true)}
-                title={t.switchStaffTitle}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                <UserBadgeIcon className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                <span className="max-w-[120px] truncate">
-                  {staffIdentity.label}
-                </span>
-              </button>
-            ) : (
-              <div
-                data-testid="switch-staff-confirm"
-                className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50 p-1.5 text-xs dark:border-amber-800 dark:bg-amber-950/60"
-              >
-                <span className="px-2 font-medium text-amber-950 dark:text-amber-100">
-                  {t.switchStaffConfirm}
-                  {!hasInviteCode ? ` ${t.switchStaffNeedsInvite}` : ""}
-                </span>
-                <button
-                  type="button"
-                  data-testid="confirm-switch-staff-button"
-                  onClick={() => {
-                    setConfirmingSwitch(false);
-                    onChangeName();
-                  }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
-                >
-                  {t.confirm}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmingSwitch(false)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-medium text-slate-700 transition hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-amber-100 dark:hover:bg-amber-900/60"
-                >
-                  {t.cancel}
-                </button>
-              </div>
-            )}
-
-            <ThemeLangToggle />
+            <button
+              type="button"
+              aria-expanded={confirmingSwitch}
+              onClick={() => setConfirmingSwitch((prev) => !prev)}
+              title={t.switchStaffTitle}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
+                confirmingSwitch
+                  ? "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-100"
+                  : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              }`}
+            >
+              <UserBadgeIcon className="h-3.5 w-3.5 shrink-0 text-slate-600 dark:text-slate-300" />
+              <span className="max-w-[120px] truncate">
+                {staffIdentity.label}
+              </span>
+            </button>
           </div>
         </div>
+
+        {confirmingSwitch && (
+          <div
+            data-testid="switch-staff-confirm"
+            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs dark:border-amber-800 dark:bg-amber-950/60"
+          >
+            <span className="font-medium text-amber-950 dark:text-amber-100">
+              {t.switchStaffConfirm}
+              {!hasInviteCode ? ` ${t.switchStaffNeedsInvite}` : ""}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="confirm-switch-staff-button"
+                onClick={() => {
+                  setConfirmingSwitch(false);
+                  onChangeName();
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-slate-900 px-3.5 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-slate-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+              >
+                {t.confirm}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingSwitch(false)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-semibold text-slate-700 transition-[background-color] duration-150 hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-amber-100 dark:hover:bg-amber-900/60"
+              >
+                {t.cancel}
+              </button>
+            </div>
+          </div>
+        )}
 
         <PushAlertsNotice push={push} />
 
@@ -407,7 +428,7 @@ export function StaffView({
       {/* Icon-First Quick Submit Card */}
       <section
         aria-label={t.submitStudentAria}
-        className="min-w-0 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+        className="min-w-0 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"
       >
         {syncStale && (
           <p

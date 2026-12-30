@@ -60,7 +60,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full bg-[#F6F8FA] font-sans text-slate-900 transition-colors selection:bg-emerald-200/60 dark:bg-[#0B1120] dark:text-slate-100 dark:selection:bg-emerald-500/30">
+      <body className="min-h-dvh bg-[#F4F7FA] font-sans text-slate-900 transition-colors selection:bg-emerald-200/60 dark:bg-[#0B1120] dark:text-slate-100 dark:selection:bg-emerald-500/30">
         <a
           href="#main-content"
           className="fixed -top-24 left-3 z-50 inline-flex min-h-[44px] items-center rounded-full bg-slate-900 px-4 text-xs font-semibold text-white opacity-0 focus:top-3 focus:opacity-100 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:bg-slate-100 dark:text-slate-900"

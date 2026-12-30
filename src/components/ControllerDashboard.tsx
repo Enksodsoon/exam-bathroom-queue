@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FIRST_BLOCK_MINUTES, LAST_BLOCK_MINUTES, MAX_BLOCK_MINUTES, getExamBlockMinutes, isValidExamBlockMinutes } from "@/lib/domain/window";
 import type { EntryAction, SessionSnapshot, Sex } from "@/lib/domain/types";
@@ -137,6 +137,8 @@ export function ControllerDashboard({
   const clearCooldownUntilRef = useRef<number>(0);
   const [confirmingEndRoom, setConfirmingEndRoom] = useState(false);
   const [endingRoom, setEndingRoom] = useState(false);
+  const confirmClearRef = useRef<HTMLDivElement | null>(null);
+  const confirmEndRoomRef = useRef<HTMLDivElement | null>(null);
   const [clearMessage, setClearMessage] = useState<{
     tone: "error" | "success";
     text: string;
@@ -158,19 +160,66 @@ export function ControllerDashboard({
     return mutationQueueRef.current(task);
   };
 
+  const closeDrawer = useCallback(() => {
+    const prev = lastDrawerRef.current;
+    setActiveDrawer(null);
+    lastDrawerRef.current = null;
+    queueMicrotask(() => {
+      if (prev === "timer") timerBtnRef.current?.focus();
+      else if (prev === "qr") qrBtnRef.current?.focus();
+      else if (prev === "staff") staffBtnRef.current?.focus();
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!activeDrawer) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        // Don't hijack Escape if an inner dialog modal (e.g. Enlarge QR) is open
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+          return;
+        }
+        event.preventDefault();
+        closeDrawer();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [activeDrawer, closeDrawer]);
+
+  useEffect(() => {
+    if (confirmingClear) {
+      confirmClearRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "instant",
+      });
+    }
+  }, [confirmingClear]);
+
+  useEffect(() => {
+    if (confirmingEndRoom) {
+      confirmEndRoomRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "instant",
+      });
+    }
+  }, [confirmingEndRoom]);
+
   if (!snapshot) {
     return (
-      <div className="mx-auto max-w-4xl space-y-3 rounded-3xl border border-slate-200/90 bg-white p-8 text-center text-sm break-words [overflow-wrap:anywhere] text-slate-500 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-        <p className="text-xs">{t.connectingLabel}</p>
-        {syncError && (
-          <div
-            role="alert"
-            data-testid="initial-sync-error"
-            className="min-w-0 max-w-full rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs break-words [overflow-wrap:anywhere] text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-          >
-            {t.reconnecting}
-          </div>
-        )}
+      <div className="min-h-dvh w-full">
+        <div className="mx-auto flex max-w-md flex-col items-center justify-center space-y-3 rounded-3xl border border-slate-200/90 bg-white p-8 text-center text-sm break-words [overflow-wrap:anywhere] text-slate-600 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+          <p className="text-xs">{t.connectingLabel}</p>
+          {syncError && (
+            <div
+              role="alert"
+              data-testid="initial-sync-error"
+              className="min-w-0 max-w-full rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs break-words [overflow-wrap:anywhere] text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+            >
+              {t.reconnecting}
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -488,7 +537,7 @@ export function ControllerDashboard({
       await enqueueMutation(async () => {
         const res = await clearSession(sessionId, controllerKey, { force });
         onMutationSnapshot(res.snapshot);
-        clearCooldownUntilRef.current = Date.now() + 500;
+        clearCooldownUntilRef.current = Date.now() + 700;
         setConfirmingClear(false);
         setClearMessage({
           tone: "success",
@@ -556,17 +605,6 @@ export function ControllerDashboard({
     }
   };
 
-  const closeDrawer = () => {
-    const prev = lastDrawerRef.current;
-    setActiveDrawer(null);
-    lastDrawerRef.current = null;
-    queueMicrotask(() => {
-      if (prev === "timer") timerBtnRef.current?.focus();
-      else if (prev === "qr") qrBtnRef.current?.focus();
-      else if (prev === "staff") staffBtnRef.current?.focus();
-    });
-  };
-
   const toggleDrawer = (drawer: Exclude<ActiveDrawer, null>) => {
     if (activeDrawer === drawer) {
       closeDrawer();
@@ -585,13 +623,33 @@ export function ControllerDashboard({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <h1 className="sr-only">
         {t.appName} · {t.controller} · {sessionId}
       </h1>
-      {/* Slim Focus-First Top Bar */}
-      <header className="rounded-3xl border border-slate-200/90 bg-white px-3 py-2 shadow-xs sm:px-4 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+
+      {/* Slim Global Utility Strip (separated from live exam controls) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-slate-200/90 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-2xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+          <span>{t.appName}</span>
+          <span aria-hidden="true" className="text-slate-400">
+            ·
+          </span>
+          <span className="text-emerald-800 dark:text-emerald-300">
+            {t.controller}
+          </span>
+          <span className="hidden max-w-[110px] truncate font-mono text-[11px] font-medium text-slate-600 sm:inline dark:text-slate-300">
+            {sessionId}
+          </span>
+        </div>
+        <ThemeLangToggle />
+      </div>
+
+      {/* Focused Operational Control Header (Live Exam Controls Only) */}
+      <header className="rounded-3xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-xs sm:px-4 sm:py-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Status Cluster */}
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span
               data-testid="window-status-badge"
@@ -601,7 +659,7 @@ export function ControllerDashboard({
               )}`}
             >
               <span
-                className={`h-2 w-2 rounded-full ${
+                className={`h-2 w-2 shrink-0 rounded-full ${
                   snapshot.windowStatus === "ALLOWED"
                     ? "bg-emerald-500"
                     : "bg-amber-500"
@@ -617,7 +675,7 @@ export function ControllerDashboard({
               compact
             />
 
-            <span className="font-mono text-xs text-slate-600 tabular-nums dark:text-slate-400">
+            <span className="font-mono text-xs font-medium text-slate-700 tabular-nums dark:text-slate-300">
               {formatTimeOnly(snapshot.effectiveNowMs)}
             </span>
 
@@ -642,7 +700,7 @@ export function ControllerDashboard({
             )}
           </div>
 
-          {/* Single-Tap Icon Triggers */}
+          {/* Primary Operational Controls (Destructive actions separated below queues) */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               ref={timerBtnRef}
@@ -651,13 +709,13 @@ export function ControllerDashboard({
               aria-expanded={activeDrawer === "timer"}
               aria-label={t.timerAria}
               title={t.timerAria}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 activeDrawer === "timer"
                   ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  : "bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               }`}
             >
-              <ClockIcon className="h-4 w-4" />
+              <ClockIcon className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{t.timerButton}</span>
             </button>
 
@@ -668,13 +726,13 @@ export function ControllerDashboard({
               aria-expanded={activeDrawer === "qr"}
               aria-label={t.qrAria}
               title={t.qrAria}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 activeDrawer === "qr"
                   ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  : "bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               }`}
             >
-              <QrIcon className="h-4 w-4" />
+              <QrIcon className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{t.qrButton}</span>
             </button>
 
@@ -683,15 +741,15 @@ export function ControllerDashboard({
               type="button"
               onClick={() => toggleDrawer("staff")}
               aria-expanded={activeDrawer === "staff"}
-              aria-label={t.staffButtonAria}
+              aria-label={`${t.staffButtonAria} ${snapshot.staff.length}`}
               title={t.staffDrawerTitle}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 activeDrawer === "staff"
                   ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  : "bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               }`}
             >
-              <UsersIcon className="h-4 w-4" />
+              <UsersIcon className="h-4 w-4 shrink-0" />
               <span className="font-mono tabular-nums">
                 {snapshot.staff.length}
               </span>
@@ -706,22 +764,10 @@ export function ControllerDashboard({
               }}
               aria-label={t.undoAria}
               title={t.undoAria}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-800 transition-[background-color,transform] duration-150 hover:bg-slate-200 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              <UndoIcon className="h-4 w-4" />
+              <UndoIcon className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{t.undoBtn}</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="export-csv-button"
-              onClick={() => downloadSessionCsv(snapshot, locale)}
-              aria-label={t.exportCsvAria}
-              title={t.exportCsvAria}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <DownloadIcon className="h-4 w-4" />
-              <span className="hidden sm:inline">{t.exportCsv}</span>
             </button>
 
             <PushAlertsButton push={push} />
@@ -732,10 +778,10 @@ export function ControllerDashboard({
               aria-pressed={alert.muted}
               aria-label={alert.muted ? t.unmuteAlerts : t.muteAlerts}
               title={alert.muted ? t.unmuteAlerts : t.muteAlerts}
-              className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
                 alert.muted
-                  ? "bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950/70 dark:text-amber-200"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  ? "bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-950/70 dark:text-amber-200"
+                  : "bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               }`}
             >
               {alert.muted ? (
@@ -744,130 +790,14 @@ export function ControllerDashboard({
                 <BellIcon className="h-4 w-4" />
               )}
             </button>
-
-            <button
-              type="button"
-              aria-expanded={confirmingClear}
-              onClick={() => {
-                if (Date.now() < clearCooldownUntilRef.current) {
-                  return;
-                }
-                setConfirmingClear((prev) => !prev);
-                setConfirmingEndRoom(false);
-                setClearMessage(null);
-              }}
-              aria-label={t.clearSessionAria}
-              title={t.clearSessionAria}
-              className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
-                confirmingClear
-                  ? "bg-rose-700 text-white hover:bg-rose-800"
-                  : "bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
-              }`}
-            >
-              <ResetIcon className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              data-testid="end-room-button"
-              aria-expanded={confirmingEndRoom}
-              onClick={() => {
-                setConfirmingEndRoom((prev) => !prev);
-                setConfirmingClear(false);
-              }}
-              aria-label={t.endRoomBtn}
-              title={t.endRoomBtn}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
-                confirmingEndRoom
-                  ? "border-rose-700 bg-rose-700 text-white hover:bg-rose-800"
-                  : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-rose-950/60"
-              }`}
-            >
-              <TrashIcon className="h-4 w-4 shrink-0" />
-              <span>{t.endRoomBtn}</span>
-            </button>
-
-            <ThemeLangToggle />
           </div>
         </div>
 
         <PushAlertsNotice push={push} />
 
-        {confirmingClear && (
-          <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-800 dark:bg-rose-950/60">
-            {activeInBathroom.length > 0 && (
-              <span className="px-2 text-xs font-semibold text-rose-900 dark:text-rose-200">
-                {t.outPrefix}{" "}
-                {activeInBathroom
-                  .map((e) => `#${e.studentNumber}`)
-                  .join(", ")}
-              </span>
-            )}
-            <button
-              type="button"
-              disabled={clearingSession}
-              onClick={() => {
-                void handleClearSession(activeInBathroom.length > 0);
-              }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-4 text-xs font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
-            >
-              {clearingSession
-                ? "..."
-                : activeInBathroom.length > 0
-                  ? t.forceClear
-                  : t.confirmClear}
-            </button>
-            <button
-              type="button"
-              disabled={clearingSession}
-              onClick={() => setConfirmingClear(false)}
-              aria-label={t.cancel}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200"
-            >
-              <CloseIcon className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-
-        {confirmingEndRoom && (
-          <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-800 dark:bg-rose-950/60">
-            <button
-              type="button"
-              data-testid="confirm-end-room-button"
-              disabled={endingRoom}
-              onClick={() => {
-                void handleEndRoom();
-              }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-4 text-xs font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
-            >
-              {endingRoom ? "..." : t.confirmEndRoom}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmingEndRoom(false)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-medium text-slate-600 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-slate-300"
-            >
-              {t.cancel}
-            </button>
-          </div>
-        )}
-
         <span role="status" className="sr-only">
           {syncStale ? t.reconnectingNotice : ""}
         </span>
-
-        {clearMessage && (
-          <div
-            role={clearMessage.tone === "error" ? "alert" : "status"}
-            className={`mt-2.5 min-w-0 max-w-full rounded-2xl border px-3 py-1.5 text-xs font-medium break-words [overflow-wrap:anywhere] ${
-              clearMessage.tone === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
-                : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
-            }`}
-          >
-            {clearMessage.text}
-          </div>
-        )}
       </header>
 
       {!syncStale && (!snapshot.examConfig || snapshot.staff.length === 0) && (
@@ -1147,6 +1077,7 @@ export function ControllerDashboard({
       {activeDrawer === "staff" && (
         <section
           aria-label={t.staffDrawerTitle}
+          data-staff-list="true"
           className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -1220,28 +1151,28 @@ export function ControllerDashboard({
               aria-pressed={addSex === "M"}
               aria-label={t.male}
               onClick={() => setAddSex("M")}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
                 addSex === "M"
                   ? "bg-sky-600 text-white shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                  : "text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
               }`}
             >
-              <MaleIcon className="h-3.5 w-3.5" />
-              <span>M</span>
+              <MaleIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>{t.male}</span>
             </button>
             <button
               type="button"
               aria-pressed={addSex === "F"}
               aria-label={t.female}
               onClick={() => setAddSex("F")}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
                 addSex === "F"
                   ? "bg-rose-600 text-white shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                  : "text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
               }`}
             >
-              <FemaleIcon className="h-3.5 w-3.5" />
-              <span>F</span>
+              <FemaleIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>{t.female}</span>
             </button>
           </div>
 
@@ -1285,10 +1216,10 @@ export function ControllerDashboard({
             type="submit"
             disabled={submittingStudent}
             aria-label={t.addStudentBtnAria}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-900 px-5 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-slate-900 px-5 text-xs font-semibold text-white shadow-2xs transition-[background-color,transform] duration-150 hover:bg-slate-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
           >
-            <PlusIcon className="h-4 w-4" />
-            <span>{submittingStudent ? "..." : t.addToQueueBtn}</span>
+            <PlusIcon className="h-4 w-4 shrink-0" />
+            <span>{submittingStudent ? "..." : t.addStudentBtnAria}</span>
           </button>
         </form>
 
@@ -1324,12 +1255,8 @@ export function ControllerDashboard({
         nextBySex={snapshot.nextBySex}
       />
 
-      <p className="text-right text-[11px] text-slate-500 dark:text-slate-400">
-        {t.autoExpireNote}
-      </p>
-
       {/* Focus-First Male & Female Queues */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
         <QueueColumn
           sex="M"
           entries={snapshot.entries}
@@ -1357,6 +1284,162 @@ export function ControllerDashboard({
           }}
         />
       </div>
+
+      {/* Separated Room Management & Danger Zone (keeps destructive controls away from live queue tools) */}
+      <section
+        aria-label={t.roomToolsTitle}
+        data-testid="room-management-section"
+        className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <h2 className="text-xs font-semibold tracking-wider text-slate-700 uppercase dark:text-slate-300">
+              {t.roomToolsTitle}
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              {t.autoExpireNote}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="export-csv-button"
+              onClick={() => downloadSessionCsv(snapshot, locale)}
+              aria-label={t.exportCsvAria}
+              title={t.exportCsvAria}
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 text-xs font-semibold text-slate-800 transition-[background-color,transform] duration-150 hover:bg-slate-100 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              <DownloadIcon className="h-4 w-4 shrink-0" />
+              <span>{t.exportCsv}</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-rose-200/90 bg-rose-50/50 p-1.5 dark:border-rose-900/70 dark:bg-rose-950/30">
+              <span className="sr-only">{t.dangerZoneLabel}</span>
+              <button
+                type="button"
+                aria-expanded={confirmingClear}
+                onClick={() => {
+                  if (Date.now() < clearCooldownUntilRef.current) {
+                    return;
+                  }
+                  setConfirmingClear((prev) => !prev);
+                  setConfirmingEndRoom(false);
+                  setClearMessage(null);
+                }}
+                aria-label={t.clearSessionAria}
+                title={t.clearSessionAria}
+                className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+                  confirmingClear
+                    ? "bg-rose-700 text-white hover:bg-rose-800"
+                    : "bg-white text-rose-700 shadow-2xs hover:bg-rose-100 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/70"
+                }`}
+              >
+                <ResetIcon className="h-4 w-4 shrink-0" />
+                <span>{t.clearSessionLabel}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="end-room-button"
+                aria-expanded={confirmingEndRoom}
+                onClick={() => {
+                  setConfirmingEndRoom((prev) => !prev);
+                  setConfirmingClear(false);
+                }}
+                aria-label={t.endRoomBtn}
+                title={t.endRoomBtn}
+                className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+                  confirmingEndRoom
+                    ? "border-rose-700 bg-rose-700 text-white hover:bg-rose-800"
+                    : "border-rose-200 bg-white text-rose-700 hover:bg-rose-100 dark:border-rose-800/70 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/70"
+                }`}
+              >
+                <TrashIcon className="h-4 w-4 shrink-0" />
+                <span>{t.endRoomBtn}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {confirmingClear && (
+          <div
+            ref={confirmClearRef}
+            className="mt-3 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 dark:border-rose-800 dark:bg-rose-950/60"
+          >
+            {activeInBathroom.length > 0 && (
+              <span className="px-2 text-xs font-semibold text-rose-900 dark:text-rose-200">
+                {t.outPrefix}{" "}
+                {activeInBathroom
+                  .map((e) => `#${e.studentNumber}`)
+                  .join(", ")}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={clearingSession}
+              onClick={() => {
+                void handleClearSession(activeInBathroom.length > 0);
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-4 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-rose-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
+            >
+              {clearingSession
+                ? "..."
+                : activeInBathroom.length > 0
+                  ? t.forceClear
+                  : t.confirmClear}
+            </button>
+            <button
+              type="button"
+              disabled={clearingSession}
+              onClick={() => setConfirmingClear(false)}
+              aria-label={t.cancel}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200"
+            >
+              <CloseIcon className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {confirmingEndRoom && (
+          <div
+            ref={confirmEndRoomRef}
+            className="mt-3 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 dark:border-rose-800 dark:bg-rose-950/60"
+          >
+            <button
+              type="button"
+              data-testid="confirm-end-room-button"
+              disabled={endingRoom}
+              onClick={() => {
+                void handleEndRoom();
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-4 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-rose-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
+            >
+              {endingRoom ? "..." : t.confirmEndRoom}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingEndRoom(false)}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-semibold text-slate-700 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-slate-200"
+            >
+              {t.cancel}
+            </button>
+          </div>
+        )}
+
+        {clearMessage && (
+          <div
+            role={clearMessage.tone === "error" ? "alert" : "status"}
+            className={`mt-3 min-w-0 max-w-full rounded-2xl border px-3.5 py-2 text-xs font-medium break-words [overflow-wrap:anywhere] ${
+              clearMessage.tone === "error"
+                ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+                : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+            }`}
+          >
+            {clearMessage.text}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

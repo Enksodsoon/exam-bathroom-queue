@@ -34,7 +34,7 @@ export function PushAlertsButton({ push }: PushAlertsButtonProps) {
       aria-pressed={push.isSubscribed}
       aria-label={title}
       title={title}
-      className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus:ring-2 focus:ring-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
         push.isSubscribed
           ? "bg-emerald-700 text-white hover:bg-emerald-800"
           : isDenied || needsHomeScreenInstall
@@ -50,6 +50,7 @@ export function PushAlertsButton({ push }: PushAlertsButtonProps) {
     </button>
   );
 }
+
 export function PushAlertsNotice({
   push,
 }: PushAlertsButtonProps) {
@@ -73,35 +74,37 @@ export function PushAlertsNotice({
         : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
-      <span
-        data-testid="push-pilot-status"
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone}`}
-      >
-        {push.pilotStatus === "test_sent" || push.isSubscribed ? (
-          <BellIcon className="h-3.5 w-3.5 shrink-0" />
-        ) : (
-          <BellOffIcon className="h-3.5 w-3.5 shrink-0" />
-        )}
-        <span>
-          {t.pushStatusPrefix}: {statusText}
-        </span>
-      </span>
-
-      {push.isSubscribed && (
-        <button
-          type="button"
-          data-testid="test-lock-screen-button"
-          aria-label={t.testLockScreen}
-          title={t.testLockScreen}
-          disabled={push.testState === "sending"}
-          onClick={() => void push.testLockScreenAlert()}
-          className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 font-semibold text-sky-900 transition hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none disabled:opacity-50 dark:text-sky-300 dark:hover:bg-sky-950/40"
+    <div className="mt-2 flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-700 dark:border-slate-800/80 dark:text-slate-300">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span
+          data-testid="push-pilot-status"
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone}`}
         >
-          <BellIcon className="h-4 w-4 shrink-0" />
-          <span className="hidden sm:inline">{t.testLockScreen}</span>
-        </button>
-      )}
+          {push.pilotStatus === "test_sent" || push.isSubscribed ? (
+            <BellIcon className="h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <BellOffIcon className="h-3.5 w-3.5 shrink-0" />
+          )}
+          <span>
+            {t.pushStatusPrefix}: {statusText}
+          </span>
+        </span>
+
+        {push.isSubscribed && (
+          <button
+            type="button"
+            data-testid="test-lock-screen-button"
+            aria-label={t.testLockScreen}
+            title={t.testLockScreen}
+            disabled={push.testState === "sending"}
+            onClick={() => void push.testLockScreenAlert()}
+            className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 font-semibold text-sky-900 transition-[background-color,transform] duration-150 hover:bg-sky-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none disabled:opacity-50 dark:text-sky-300 dark:hover:bg-sky-950/40"
+          >
+            <BellIcon className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline">{t.testLockScreen}</span>
+          </button>
+        )}
+      </div>
 
       {wakeLock.supported && (
         <button
@@ -111,16 +114,14 @@ export function PushAlertsNotice({
           aria-label={wakeLock.active ? t.wakeLockOn : t.wakeLockOff}
           title={wakeLock.active ? t.wakeLockOn : t.wakeLockOff}
           onClick={() => void wakeLock.toggle()}
-          className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 font-medium transition focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
+          className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
             wakeLock.active
               ? "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200"
-              : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           }`}
         >
           <SmartphoneIcon className="h-4 w-4 shrink-0" />
-          <span className="hidden sm:inline">
-            {wakeLock.active ? t.wakeLockOn : t.wakeLockOff}
-          </span>
+          <span>{wakeLock.active ? t.wakeLockOn : t.wakeLockOff}</span>
         </button>
       )}
 
@@ -137,7 +138,7 @@ export function PushAlertsNotice({
       {push.isIosBrowserNotStandalone && (
         <details
           data-testid="ios-pwa-hint"
-          className="w-full text-xs text-slate-600 dark:text-slate-400"
+          className="w-full text-xs text-slate-600 dark:text-slate-300"
         >
           <summary className="flex min-h-[44px] cursor-pointer items-center rounded-xl py-2.5 font-medium focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none">
             {t.iosHelpButton}

@@ -55,18 +55,21 @@ export function QueueColumn({
     .slice()
     .reverse();
 
+  const isLongQueue = queued.length > 8;
+
   return (
     <section
+      id={`queue-column-${sex}`}
       aria-label={regionLabel}
       data-testid={`queue-column-${sex}`}
       data-sex={sex}
-      className="flex min-w-0 flex-col gap-4 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+      className="scroll-mt-4 flex min-w-0 flex-col gap-3.5 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"
     >
       {/* Column Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl ${
               sex === "M"
                 ? "bg-sky-500/12 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300"
                 : "bg-rose-500/12 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
@@ -83,26 +86,28 @@ export function QueueColumn({
           </h2>
         </div>
         <span className="rounded-full bg-slate-100 px-3 py-1 font-mono text-xs font-semibold text-slate-700 tabular-nums dark:bg-slate-800 dark:text-slate-300">
-          {queued.length}
+          {queued.length} {t.waitingShort}
         </span>
       </div>
 
-      {/* Live Occupancy Pill */}
+      {/* Live Occupancy Card */}
       <div
         data-testid={`occupancy-${sex}`}
         data-occupancy={inBathroom ? "occupied" : "vacant"}
         aria-label={`${sexLabel} Bathroom Occupancy`}
-        className={`rounded-2xl border p-3.5 transition ${
+        className={`rounded-2xl border p-3.5 transition-colors ${
           inBathroom
-            ? "border-amber-200 bg-amber-50/70 dark:border-amber-700/60 dark:bg-amber-950/40"
+            ? "border-amber-200 bg-amber-50/80 dark:border-amber-700/60 dark:bg-amber-950/40"
             : "border-emerald-200/80 bg-emerald-50/60 dark:border-emerald-800/60 dark:bg-emerald-950/30"
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                inBathroom ? "bg-amber-600 dark:bg-amber-400" : "bg-emerald-700 dark:bg-emerald-400"
+                inBathroom
+                  ? "bg-amber-600 dark:bg-amber-400"
+                  : "bg-emerald-700 dark:bg-emerald-400"
               }`}
             />
             {inBathroom ? (
@@ -121,7 +126,7 @@ export function QueueColumn({
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] break-words [overflow-wrap:anywhere] text-slate-600 dark:text-slate-400">
+                <p className="text-xs break-words [overflow-wrap:anywhere] text-slate-700 dark:text-slate-300">
                   {inBathroom.submittedBy}
                   {inBathroom.enteredAt !== null
                     ? ` · ${formatTimeOnly(inBathroom.enteredAt)}`
@@ -129,7 +134,7 @@ export function QueueColumn({
                 </p>
               </div>
             ) : (
-              <span className="text-sm font-medium text-emerald-900 dark:text-emerald-200">
+              <span className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
                 {t.vacant}
               </span>
             )}
@@ -143,7 +148,7 @@ export function QueueColumn({
                 onClick={() => onEntryAction(inBathroom.id, "return")}
                 aria-label={`${t.markReturnedAria} #${inBathroom.studentNumber}`}
                 title={`${t.markReturnedAria} #${inBathroom.studentNumber}`}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none disabled:opacity-50"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-4 text-xs font-semibold text-white shadow-2xs transition-[background-color,transform] duration-150 hover:bg-emerald-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
               >
                 <CheckReturnIcon className="h-4 w-4" />
                 <span>{t.markReturned}</span>
@@ -159,11 +164,19 @@ export function QueueColumn({
 
       {/* Waiting FIFO Queue */}
       {queued.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-400">
+        <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">
           {t.emptyQueue}
         </div>
       ) : (
-        <ol className="space-y-2">
+        <ol
+          tabIndex={isLongQueue ? 0 : undefined}
+          aria-label={isLongQueue ? `${regionLabel} (${queued.length})` : undefined}
+          className={`space-y-2 ${
+            isLongQueue
+              ? "max-h-[460px] overflow-y-auto pr-1 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none"
+              : ""
+          }`}
+        >
           {queued.map((entry, idx) => {
             const isNext = nextEntryId === entry.id || idx === 0;
             const isBusy = isEntryBusy(entry.id);
@@ -173,15 +186,15 @@ export function QueueColumn({
                 key={entry.id}
                 data-entry-id={entry.id}
                 data-student-number={entry.studentNumber}
-                className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 transition ${
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 transition-colors ${
                   isNext
-                    ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-800/70 dark:bg-emerald-950/40"
-                    : "border-slate-200/80 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/50"
+                    ? "border-emerald-300/90 bg-emerald-50/60 shadow-2xs dark:border-emerald-700/80 dark:bg-emerald-950/45"
+                    : "border-slate-200/80 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/45"
                 }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-medium text-slate-600 tabular-nums dark:text-slate-400">
+                    <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums dark:text-slate-300">
                       {idx + 1}
                     </span>
                     <span className="min-w-0 max-w-full font-mono text-base font-bold break-words [overflow-wrap:anywhere] text-slate-900 tabular-nums dark:text-slate-100">
@@ -202,7 +215,7 @@ export function QueueColumn({
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 min-w-0 max-w-full text-[11px] break-words [overflow-wrap:anywhere] text-slate-600 dark:text-slate-400">
+                  <p className="mt-0.5 min-w-0 max-w-full text-xs break-words [overflow-wrap:anywhere] text-slate-600 dark:text-slate-300">
                     {entry.submittedBy} · {formatTimeOnly(entry.createdAt)}
                   </p>
                 </div>
@@ -216,9 +229,14 @@ export function QueueColumn({
                         onClick={() => onEntryAction(entry.id, "enter")}
                         aria-label={`${t.enterBathroomAria} #${entry.studentNumber}`}
                         title={`${t.enterBathroomAria} #${entry.studentNumber}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+                        className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 ${
+                          isNext
+                            ? "bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+                            : "w-11 border border-slate-200 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                        }`}
                       >
-                        <DoorEnterIcon className="h-4 w-4" />
+                        <DoorEnterIcon className="h-4 w-4 shrink-0" />
+                        {isNext && <span className="hidden sm:inline">{t.enter}</span>}
                       </button>
                     )}
                     {mode === "controller" && onReorder && (
@@ -229,7 +247,7 @@ export function QueueColumn({
                           onClick={() => onReorder(entry.id, "up")}
                           aria-label={`${t.moveUpAria} #${entry.studentNumber}`}
                           title={`${t.moveUpAria} #${entry.studentNumber}`}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-[background-color,transform] duration-150 hover:bg-slate-100 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <ArrowUpIcon className="h-4 w-4" />
                         </button>
@@ -239,7 +257,7 @@ export function QueueColumn({
                           onClick={() => onReorder(entry.id, "down")}
                           aria-label={`${t.moveDownAria} #${entry.studentNumber}`}
                           title={`${t.moveDownAria} #${entry.studentNumber}`}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-[background-color,transform] duration-150 hover:bg-slate-100 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <ArrowDownIcon className="h-4 w-4" />
                         </button>
@@ -250,7 +268,7 @@ export function QueueColumn({
                             onClick={() => onEntryAction(entry.id, "remove")}
                             aria-label={`${t.removeAria} #${entry.studentNumber}`}
                             title={`${t.removeAria} #${entry.studentNumber}`}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-rose-200 bg-white text-rose-700 transition hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:outline-none disabled:opacity-40 dark:border-rose-800 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-rose-200 bg-white text-rose-700 transition-[background-color,transform] duration-150 hover:bg-rose-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:outline-none disabled:opacity-40 dark:border-rose-800 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/50"
                           >
                             <TrashIcon className="h-4 w-4" />
                           </button>
@@ -265,36 +283,43 @@ export function QueueColumn({
         </ol>
       )}
 
-      {/* Collapsible History Pill */}
+      {/* Collapsible History */}
       {history.length > 0 && (
         <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setHistoryOpen((prev) => !prev)}
             aria-expanded={historyOpen}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-200 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition-[background-color,transform] duration-150 hover:bg-slate-200 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <span>{t.historyLabel} ({history.length})</span>
-            <span>{historyOpen ? "−" : "+"}</span>
+            <span>
+              {t.historyLabel} ({history.length})
+            </span>
+            <span aria-hidden="true">{historyOpen ? "−" : "+"}</span>
           </button>
           {historyOpen && (
-            <div className="mt-2.5 max-h-40 space-y-1.5 overflow-y-auto pr-1">
+            <div
+              tabIndex={history.length > 5 ? 0 : undefined}
+              className="mt-2.5 max-h-48 space-y-1.5 overflow-y-auto pr-1 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none"
+            >
               {history.map((entry) => (
                 <div
                   key={entry.id}
-                  className="flex min-w-0 max-w-full items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-1.5 text-xs text-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
+                  className="flex min-w-0 max-w-full items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
                 >
                   <span className="min-w-0 max-w-full font-mono font-semibold break-words [overflow-wrap:anywhere] text-slate-900 dark:text-slate-100">
                     #{entry.studentNumber}
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                       entry.status === "returned"
                         ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200"
                         : "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200"
                     }`}
                   >
-                    {entry.status === "returned" ? t.returnedStatus : t.removedStatus}
+                    {entry.status === "returned"
+                      ? t.returnedStatus
+                      : t.removedStatus}
                   </span>
                 </div>
               ))}

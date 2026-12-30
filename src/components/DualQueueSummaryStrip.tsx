@@ -26,15 +26,20 @@ export function DualQueueSummaryStrip({
     const isMale = sex === "M";
 
     return (
-      <div
+      <a
         key={sex}
+        href={`#queue-column-${sex}`}
         data-testid={`dual-summary-${sex}`}
-        className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+        className={`group flex min-h-[60px] min-w-0 flex-col justify-between gap-2 rounded-2xl border bg-white px-3 py-2.5 shadow-2xs transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] focus-visible:ring-2 focus-visible:outline-none dark:bg-slate-900 ${
+          isMale
+            ? "border-slate-200/90 hover:border-sky-300 focus-visible:ring-sky-500 dark:border-slate-800 dark:hover:border-sky-700"
+            : "border-slate-200/90 hover:border-rose-300 focus-visible:ring-rose-500 dark:border-slate-800 dark:hover:border-rose-700"
+        }`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             <span
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
+              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                 isMale
                   ? "bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
                   : "bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
@@ -46,46 +51,48 @@ export function DualQueueSummaryStrip({
                 <FemaleIcon className="h-3.5 w-3.5" />
               )}
             </span>
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+            <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
               {isMale ? t.male : t.female}
             </span>
           </div>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums dark:bg-slate-800 dark:text-slate-300">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums dark:bg-slate-800 dark:text-slate-300">
             {queued.length} {t.waitingShort}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {inBathroom ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-mono font-bold text-amber-950 dark:bg-amber-950/70 dark:text-amber-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />#
-              {inBathroom.studentNumber}
+            <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-950 dark:bg-amber-950/70 dark:text-amber-200">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600" />
+              <span className="truncate">#{inBathroom.studentNumber}</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 font-medium text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
               {t.vacant}
             </span>
           )}
 
           {nextEntry && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-              {t.nextUp}: #{nextEntry.studentNumber}
+            <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+              <span className="truncate">
+                {t.nextUp}: #{nextEntry.studentNumber}
+              </span>
             </span>
           )}
         </div>
-      </div>
+      </a>
     );
   };
 
   return (
-    <div
+    <nav
       data-testid="dual-queue-summary"
       aria-label="Male and Female Live Summary"
       className="grid grid-cols-2 gap-2.5"
     >
       {renderSlot("M")}
       {renderSlot("F")}
-    </div>
+    </nav>
   );
 }

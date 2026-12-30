@@ -18,7 +18,7 @@ export function ThemeLangToggle() {
           data-testid="guide-link"
           aria-label={t.guideAria}
           title={t.guideAria}
-          className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-[background-color,border-color,color,transform] duration-150 hover:bg-slate-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           {t.guideLabel}
         </Link>
@@ -29,7 +29,7 @@ export function ThemeLangToggle() {
         onClick={toggleLocale}
         aria-label={t.switchLanguageLabel}
         title={t.switchLanguageLabel}
-        className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-[background-color,border-color,color,transform] duration-150 hover:bg-slate-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
       >
         {locale === "en" ? "ไทย" : "EN"}
       </button>
@@ -40,7 +40,7 @@ export function ThemeLangToggle() {
         onClick={toggleTheme}
         aria-label={theme === "dark" ? t.switchToLight : t.switchToDark}
         title={theme === "dark" ? t.switchToLight : t.switchToDark}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 shadow-2xs transition-[background-color,border-color,color,transform] duration-150 hover:bg-slate-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-slate-800"
       >
         {theme === "dark" ? (
           <SunIcon className="h-4 w-4" />

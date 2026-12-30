@@ -24,12 +24,16 @@ export interface Translations {
   skipToContent: string;
 
   // Home
+  homeSubtitle: string;
   newExam: string;
+  newExamDesc: string;
   createExamAria: string;
   create: string;
   starting: string;
   unableToStart: string;
   joinSession: string;
+  joinSessionDesc: string;
+  orPasteInvite: string;
   joinSessionAria: string;
   sessionInputAria: string;
   staffLinkPlaceholder: string;
@@ -146,6 +150,11 @@ export interface Translations {
   qrAria: string;
   staffButtonAria: string;
   clearSessionAria: string;
+  clearSessionLabel: string;
+  roomToolsTitle: string;
+  dangerZoneLabel: string;
+  jumpToQueueHint: string;
+  jumpToSectionLabel: string;
   forceClear: string;
   confirmClear: string;
   setupStep1Title: string;
@@ -258,15 +267,19 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     reconnectingNotice: "Reconnecting. Queue may be out of date.",
     switchToDark: "Switch to dark mode",
     switchToLight: "Switch to light mode",
-    switchLanguageLabel: "Switch language to Thai",
+    switchLanguageLabel: "ไทย — Switch language to Thai",
     skipToContent: "Skip to main content",
 
+    homeSubtitle: "Live exam hall bathroom queues for controllers and row proctors.",
     newExam: "New Exam",
+    newExamDesc: "Set the exam timer, share a QR invite, and manage both queues.",
     createExamAria: "Create Exam Session",
     create: "Create",
     starting: "Starting…",
     unableToStart: "Unable to start session.",
     joinSession: "Join Session",
+    joinSessionDesc: "Scan the controller's QR code or paste the full invite link.",
+    orPasteInvite: "or paste invite link",
     joinSessionAria: "Join Session",
     sessionInputAria: "Session ID or Link",
     staffLinkPlaceholder: "Paste staff invite link",
@@ -362,7 +375,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     guideAria: "Guide — Open instruction manual",
     backToApp: "Back to ExamQ",
     exportCsv: "Export CSV",
-    exportCsvAria: "Export exam log as CSV",
+    exportCsvAria: "Export CSV — exam log",
     undoBtn: "Undo",
     undoAria: "Undo last queue action",
     enlargeQr: "Enlarge QR",
@@ -383,6 +396,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     qrAria: "Share QR Code",
     staffButtonAria: "Connected Staff",
     clearSessionAria: "Clear Session",
+    clearSessionLabel: "Clear Session",
+    roomToolsTitle: "Room management",
+    dangerZoneLabel: "Danger zone",
+    jumpToQueueHint: "Jump to queue",
+    jumpToSectionLabel: "Jump to section",
     forceClear: "Force Clear",
     confirmClear: "Confirm Clear",
     setupStep1Title: "1 of 2 · Set up the exam",
@@ -491,15 +509,19 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     reconnectingNotice: "กำลังเชื่อมต่อใหม่ ข้อมูลคิวอาจไม่อัปเดต",
     switchToDark: "สลับเป็นโหมดมืด",
     switchToLight: "สลับเป็นโหมดสว่าง",
-    switchLanguageLabel: "Switch language to English",
+    switchLanguageLabel: "EN — สลับเป็นภาษาอังกฤษ",
     skipToContent: "ข้ามไปยังเนื้อหาหลัก",
 
+    homeSubtitle: "ระบบจัดการคิวเข้าห้องน้ำห้องสอบแบบเรียลไทม์สำหรับผู้คุมสอบ",
     newExam: "สร้างห้องสอบใหม่",
+    newExamDesc: "ตั้งเวลาสอบ แชร์ QR เชิญผู้ช่วย และจัดการคิวชาย-หญิงพร้อมกัน",
     createExamAria: "สร้างห้องสอบใหม่",
     create: "สร้างห้อง",
     starting: "กำลังสร้าง…",
     unableToStart: "ไม่สามารถสร้างห้องสอบได้",
     joinSession: "เข้าร่วมห้องสอบ",
+    joinSessionDesc: "สแกน QR โค้ดจากผู้คุมห้อง หรือวางลิงก์เชิญแบบเต็ม",
+    orPasteInvite: "หรือวางลิงก์เชิญ",
     joinSessionAria: "เข้าร่วมห้องสอบ",
     sessionInputAria: "ลิงก์หรือรหัสห้องสอบ",
     staffLinkPlaceholder: "วางลิงก์เชิญผู้ช่วยคุมสอบ",
@@ -595,7 +617,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     guideAria: "คู่มือ — เปิดคู่มือการใช้งาน",
     backToApp: "กลับหน้าหลัก",
     exportCsv: "ส่งออก CSV",
-    exportCsvAria: "ส่งออกบันทึกคิวเป็นไฟล์ CSV (Excel)",
+    exportCsvAria: "ส่งออก CSV — บันทึกคิวสอบ",
     undoBtn: "ย้อนกลับ",
     undoAria: "ย้อนกลับการกระทำล่าสุด",
     enlargeQr: "ขยาย QR",
@@ -616,6 +638,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     qrAria: "แชร์ QR โค้ด",
     staffButtonAria: "ผู้ช่วยที่เข้าร่วม",
     clearSessionAria: "ล้างข้อมูลคิว",
+    clearSessionLabel: "ล้างข้อมูลคิว",
+    roomToolsTitle: "จัดการห้องสอบ",
+    dangerZoneLabel: "การดำเนินการที่ลบข้อมูล",
+    jumpToQueueHint: "ไปยังคิว",
+    jumpToSectionLabel: "ข้ามไปยังหัวข้อ",
     forceClear: "บังคับล้าง",
     confirmClear: "ยืนยันล้างคิว",
     setupStep1Title: "ขั้นตอน 1/2 · ตั้งเวลาสอบ",
