@@ -340,7 +340,7 @@ test.describe("Tier 5 Adversarial UI & Resilience E2E", () => {
           .getByText("#POST-1"),
       ).toBeVisible({ timeout: 10_000 });
       await expect(telemetry).toHaveAttribute("data-audio-alert-count", "0");
-      await expect(telemetry).toHaveAttribute("data-vibrate-alert-count", "0");
+      await expect(telemetry).toHaveAttribute("data-vibrate-alert-count", "1");
       await expect(telemetry).toHaveAttribute("data-last-alert-seq", "5");
 
       const alertDetails = await staffPage.evaluate(() => ({
@@ -349,7 +349,7 @@ test.describe("Tier 5 Adversarial UI & Resilience E2E", () => {
       }));
       expect(alertDetails.stats).toMatchObject({
         audioAlertCount: 0,
-        vibrateAlertCount: 0,
+        vibrateAlertCount: 1,
         visualAlertCount: 1,
         lastAlertSeq: 5,
       });

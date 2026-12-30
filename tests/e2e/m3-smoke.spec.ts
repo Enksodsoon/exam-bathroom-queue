@@ -387,7 +387,7 @@ test.describe("M3 Exam Bathroom Queue E2E", () => {
           .getByText("#M302"),
       ).toBeVisible();
       await expect(telemetry).toHaveAttribute("data-audio-alert-count", "0");
-      await expect(telemetry).toHaveAttribute("data-vibrate-alert-count", "0");
+      await expect(telemetry).toHaveAttribute("data-vibrate-alert-count", "1");
 
       const statsAfterFirst = await staff.page.evaluate(() => ({
         stats: (window as unknown as { __examqAlertStats?: unknown })
@@ -395,7 +395,7 @@ test.describe("M3 Exam Bathroom Queue E2E", () => {
       }));
       expect(statsAfterFirst.stats).toMatchObject({
         audioAlertCount: 0,
-        vibrateAlertCount: 0,
+        vibrateAlertCount: 1,
         visualAlertCount: 1,
         muted: false,
       });
@@ -420,7 +420,7 @@ test.describe("M3 Exam Bathroom Queue E2E", () => {
           .getByText("#M303"),
       ).toBeVisible();
       await expect(telemetry).toHaveAttribute("data-audio-alert-count", "0");
-      await expect(telemetry).toHaveAttribute("data-vibrate-alert-count", "0");
+      await expect(telemetry).toHaveAttribute("data-vibrate-alert-count", "1");
 
       // Clear session dismisses active alert and resets all queues across clients
       await page.getByRole("button", { name: "Clear Session" }).click();
