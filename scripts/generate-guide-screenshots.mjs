@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, "public", "guide");
-const PORT = 3107;
+const PORT = Number(process.env.EXAMQ_GUIDE_PORT || 3107);
 const BASE_URL = process.env.EXAMQ_GUIDE_BASE_URL || `http://127.0.0.1:${PORT}`;
 
 async function waitForHealth(url, timeoutMs = 45000) {
@@ -192,10 +193,21 @@ async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   let serverProc = null;
+  let tempDataDir = null;
   if (!process.env.EXAMQ_GUIDE_BASE_URL) {
-    serverProc = spawn("npx", ["next", "start", "-p", String(PORT)], {
+    tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "examq-guide-shots-"));
+    const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
+    const env = {
+      ...process.env,
+      EXAMQ_DATA_DIR: tempDataDir,
+      EXAMQ_DISABLE_RATE_LIMIT: "1",
+    };
+    delete env.VERCEL;
+    delete env.UPSTASH_REDIS_REST_URL;
+    delete env.UPSTASH_REDIS_REST_TOKEN;
+    serverProc = spawn(process.execPath, [nextBin, "start", "-H", "127.0.0.1", "-p", String(PORT)], {
       cwd: ROOT,
-      shell: true,
+      env,
       stdio: ["ignore", "pipe", "pipe"],
     });
     serverProc.stderr?.on("data", (d) => process.stderr.write(d));
@@ -220,10 +232,10 @@ async function main() {
       [
         { num: 1, locator: homePage.getByTestId("locale-toggle"), dx: -48, dy: 48, color: "#0284c7" },
         { num: 2, locator: homePage.getByTestId("theme-toggle"), dx: 42, dy: 48, color: "#0284c7" },
-        { num: 3, locator: homePage.getByRole("button", { name: "Create" }), dx: 0, dy: 64, color: "#059669" },
+        { num: 3, locator: homePage.getByRole("button", { name: "Create Exam Session" }), dx: 0, dy: 64, color: "#059669" },
         { num: 4, locator: homePage.getByRole("button", { name: "Scan QR code" }), dx: 185, dy: -40, color: "#2563eb" },
-        { num: 5, locator: homePage.getByPlaceholder("Staff link or code"), dx: -195, dy: 0, color: "#2563eb" },
-        { num: 6, locator: homePage.getByRole("button", { name: "Join" }), dx: 64, dy: 58, color: "#2563eb" },
+        { num: 5, locator: homePage.getByPlaceholder("Paste staff invite link"), dx: -195, dy: 0, color: "#2563eb" },
+        { num: 6, locator: homePage.getByRole("button", { name: "Join Session" }), dx: 64, dy: 58, color: "#2563eb" },
       ],
       "01-home.png",
     );
@@ -342,25 +354,25 @@ async function main() {
     await ctrlPage.reload({ waitUntil: "load" });
     await ctrlPage.getByText("#104").first().waitFor();
     // Put #104 into bathroom
-    await ctrlPage.getByRole("button", { name: /Enter/i }).first().click();
-    await ctrlPage.getByRole("button", { name: "Returned" }).first().waitFor();
+    await ctrlPage.getByRole("button", { name: /Enter Bathroom/i }).first().click();
+    await ctrlPage.getByRole("button", { name: /Mark Returned/i }).first().waitFor();
     await ctrlPage.waitForTimeout(250);
 
     await annotateAndSave(
       ctrlPage,
       [
         { num: 1, locator: ctrlPage.getByTestId("occupancy-M"), dx: -130, dy: -48, color: "#d97706" },
-        { num: 2, locator: ctrlPage.getByRole("button", { name: "Returned" }).first(), dx: 0, dy: -52, color: "#059669" },
-        { num: 3, locator: ctrlPage.getByRole("button", { name: /Enter/i }).first(), dx: -115, dy: 50, color: "#2563eb" },
-        { num: 4, locator: ctrlPage.getByRole("button", { name: "Move Up" }).first(), dx: 0, dy: 58, color: "#7c3aed" },
-        { num: 5, locator: ctrlPage.getByRole("button", { name: "Remove" }).first(), dx: 72, dy: 58, color: "#dc2626" },
+        { num: 2, locator: ctrlPage.getByRole("button", { name: /Mark Returned/i }).first(), dx: 0, dy: -52, color: "#059669" },
+        { num: 3, locator: ctrlPage.getByRole("button", { name: /Enter Bathroom/i }).first(), dx: -115, dy: 50, color: "#2563eb" },
+        { num: 4, locator: ctrlPage.getByRole("button", { name: /Move Up/i }).first(), dx: 0, dy: 58, color: "#7c3aed" },
+        { num: 5, locator: ctrlPage.getByRole("button", { name: /Remove/i }).first(), dx: 72, dy: 58, color: "#dc2626" },
         { num: 6, locator: ctrlPage.getByPlaceholder("Student #"), dx: -155, dy: -48, color: "#0284c7" },
       ],
       "06-controller-queue.png",
     );
 
     // 7. Mark #104 Returned -> Triggers Next-Up Alert on Staff!
-    await ctrlPage.getByRole("button", { name: "Returned" }).first().click();
+    await ctrlPage.getByRole("button", { name: /Mark Returned/i }).first().click();
     await staffPage.getByTestId("next-student-alert").waitFor({ timeout: 10000 });
     await staffPage.waitForTimeout(300);
 
@@ -375,20 +387,21 @@ async function main() {
       "07-alerts-push.png",
     );
 
-    // 8. Clear Session & Footer on Controller
+    // 8. Undo, Export CSV, Clear Session & End Room on Controller
+    await ctrlPage.setViewportSize({ width: 1120, height: 1080 });
     await ctrlPage.getByRole("button", { name: "Clear Session" }).click();
     await ctrlPage.getByRole("button", { name: "Confirm Clear" }).waitFor();
-    await ctrlPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await ctrlPage.evaluate(() => window.scrollTo(0, 0));
     await ctrlPage.waitForTimeout(200);
 
     await annotateAndSave(
       ctrlPage,
       [
-        { num: 1, locator: ctrlPage.getByTestId("undo-button"), dx: -95, dy: 52, color: "#7c3aed" },
-        { num: 2, locator: ctrlPage.getByTestId("export-csv-button"), dx: -30, dy: 52, color: "#059669" },
-        { num: 3, locator: ctrlPage.getByRole("button", { name: "Confirm Clear" }), dx: 30, dy: 56, color: "#dc2626" },
-        { num: 4, locator: ctrlPage.getByTestId("guide-link"), dx: 115, dy: 52, color: "#0284c7" },
-        { num: 5, locator: ctrlPage.getByTestId("end-room-button"), dx: 65, dy: 96, color: "#e11d48" },
+        { num: 1, locator: ctrlPage.getByTestId("undo-button"), dx: -80, dy: 54, color: "#7c3aed" },
+        { num: 2, locator: ctrlPage.getByTestId("export-csv-button"), dx: -70, dy: -52, color: "#059669" },
+        { num: 3, locator: ctrlPage.getByRole("button", { name: "Confirm Clear" }), dx: -90, dy: 54, color: "#dc2626" },
+        { num: 4, locator: ctrlPage.getByTestId("guide-link"), dx: -70, dy: 48, color: "#0284c7" },
+        { num: 5, locator: ctrlPage.getByTestId("end-room-button"), dx: 70, dy: -52, color: "#e11d48" },
       ],
       "08-reset-sync.png",
     );
@@ -420,6 +433,9 @@ async function main() {
       } else {
         serverProc.kill("SIGTERM");
       }
+    }
+    if (tempDataDir) {
+      fs.rmSync(tempDataDir, { recursive: true, force: true });
     }
   }
 }
