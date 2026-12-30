@@ -11,7 +11,12 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PublicRoomSummary, WindowStatus } from "@/lib/domain/types";
-import { ApiClientError, createSession, listSessions } from "@/lib/client/api";
+import {
+  ApiClientError,
+  createSession,
+  deleteSession,
+  listSessions,
+} from "@/lib/client/api";
 import {
   clearControllerKey,
   clearStaffIdentity,
@@ -37,6 +42,7 @@ import {
   MaleIcon,
   PlusIcon,
   RefreshIcon,
+  TrashIcon,
   UsersIcon,
   WarningIcon,
 } from "@/components/Icons";
@@ -108,6 +114,11 @@ export default function HomePage() {
 
   const [codeInput, setCodeInput] = useState("");
   const [joinError, setJoinError] = useState<string | null>(null);
+
+  const [deletingRoomCode, setDeletingRoomCode] = useState<string | null>(null);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState("");
+  const [deletePending, setDeletePending] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const roleByRoomId = useMemo(() => {
     const map = new Map<string, "controller" | "staff">();
@@ -221,6 +232,33 @@ export default function HomePage() {
     }
     setJoinError(null);
     router.push(destination);
+  };
+
+  const handleConfirmDeleteRoom = async (roomId: string, code: string) => {
+    if (deletePending) return;
+    const normalized = deleteConfirmInput.replace(/[\s·-]+/g, "").toUpperCase();
+    if (normalized !== code) {
+      setDeleteError(t.deleteRoomMismatch);
+      return;
+    }
+    setDeletePending(true);
+    setDeleteError(null);
+    try {
+      await deleteSession(roomId, { confirmRoomCode: normalized });
+      clearControllerKey(roomId);
+      clearStaffIdentity(roomId);
+      removeRecentSession(roomId);
+      setRooms((prev) => prev.filter((item) => item.id !== roomId));
+      setDeletingRoomCode(null);
+      setDeleteConfirmInput("");
+      void fetchRooms().catch(() => {});
+    } catch (err) {
+      setDeleteError(
+        err instanceof ApiClientError ? err.message : t.deleteRoomFailed,
+      );
+    } finally {
+      setDeletePending(false);
+    }
   };
 
   const displayClock = nowMs !== null ? formatTimeOnly(nowMs) : "--:--:--";
@@ -744,34 +782,137 @@ export default function HomePage() {
                       </div>
 
                       {/* Card Footer Actions */}
-                      <div className="flex items-center gap-2 pt-0.5">
-                        <Link
-                          href={`/s/${encodeURIComponent(code)}`}
-                          data-testid={`join-room-${code}`}
-                          className={`inline-flex h-11 min-w-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
-                            isHost
-                              ? "bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                              : "border border-zinc-200 bg-zinc-50 text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-                          }`}
-                        >
-                          <span>{isHost ? t.openRoomBtn : t.joinButton}</span>
-                          <ArrowRightIcon className="h-3.5 w-3.5 shrink-0" />
-                        </Link>
-                        {savedRole && (
+                      <div className="space-y-2 pt-0.5">
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/s/${encodeURIComponent(code)}`}
+                            data-testid={`join-room-${code}`}
+                            className={`inline-flex h-11 min-w-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
+                              isHost
+                                ? "bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                                : "border border-zinc-200 bg-zinc-50 text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                            }`}
+                          >
+                            <span>{isHost ? t.openRoomBtn : t.joinButton}</span>
+                            <ArrowRightIcon className="h-3.5 w-3.5 shrink-0" />
+                          </Link>
+                          {savedRole && (
+                            <button
+                              type="button"
+                              data-testid={`forget-room-${code}`}
+                              onClick={() => {
+                                clearControllerKey(room.id);
+                                clearStaffIdentity(room.id);
+                                removeRecentSession(room.id);
+                              }}
+                              aria-label={t.dismissRecentAria}
+                              title={t.dismissRecentAria}
+                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-500 transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 hover:text-zinc-900 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                            >
+                              <CloseIcon className="h-4 w-4" />
+                            </button>
+                          )}
                           <button
                             type="button"
-                            data-testid={`forget-room-${code}`}
+                            data-testid={`delete-room-${code}`}
+                            aria-expanded={deletingRoomCode === code}
                             onClick={() => {
-                              clearControllerKey(room.id);
-                              clearStaffIdentity(room.id);
-                              removeRecentSession(room.id);
+                              if (deletingRoomCode === code) {
+                                setDeletingRoomCode(null);
+                                setDeleteConfirmInput("");
+                                setDeleteError(null);
+                              } else {
+                                setDeletingRoomCode(code);
+                                setDeleteConfirmInput("");
+                                setDeleteError(null);
+                              }
                             }}
-                            aria-label={t.dismissRecentAria}
-                            title={t.dismissRecentAria}
-                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-500 transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 hover:text-zinc-900 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                            aria-label={`${t.deleteRoomAria} ${code}`}
+                            title={t.deleteRoomAria}
+                            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-[background-color,color,transform] duration-150 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+                              deletingRoomCode === code
+                                ? "border-rose-700 bg-rose-700 text-white"
+                                : "border-rose-200/90 bg-white text-rose-600 hover:bg-rose-50 hover:text-rose-800 dark:border-rose-900/70 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                            }`}
                           >
-                            <CloseIcon className="h-4 w-4" />
+                            <TrashIcon className="h-4 w-4" />
                           </button>
+                        </div>
+
+                        {deletingRoomCode === code && (
+                          <form
+                            data-testid={`delete-room-confirm-panel-${code}`}
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              void handleConfirmDeleteRoom(room.id, code);
+                            }}
+                            className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/90 p-2.5 dark:border-rose-800/70 dark:bg-rose-950/45"
+                          >
+                            <label
+                              htmlFor={`delete-code-${code}`}
+                              className="block text-[11px] font-medium text-rose-900 dark:text-rose-200"
+                            >
+                              {t.deleteRoomPrompt}:{" "}
+                              <strong className="font-mono tracking-wider">
+                                {code}
+                              </strong>
+                            </label>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <input
+                                id={`delete-code-${code}`}
+                                data-testid={`delete-room-code-input-${code}`}
+                                type="text"
+                                autoCapitalize="characters"
+                                autoComplete="off"
+                                spellCheck={false}
+                                maxLength={12}
+                                value={deleteConfirmInput}
+                                onChange={(e) => {
+                                  setDeleteConfirmInput(
+                                    e.target.value.toUpperCase(),
+                                  );
+                                  if (deleteError) setDeleteError(null);
+                                }}
+                                placeholder={code}
+                                className="h-11 min-w-[100px] flex-1 rounded-lg border border-rose-300 bg-white px-2.5 font-mono text-xs font-semibold tracking-wider text-zinc-950 placeholder:text-zinc-400 focus:border-rose-600 focus:outline-none dark:border-rose-800 dark:bg-zinc-900 dark:text-zinc-50"
+                              />
+                              <button
+                                type="submit"
+                                data-testid={`confirm-delete-room-${code}`}
+                                disabled={
+                                  deletePending ||
+                                  deleteConfirmInput
+                                    .replace(/[\s·-]+/g, "")
+                                    .toUpperCase() !== code
+                                }
+                                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg bg-rose-700 px-3 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+                              >
+                                {deletePending
+                                  ? t.deletingRoom
+                                  : t.confirmEndRoom}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletePending}
+                                onClick={() => {
+                                  setDeletingRoomCode(null);
+                                  setDeleteConfirmInput("");
+                                  setDeleteError(null);
+                                }}
+                                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                              >
+                                {t.cancel}
+                              </button>
+                            </div>
+                            {deleteError && (
+                              <p
+                                role="alert"
+                                className="text-[11px] font-medium text-rose-800 dark:text-rose-200"
+                              >
+                                {deleteError}
+                              </p>
+                            )}
+                          </form>
                         )}
                       </div>
                     </div>

@@ -1,4 +1,4 @@
-# ExamQ User Manual / คู่มือการใช้งาน ExamQ (v0.3.1)
+# ExamQ User Manual / คู่มือการใช้งาน ExamQ (v0.3.2)
 
 > Visual step-by-step bilingual guide for **Exam Controllers** and **Proctor Members**.
 > คู่มือการใช้งานแบบกระชับพร้อมภาพประกอบ 2 ภาษา สำหรับ **ผู้คุมสอบหลัก (Controller)** และ **ผู้ช่วยคุมสอบ (Member)**

@@ -28,6 +28,7 @@ export type OpsOperation =
   | "session.get"
   | "session.rename"
   | "session.delete"
+  | "session.export"
   | "session.join"
   | "session.staff_rename"
   | "session.config"

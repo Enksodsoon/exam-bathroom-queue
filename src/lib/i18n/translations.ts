@@ -229,8 +229,18 @@ export interface Translations {
   noStaffJoined: string;
   undoBtn: string;
   undoAria: string;
+  exportExcel: string;
+  exportExcelAria: string;
   exportCsv: string;
   exportCsvAria: string;
+  exporting: string;
+  exportFailedError: string;
+  deleteRoomAria: string;
+  deleteRoomPrompt: string;
+  deleteRoomPlaceholder: string;
+  deleteRoomMismatch: string;
+  deleteRoomFailed: string;
+  deletingRoom: string;
   clearQueueLabel: string;
   clearSessionAria: string;
   confirmClear: string;
@@ -481,8 +491,18 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     noStaffJoined: "No members yet.",
     undoBtn: "Undo",
     undoAria: "Undo last action",
-    exportCsv: "Export CSV",
-    exportCsvAria: "Export CSV",
+    exportExcel: "Export Excel (บส. 06)",
+    exportExcelAria: "Export Excel (บส. 06)",
+    exportCsv: "CSV",
+    exportCsvAria: "Export raw CSV",
+    exporting: "Exporting…",
+    exportFailedError: "Could not download export. Please try again.",
+    deleteRoomAria: "Delete room",
+    deleteRoomPrompt: "Type room code to delete",
+    deleteRoomPlaceholder: "Room code",
+    deleteRoomMismatch: "Room code does not match.",
+    deleteRoomFailed: "Could not delete room.",
+    deletingRoom: "Deleting…",
     clearQueueLabel: "Clear Queue",
     clearSessionAria: "Clear Queue",
     confirmClear: "Confirm Clear",
@@ -729,8 +749,18 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     noStaffJoined: "ยังไม่มีผู้ช่วยเข้าร่วม",
     undoBtn: "ย้อนกลับ",
     undoAria: "ย้อนกลับล่าสุด",
-    exportCsv: "ส่งออก CSV",
-    exportCsvAria: "ส่งออก CSV",
+    exportExcel: "ส่งออก Excel (บส. 06)",
+    exportExcelAria: "ส่งออกไฟล์ Excel (แบบ บส. 06)",
+    exportCsv: "CSV",
+    exportCsvAria: "ส่งออก CSV (ข้อมูลดิบ)",
+    exporting: "กำลังส่งออก…",
+    exportFailedError: "ส่งออกไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+    deleteRoomAria: "ลบห้องสอบ",
+    deleteRoomPrompt: "พิมพ์รหัสห้องเพื่อยืนยันการลบ",
+    deleteRoomPlaceholder: "รหัสห้อง 6 หลัก",
+    deleteRoomMismatch: "รหัสห้องไม่ตรงกัน",
+    deleteRoomFailed: "ลบห้องสอบไม่สำเร็จ",
+    deletingRoom: "กำลังลบ…",
     clearQueueLabel: "ล้างคิว",
     clearSessionAria: "ล้างคิว",
     confirmClear: "ยืนยันล้างคิว",

@@ -495,15 +495,123 @@ export function acknowledgeAlert(
   });
 }
 
+export async function downloadSessionExport(
+  sessionId: string,
+  auth: RequestAuth,
+  options: { format: "xlsx" | "csv"; locale?: "en" | "th" },
+): Promise<{ filename: string }> {
+  const encodedId = encodeURIComponent(sessionId);
+  const params = new URLSearchParams({
+    format: options.format,
+    ...(options.locale ? { locale: options.locale } : {}),
+  });
+  const headers: Record<string, string> = {};
+  if (auth.controllerKey) {
+    headers["x-controller-key"] = auth.controllerKey;
+  } else if (auth.staffToken) {
+    headers["x-staff-token"] = auth.staffToken;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15_000);
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `/api/sessions/${encodedId}/export?${params.toString()}`,
+      {
+        method: "GET",
+        headers,
+        cache: "no-store",
+        signal: controller.signal,
+      },
+    );
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiClientError(
+        408,
+        "TIMEOUT",
+        "Export request timed out. Please try again.",
+      );
+    }
+    throw err;
+  }
+
+  if (!response.ok) {
+    let payload: ApiErrorPayload = {};
+    try {
+      payload = (await response.json()) as ApiErrorPayload;
+    } catch {
+      payload = {};
+    } finally {
+      clearTimeout(timeoutId);
+    }
+    throw new ApiClientError(
+      response.status,
+      typeof payload.code === "string" ? payload.code : "EXPORT_FAILED",
+      typeof payload.error === "string"
+        ? payload.error
+        : `Export failed with status ${response.status}`,
+    );
+  }
+
+  let blob: Blob;
+  try {
+    blob = await response.blob();
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = disposition.match(/filename="([^"]+)"/i);
+  const fallbackExt = options.format === "xlsx" ? "xlsx" : "csv";
+  const filename =
+    match?.[1] ??
+    `examq-${options.format === "xlsx" ? "bs06" : "log"}-${sessionId.toUpperCase()}.${fallbackExt}`;
+
+  const url = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  return { filename };
+}
+
 export function deleteSession(
   sessionId: string,
-  controllerKey: string,
+  controllerKeyOrOptions:
+    | string
+    | {
+        controllerKey?: string | null;
+        confirmRoomCode?: string | null;
+        staffToken?: string | null;
+      },
 ): Promise<{ ok: true }> {
   const encodedId = encodeURIComponent(sessionId);
+  const headers: Record<string, string> = {};
+  if (typeof controllerKeyOrOptions === "string") {
+    headers["x-controller-key"] = controllerKeyOrOptions;
+  } else {
+    if (controllerKeyOrOptions.controllerKey) {
+      headers["x-controller-key"] = controllerKeyOrOptions.controllerKey;
+    }
+    if (controllerKeyOrOptions.confirmRoomCode) {
+      headers["x-confirm-room-code"] = controllerKeyOrOptions.confirmRoomCode;
+    }
+    if (controllerKeyOrOptions.staffToken) {
+      headers["x-staff-token"] = controllerKeyOrOptions.staffToken;
+    }
+  }
   return requestJson<{ ok: true }>(`/api/sessions/${encodedId}`, {
     method: "DELETE",
-    headers: {
-      "x-controller-key": controllerKey,
-    },
+    headers,
   });
 }

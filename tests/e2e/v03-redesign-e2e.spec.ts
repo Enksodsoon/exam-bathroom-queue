@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 async function assertNoOverflowAndTargets(page: Page) {
@@ -264,10 +265,78 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
       await expect(trigger).toBeFocused();
     }
 
-    // Clean up: Controller ends room
-    await ctrlPage.getByTestId("end-room-button").click();
-    await ctrlPage.getByTestId("confirm-end-room-button").click();
-    await ctrlPage.waitForURL(/\/$/);
+    // Controller & Staff both download valid บส. 06 Excel (.xlsx) and raw CSV
+    const [ctrlDl] = await Promise.all([
+      ctrlPage.waitForEvent("download"),
+      ctrlPage.getByTestId("export-xlsx-button").click(),
+    ]);
+    expect(ctrlDl.suggestedFilename()).toMatch(
+      new RegExp(`^examq-bs06-${roomCode}-.*\\.xlsx$`),
+    );
+    const ctrlDlPath = await ctrlDl.path();
+    expect(ctrlDlPath).toBeTruthy();
+    const ctrlBytes = await fs.readFile(ctrlDlPath!);
+    // Verify valid ZIP/XLSX magic bytes PK\x03\x04
+    expect(ctrlBytes[0]).toBe(0x50);
+    expect(ctrlBytes[1]).toBe(0x4b);
+    expect(ctrlBytes[2]).toBe(0x03);
+    expect(ctrlBytes[3]).toBe(0x04);
+
+    const [staffDl] = await Promise.all([
+      staffPage.waitForEvent("download"),
+      staffPage.getByTestId("export-xlsx-button").click(),
+    ]);
+    expect(staffDl.suggestedFilename()).toMatch(
+      new RegExp(`^examq-bs06-${roomCode}-.*\\.xlsx$`),
+    );
+
+    const [staffCsvDl] = await Promise.all([
+      staffPage.waitForEvent("download"),
+      staffPage.getByTestId("export-csv-button").click(),
+    ]);
+    expect(staffCsvDl.suggestedFilename()).toMatch(
+      new RegExp(`^examq-log-${roomCode}-.*\\.csv$`),
+    );
+
+    // Export failure is visibly handled via export-error-banner (never silent)
+    await staffPage.route(`**/api/sessions/${roomCode}/export*`, async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Export error test", code: "INTERNAL_ERROR" }),
+      });
+    });
+    await staffPage.getByTestId("export-xlsx-button").click();
+    await expect(staffPage.getByTestId("export-error-banner")).toBeVisible();
+    await staffPage.unroute(`**/api/sessions/${roomCode}/export*`);
+
+    // Open room deletion: Staff deletes room via 6-char room code even without controller key
+    await staffPage.getByTestId("staff-delete-room-button").click();
+    const confirmStaffDel = staffPage.getByTestId("confirm-staff-delete-room-button");
+    await expect(confirmStaffDel).toBeDisabled();
+    await staffPage.getByTestId("staff-delete-code-input").fill(roomCode.toLowerCase());
+    await expect(confirmStaffDel).toBeEnabled();
+    await confirmStaffDel.click();
+    await staffPage.waitForURL(/\/$/);
+
+    // Open room deletion from Home by an anonymous visitor (no controller key stored)
+    const orphanRes = await ctrlPage.request.post("/api/sessions", {
+      data: { roomName: "SYN Orphaned Room" },
+    });
+    expect(orphanRes.status()).toBe(201);
+    const orphan = (await orphanRes.json()) as { sessionId: string };
+    const visitorCtx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const visitorPage = await visitorCtx.newPage();
+    await visitorPage.goto("/");
+    await expect(visitorPage.getByTestId(`open-room-${orphan.sessionId}`)).toBeVisible();
+    await visitorPage.getByTestId(`delete-room-${orphan.sessionId}`).click();
+    const confirmHomeDel = visitorPage.getByTestId(`confirm-delete-room-${orphan.sessionId}`);
+    await expect(confirmHomeDel).toBeDisabled();
+    await visitorPage.getByTestId(`delete-room-code-input-${orphan.sessionId}`).fill(orphan.sessionId);
+    await expect(confirmHomeDel).toBeEnabled();
+    await confirmHomeDel.click();
+    await expect(visitorPage.getByTestId(`open-room-${orphan.sessionId}`)).toHaveCount(0);
+    await visitorCtx.close();
 
     await staffCtx.close();
     await ctrlCtx.close();
@@ -302,7 +371,7 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
 
       // Check /guide at this viewport in TH Dark
       await page.goto("/guide");
-      await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.1");
+      await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.2");
       await assertNoOverflowAndTargets(page);
 
       await ctx.close();

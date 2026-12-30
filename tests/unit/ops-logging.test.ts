@@ -273,9 +273,9 @@ describe("operational logging", () => {
     expect(sanitizeReleaseSha("D06EE81ABCDEF0123456789")).toBe("d06ee81");
     expect(sanitizeReleaseSha("not a sha; rm -rf")).toBe("local");
     expect(sanitizeReleaseSha(undefined)).toBe("local");
-    expect(sanitizeReleaseVersion("0.3.1")).toBe("0.3.1");
-    expect(sanitizeReleaseVersion(undefined)).toBe("0.3.1");
-    expect(sanitizeReleaseVersion("0.3.1-<script>")).toBe("0.3.1");
+    expect(sanitizeReleaseVersion("0.3.2")).toBe("0.3.2");
+    expect(sanitizeReleaseVersion(undefined)).toBe("0.3.2");
+    expect(sanitizeReleaseVersion("0.3.2-<script>")).toBe("0.3.2");
   });
 
   describe("client telemetry schema", () => {

@@ -2,16 +2,24 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { EntryAction, SessionSnapshot, Sex } from "@/lib/domain/types";
 import {
   ApiClientError,
   acknowledgeAlert,
   applyEntryAction,
+  deleteSession,
+  downloadSessionExport,
   editEntry,
   postUndo,
   submitEntry,
 } from "@/lib/client/api";
-import type { StoredStaffIdentity } from "@/lib/client/storage";
+import {
+  clearControllerKey,
+  clearStaffIdentity,
+  removeRecentSession,
+  type StoredStaffIdentity,
+} from "@/lib/client/storage";
 import {
   describeWindowStatus,
   displayRoomTitle,
@@ -29,10 +37,12 @@ import {
   ArrowLeftIcon,
   CheckReturnIcon,
   CloseIcon,
+  DownloadIcon,
   FemaleIcon,
   MaleIcon,
   PencilIcon,
   PlusIcon,
+  TrashIcon,
   UndoIcon,
 } from "./Icons";
 import { IosInstallTip, NotificationMenu } from "./NotificationMenu";
@@ -67,6 +77,7 @@ export function StaffView({
   onRenameProctor,
 }: StaffViewProps) {
   const { locale, t } = useAppPreferences();
+  const router = useRouter();
   const [sex, setSex] = useState<Sex>("M");
   const [studentNumber, setStudentNumber] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -77,6 +88,15 @@ export function StaffView({
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(staffIdentity.label);
   const [savingName, setSavingName] = useState(false);
+
+  const [exportingFormat, setExportingFormat] = useState<"xlsx" | "csv" | null>(
+    null,
+  );
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [confirmingDeleteRoom, setConfirmingDeleteRoom] = useState(false);
+  const [deleteCodeInput, setDeleteCodeInput] = useState("");
+  const [deletingRoom, setDeletingRoom] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const [submitMessageState, setSubmitMessageState] = useState<{
     clearedSeq: number;
@@ -141,6 +161,52 @@ export function StaffView({
     locale,
   );
   const isAllowed = snapshot.windowStatus === "ALLOWED";
+
+  const handleExport = async (format: "xlsx" | "csv") => {
+    if (exportingFormat || !staffIdentity.staffToken) return;
+    setExportingFormat(format);
+    setExportError(null);
+    try {
+      await downloadSessionExport(
+        sessionId,
+        { staffToken: staffIdentity.staffToken },
+        { format, locale },
+      );
+    } catch (err) {
+      setExportError(
+        err instanceof ApiClientError ? err.message : t.exportFailedError,
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  const handleDeleteRoom = async (e: FormEvent) => {
+    e.preventDefault();
+    if (deletingRoom) return;
+    const normalizedInput = deleteCodeInput.replace(/[\s·-]+/g, "").toUpperCase();
+    if (normalizedInput !== code) {
+      setDeleteError(t.deleteRoomMismatch);
+      return;
+    }
+    setDeletingRoom(true);
+    setDeleteError(null);
+    try {
+      await deleteSession(sessionId, {
+        confirmRoomCode: normalizedInput,
+        staffToken: staffIdentity.staffToken,
+      });
+      clearControllerKey(sessionId);
+      clearStaffIdentity(sessionId);
+      removeRecentSession(sessionId);
+      router.push("/");
+    } catch (err) {
+      setDeleteError(
+        err instanceof ApiClientError ? err.message : t.deleteRoomFailed,
+      );
+      setDeletingRoom(false);
+    }
+  };
 
   const handleRenameSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -650,6 +716,152 @@ export function StaffView({
           onEditEntry={staffIdentity.staffToken ? handleEditEntry : undefined}
         />
       </div>
+
+      {/* Staff Room Tools: Export บส. 06 Excel / Raw CSV & Room-Code Confirmed Delete */}
+      <section
+        aria-label={t.roomToolsTitle}
+        data-testid="room-management-section"
+        className="rounded-xl border border-zinc-200/90 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#161922]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+            {t.autoExpireNote}
+          </span>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {staffIdentity.staffToken && (
+              <>
+                <button
+                  type="button"
+                  data-testid="export-xlsx-button"
+                  disabled={exportingFormat !== null}
+                  onClick={() => void handleExport("xlsx")}
+                  aria-label={t.exportExcelAria}
+                  title={t.exportExcelAria}
+                  className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  <DownloadIcon className="h-4 w-4 shrink-0" />
+                  <span>
+                    {exportingFormat === "xlsx" ? t.exporting : t.exportExcel}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="export-csv-button"
+                  disabled={exportingFormat !== null}
+                  onClick={() => void handleExport("csv")}
+                  aria-label={t.exportCsvAria}
+                  title={t.exportCsvAria}
+                  className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                >
+                  <DownloadIcon className="h-4 w-4 shrink-0" />
+                  <span>
+                    {exportingFormat === "csv" ? t.exporting : t.exportCsv}
+                  </span>
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              data-testid="staff-delete-room-button"
+              aria-expanded={confirmingDeleteRoom}
+              onClick={() => {
+                setConfirmingDeleteRoom((prev) => !prev);
+                setDeleteCodeInput("");
+                setDeleteError(null);
+              }}
+              aria-label={t.deleteRoomAria}
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+                confirmingDeleteRoom
+                  ? "border-rose-700 bg-rose-700 text-white"
+                  : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900/70 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/50"
+              }`}
+            >
+              <TrashIcon className="h-4 w-4 shrink-0" />
+              <span>{t.endRoomBtn}</span>
+            </button>
+          </div>
+        </div>
+
+        {exportError && (
+          <div
+            role="alert"
+            data-testid="export-error-banner"
+            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+          >
+            {exportError}
+          </div>
+        )}
+
+        {confirmingDeleteRoom && (
+          <form
+            data-testid="confirm-staff-delete-bar"
+            onSubmit={(e) => void handleDeleteRoom(e)}
+            className="mt-3 space-y-2 rounded-lg border border-rose-200 bg-rose-50/90 p-3 dark:border-rose-800/70 dark:bg-rose-950/45"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900 dark:text-rose-200">
+              <label
+                htmlFor="staff-delete-code-input"
+                className="font-medium"
+              >
+                {t.deleteRoomPrompt}:{" "}
+                <strong className="font-mono tracking-wider">{code}</strong>
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id="staff-delete-code-input"
+                data-testid="staff-delete-code-input"
+                type="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={12}
+                value={deleteCodeInput}
+                onChange={(e) => {
+                  setDeleteCodeInput(e.target.value.toUpperCase());
+                  if (deleteError) setDeleteError(null);
+                }}
+                placeholder={code}
+                className="h-11 min-w-[120px] flex-1 rounded-lg border border-rose-300 bg-white px-3 font-mono text-sm font-semibold tracking-wider text-zinc-950 placeholder:text-zinc-400 focus:border-rose-600 focus:outline-none dark:border-rose-800 dark:bg-zinc-900 dark:text-zinc-50"
+              />
+              <button
+                type="submit"
+                data-testid="confirm-staff-delete-room-button"
+                disabled={
+                  deletingRoom ||
+                  deleteCodeInput.replace(/[\s·-]+/g, "").toUpperCase() !== code
+                }
+                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg bg-rose-700 px-4 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+              >
+                {deletingRoom ? t.deletingRoom : t.confirmEndRoom}
+              </button>
+              <button
+                type="button"
+                disabled={deletingRoom}
+                onClick={() => {
+                  setConfirmingDeleteRoom(false);
+                  setDeleteCodeInput("");
+                  setDeleteError(null);
+                }}
+                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              >
+                {t.cancel}
+              </button>
+            </div>
+            {deleteError && (
+              <p
+                role="alert"
+                className="text-xs font-medium text-rose-800 dark:text-rose-200"
+              >
+                {deleteError}
+              </p>
+            )}
+          </form>
+        )}
+      </section>
     </div>
   );
 }

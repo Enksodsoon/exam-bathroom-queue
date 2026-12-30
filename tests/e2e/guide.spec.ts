@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("bilingual instruction manual (/guide) renders v0.3.1 sections, screenshots, and toggles cleanly", async ({
+test("bilingual instruction manual (/guide) renders v0.3.2 sections, screenshots, and toggles cleanly", async ({
   page,
 }) => {
   await page.goto("/");
@@ -15,7 +15,7 @@ test("bilingual instruction manual (/guide) renders v0.3.1 sections, screenshots
   await page.waitForURL(/\/guide/);
 
   await expect(page.getByRole("heading", { name: "ExamQ User Manual" })).toBeVisible();
-  await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.1");
+  await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.2");
   await expect(page.getByTestId("guide-section-home-onboarding")).toBeVisible();
   await expect(page.getByTestId("guide-section-resume-session")).toBeVisible();
 
@@ -39,7 +39,7 @@ test("bilingual instruction manual (/guide) renders v0.3.1 sections, screenshots
   // Toggle Thai and verify translated manual headings + v0.3.0 note
   await page.getByTestId("locale-toggle").click();
   await expect(page.getByRole("heading", { name: "คู่มือการใช้งาน ExamQ" })).toBeVisible();
-  await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.1");
+  await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.2");
   await expect(page.getByTestId("guide-section-controller-queue")).toContainText(
     "จัดการคิวร่วมกัน",
   );

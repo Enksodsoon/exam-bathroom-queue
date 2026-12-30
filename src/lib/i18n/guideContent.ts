@@ -36,7 +36,7 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
     heroSubtitle:
       "Visual step-by-step guide for Exam Controllers and Proctors.",
     verifiedNote:
-      "Verified for ExamQ v0.3.1 · Live hall pulse, open room cards, 6-char codes, setup wizard & shared queue controls",
+      "Verified for ExamQ v0.3.2 · Live hall pulse, open room cards, บส. 06 Excel & CSV export, room-code delete & shared queue controls",
     allRoles: "All",
     roleLabels: {
       all: "All",
@@ -285,9 +285,9 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
         id: "reset-sync",
         role: "controller",
         image: "/guide/08-reset-sync.png",
-        title: "8. Undo, Room Rename, Export CSV & Room Controls",
+        title: "8. Undo, Room Rename, Export Excel (บส. 06) / CSV & Room Controls",
         subtitle:
-          "Quick header tools for Undo and Room Name, while destructive actions stay separated below the queues.",
+          "Quick header tools for Undo and Room Name, plus บส. 06 Excel/CSV export and safe room controls below the queues.",
         steps: [
           {
             num: 1,
@@ -306,19 +306,19 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
           {
             num: 3,
             color: "#059669",
-            action: "Tap “Export CSV” below the queues",
+            action: "Tap “Export Excel (บส. 06)” or “CSV” below the queues",
             detail:
-              "Downloads an Excel-ready UTF-8 log with timestamps and durations.",
+              "Available to both Controller and Members. Downloads a two-tab A4 portrait บส. 06 workbook (23 rows/page + full Detail log in UTC+07:00) or raw UTF-8 CSV.",
           },
           {
             num: 4,
             color: "#dc2626",
-            action: "“Clear Queue” & “End Room” (2-step confirm)",
+            action: "“Clear Queue” & “End Room” (plus code-confirmed delete)",
             detail:
-              "Separated at the bottom to prevent accidental taps; confirmations appear cleanly underneath without shifting buttons.",
+              "Separated at the bottom to prevent accidental taps. If the host loses access, any Member or Home user can delete an orphaned room by typing its 6-character code.",
           },
         ],
-        tip: "Export CSV before clearing or ending a room. Inactive rooms auto-delete after 72 hours.",
+        tip: "Export Excel (บส. 06) before clearing or ending a room. Inactive rooms auto-delete after 72 hours.",
       },
       {
         id: "resume-session",
@@ -351,7 +351,7 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
     heroSubtitle:
       "คู่มือการใช้งานแบบกระชับพร้อมภาพประกอบสำหรับผู้คุมสอบหลักและผู้ช่วยคุมสอบ",
     verifiedNote:
-      "อัปเดตให้ตรงกับ ExamQ v0.3.1 · นาฬิกาห้องสอบสด การ์ดห้องเปิด รหัส 6 หลัก ตัวช่วยตั้งค่า และสิทธิ์จัดการคิวร่วมกัน",
+      "อัปเดตให้ตรงกับ ExamQ v0.3.2 · นาฬิกาห้องสอบสด การ์ดห้องเปิด ส่งออก Excel (บส. 06) / CSV ลบห้องด้วยรหัส 6 หลัก และจัดการคิวร่วมกัน",
     allRoles: "ทั้งหมด",
     roleLabels: {
       all: "ทั้งหมด",
@@ -593,9 +593,9 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
         id: "reset-sync",
         role: "controller",
         image: "/guide/08-reset-sync.png",
-        title: "8. ย้อนกลับ แก้ชื่อห้อง ส่งออก CSV และจัดการห้องสอบ",
+        title: "8. ย้อนกลับ แก้ชื่อห้อง ส่งออก Excel (บส. 06) / CSV และจัดการห้องสอบ",
         subtitle:
-          "ปุ่มย้อนกลับและแก้ชื่อห้องอยู่ที่แถบด้านบน ส่วนปุ่มล้างคิวและปิดห้องแยกไว้อย่างปลอดภัยด้านล่าง",
+          "ปุ่มย้อนกลับและแก้ชื่อห้องอยู่ที่แถบด้านบน ส่วนปุ่มส่งออก บส. 06 ล้างคิว และลบห้องแยกไว้อย่างปลอดภัยด้านล่าง",
         steps: [
           {
             num: 1,
@@ -612,18 +612,19 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
           {
             num: 3,
             color: "#059669",
-            action: "แตะ “ส่งออก CSV” ด้านล่างคิว",
-            detail: "ดาวน์โหลดบันทึกเวลาเข้า-ออกและระยะเวลาเป็นไฟล์ CSV พร้อมเปิดใน Excel",
+            action: "แตะ “ส่งออก Excel (บส. 06)” หรือ “CSV” ด้านล่างคิว",
+            detail:
+              "ใช้ได้ทั้งผู้คุมหลักและผู้ช่วย ดาวน์โหลดไฟล์ Excel 2 แท็บ (บส. 06 ขนาด A4 แนวตั้ง 23 แถว/หน้า และแท็บรายละเอียดเวลาไทย UTC+07:00) หรือ CSV ข้อมูลดิบ",
           },
           {
             num: 4,
             color: "#dc2626",
-            action: "“ล้างคิว” และ “ปิดห้อง” (ยืนยัน 2 ขั้นตอน)",
+            action: "“ล้างคิว” และ “ปิดห้อง” (รองรับการลบห้องด้วยรหัส 6 หลัก)",
             detail:
-              "แยกไว้ด้านล่างเพื่อป้องกันการเผลอกด โดยแถบยืนยันจะเปิดด้านล่างโดยไม่ขยับปุ่มอื่น",
+              "แยกไว้ด้านล่างเพื่อป้องกันการเผลอกด หากผู้คุมหลักทำสิทธิ์หาย ผู้ช่วยหรือผู้ใช้ที่หน้าหลักสามารถลบห้องได้โดยพิมพ์รหัสห้อง 6 หลักเพื่อยืนยัน",
           },
         ],
-        tip: "ควรส่งออก CSV ก่อนล้างคิวหรือปิดห้อง ห้องที่ไม่มีการใช้งานจะถูกลบอัตโนมัติหลัง 72 ชั่วโมง",
+        tip: "ควรส่งออก Excel (บส. 06) ก่อนล้างคิวหรือปิดห้อง ห้องที่ไม่มีการใช้งานจะถูกลบอัตโนมัติหลัง 72 ชั่วโมง",
       },
       {
         id: "resume-session",
