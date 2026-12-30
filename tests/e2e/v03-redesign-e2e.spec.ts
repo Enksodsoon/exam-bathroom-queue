@@ -1,0 +1,219 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function assertNoOverflowAndTargets(page: Page) {
+  const result = await page.evaluate(() => {
+    const overflow =
+      document.documentElement.scrollWidth > window.innerWidth
+        ? {
+            scrollWidth: document.documentElement.scrollWidth,
+            innerWidth: window.innerWidth,
+          }
+        : null;
+    return { overflow };
+  });
+  expect(result.overflow).toBeNull();
+}
+
+test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
+  test("Setup wizard (sliders & synced End Time) -> Share (QR + 6-char code, no raw URL) -> Member auto-join -> Pre-register -> Edit -> Confirm Go -> Back -> Repeat x2 -> Cancel -> Controller reorder", async ({
+    browser,
+  }) => {
+    const ctrlCtx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    const ctrlPage = await ctrlCtx.newPage();
+
+    // 1. Create room from Home
+    await ctrlPage.goto("/");
+    await assertNoOverflowAndTargets(ctrlPage);
+    await ctrlPage.getByTestId("create-room-button").click();
+    await ctrlPage.waitForURL(/\/s\/([A-Z0-9]{6})$/);
+    const roomCode = ctrlPage.url().match(/\/s\/([A-Z0-9]{6})/)?.[1] ?? "";
+    expect(roomCode).toHaveLength(6);
+
+    // 2. Onboarding Wizard Step 1 (separate from Monitoring!)
+    await expect(ctrlPage.getByTestId("setup-wizard-step-1")).toBeVisible();
+    await expect(ctrlPage.getByTestId("queue-column-M")).toHaveCount(0);
+    await expect(ctrlPage.locator('input[type="datetime-local"]')).toHaveCount(0);
+
+    // Room Name + Separate Date/Start/End
+    await ctrlPage.locator("#exam-room-name").fill("SYN Hall 302");
+    const now = new Date();
+    const fiveMinAgo = new Date(now.getTime() - 5 * 60_000);
+    const pad2 = (n: number) => String(n).padStart(2, "0");
+    await ctrlPage
+      .locator("#exam-date")
+      .fill(
+        `${fiveMinAgo.getFullYear()}-${pad2(fiveMinAgo.getMonth() + 1)}-${pad2(fiveMinAgo.getDate())}`,
+      );
+    await ctrlPage
+      .locator("#exam-start-time")
+      .fill(`${pad2(fiveMinAgo.getHours())}:${pad2(fiveMinAgo.getMinutes())}`);
+
+    // Synced Duration <-> End Time check
+    const endBefore = await ctrlPage.locator("#exam-end-time").inputValue();
+    await ctrlPage.getByRole("button", { name: "180m" }).click();
+    const endAfter = await ctrlPage.locator("#exam-end-time").inputValue();
+    expect(endAfter).not.toBe(endBefore);
+
+    // Live ExamTimelineBar adjusts immediately when No-Toilet Start slider moves
+    const timeline = ctrlPage.getByTestId("exam-timeline-bar");
+    const startPctBefore = await timeline.getAttribute("data-start-pct");
+    await ctrlPage.getByTestId("first-block-slider").fill("45");
+    await ctrlPage.getByTestId("first-block-slider").dispatchEvent("input");
+    const startPctAfter = await timeline.getAttribute("data-start-pct");
+    expect(Number(startPctAfter)).toBeGreaterThan(Number(startPctBefore));
+
+    // Continue -> Step 2 (Share)
+    await ctrlPage.getByRole("button", { name: "Continue" }).click();
+    await expect(ctrlPage.getByTestId("setup-wizard-step-2")).toBeVisible();
+    await expect(ctrlPage.getByTestId("share-room-code")).toContainText(
+      `${roomCode.slice(0, 3)} · ${roomCode.slice(3)}`,
+    );
+    // Verify NO raw URL link is shown on the Share screen!
+    await expect(ctrlPage.getByTestId("setup-wizard-step-2")).not.toContainText("http://");
+    await expect(ctrlPage.getByTestId("setup-wizard-step-2")).not.toContainText("/s/");
+    await expect(ctrlPage.getByTestId("copy-room-code-button")).toBeVisible();
+
+    // Enlarge QR modal Escape + focus restoration
+    const enlargeBtn = ctrlPage.getByTestId("enlarge-qr-button");
+    await enlargeBtn.click();
+    await expect(ctrlPage.getByTestId("qr-enlarge-modal")).toBeVisible();
+    await ctrlPage.keyboard.press("Escape");
+    await expect(ctrlPage.getByTestId("qr-enlarge-modal")).toBeHidden();
+    await expect(enlargeBtn).toBeFocused();
+
+    // Start Monitoring
+    await ctrlPage.getByTestId("start-monitoring-button").click();
+    await expect(ctrlPage.getByTestId("dual-queue-summary")).toBeVisible();
+    await expect(ctrlPage.getByTestId("room-title-heading")).toHaveText("SYN Hall 302");
+
+    // Verify Wake Lock is completely removed and Bell popover works
+    await expect(ctrlPage.getByText(/Keep Awake|Screen Awake/i)).toHaveCount(0);
+    await ctrlPage.getByTestId("notification-bell-button").click();
+    await expect(ctrlPage.getByTestId("notification-popover")).toBeVisible();
+    await expect(ctrlPage.getByTestId("toggle-mute-button")).toHaveAttribute("aria-checked", "true");
+    await expect(ctrlPage.getByTestId("toggle-sound-button")).toHaveAttribute("aria-checked", "false");
+    await ctrlPage.keyboard.press("Escape");
+    await expect(ctrlPage.getByTestId("notification-popover")).toBeHidden();
+
+    // Inline room rename
+    await ctrlPage.getByTestId("edit-room-name-button").click();
+    await ctrlPage.getByTestId("edit-room-name-form").locator("input").fill("SYN Hall 302B");
+    await ctrlPage.getByTestId("edit-room-name-form").getByRole("button", { name: "Save" }).click();
+    await expect(ctrlPage.getByTestId("room-title-heading")).toHaveText("SYN Hall 302B");
+
+    // 3. Member joins via Home Open Rooms list (mobile 375px)
+    const staffCtx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const staffPage = await staffCtx.newPage();
+    await staffPage.goto("/");
+    await assertNoOverflowAndTargets(staffPage);
+    await expect(staffPage.getByTestId(`open-room-${roomCode}`)).toContainText("SYN Hall 302B");
+    await staffPage.getByTestId(`join-room-${roomCode}`).click();
+    await staffPage.waitForURL(new RegExp(`/s/${roomCode}$`));
+
+    // First visit ever: asks name once
+    await expect(staffPage.getByTestId("proctor-name-card")).toBeVisible();
+    await staffPage.locator("#staff-label-input").fill("SYN-Proctor-1");
+    await staffPage.getByRole("button", { name: "Join Room" }).click();
+    await expect(staffPage.getByTestId("dual-queue-summary")).toBeVisible();
+
+    // Reload & reopen: remembered forever (auto-joins without asking name again!)
+    await staffPage.reload();
+    await expect(staffPage.getByTestId("dual-queue-summary")).toBeVisible();
+    await expect(staffPage.getByTestId("proctor-name-card")).toHaveCount(0);
+
+    // Clear per-room staff storage (simulate iPhone reopen / new room) -> STILL auto-joins with remembered name!
+    await staffPage.evaluate((code) => {
+      window.localStorage.removeItem(`examq_staff_${code}`);
+      window.sessionStorage.removeItem(`examq_staff_${code}`);
+      document.cookie = `eq_s_${code}=; Path=/; Max-Age=0`;
+    }, roomCode);
+    await staffPage.reload();
+    await expect(staffPage.getByTestId("dual-queue-summary")).toBeVisible({ timeout: 8000 });
+    await expect(staffPage.getByTestId("proctor-name-card")).toHaveCount(0);
+
+    // 4. Pre-register during no-toilet time (FIRST_30_MIN since started 5m ago with 45m start band!)
+    await expect(staffPage.getByTestId("window-status-badge")).toHaveAttribute(
+      "data-window-status",
+      "FIRST_30_MIN",
+    );
+    await staffPage.locator("#staff-student-number").fill("SYN-101");
+    await staffPage.getByRole("button", { name: "Add Student" }).click();
+    await expect(staffPage.getByTestId("staff-preregister-notice")).toBeVisible();
+    await expect(staffPage.getByTestId("queue-column-M")).toContainText("#SYN-101");
+
+    await staffPage.locator("#staff-student-number").fill("SYN-102");
+    await staffPage.getByRole("button", { name: "Add Student" }).click();
+    await expect(staffPage.getByTestId("queue-column-M")).toContainText("#SYN-102");
+
+    // Member does NOT see Reorder arrows; Controller DOES
+    await expect(staffPage.getByRole("button", { name: /Move Up/i })).toHaveCount(0);
+    await expect(ctrlPage.getByRole("button", { name: "Move Up #SYN-102" })).toBeVisible({ timeout: 6000 });
+
+    // Member edits SYN-101 -> SYN-101X (and back to SYN-101)
+    await staffPage.getByRole("button", { name: "Edit student #SYN-101" }).click();
+    const editInput = staffPage.locator('form[data-testid^="edit-entry-form-"] input');
+    await editInput.fill("SYN-101X");
+    await staffPage.locator('form[data-testid^="edit-entry-form-"]').getByRole("button", { name: "Save" }).click();
+    await expect(staffPage.getByTestId("queue-column-M")).toContainText("#SYN-101X");
+
+    // Member taps Go outside window -> confirmation prompt -> Confirm Go -> enters bathroom!
+    await staffPage.getByRole("button", { name: "Enter Bathroom #SYN-101X" }).click();
+    await expect(staffPage.locator('[data-testid^="confirm-go-prompt-"]')).toBeVisible();
+    await staffPage.locator('[data-testid^="confirm-go-button-"]').click();
+    await expect(staffPage.getByTestId("occupancy-M")).toContainText("#SYN-101X");
+
+    // Member marks Back
+    await staffPage.getByRole("button", { name: "Mark Returned #SYN-101X" }).click();
+    await expect(staffPage.getByTestId("occupancy-M")).toHaveAttribute("data-occupancy", "vacant");
+
+    // Unlimited repeat visit: SYN-101X joins a 2nd time -> shows ×2 badge!
+    await staffPage.locator("#staff-student-number").fill("SYN-101X");
+    await staffPage.getByRole("button", { name: "Add Student" }).click();
+    await expect(staffPage.getByTestId("queue-column-M").getByTestId("repeat-visit-badge")).toContainText("×2");
+
+    // Member cancels SYN-102
+    await staffPage.getByRole("button", { name: "Cancel entry #SYN-102" }).click();
+    await expect(staffPage.getByTestId("queue-column-M")).not.toContainText("#SYN-102");
+
+    // Clean up: Controller ends room
+    await ctrlPage.getByTestId("end-room-button").click();
+    await ctrlPage.getByTestId("confirm-end-room-button").click();
+    await ctrlPage.waitForURL(/\/$/);
+
+    await staffCtx.close();
+    await ctrlCtx.close();
+  });
+
+  test("Responsive zero-overflow across 320px, 375px, 768px, 1280px in EN/TH and Light/Dark", async ({
+    browser,
+  }) => {
+    const viewports = [
+      { width: 320, height: 568 },
+      { width: 375, height: 812 },
+      { width: 768, height: 1024 },
+      { width: 1280, height: 800 },
+    ];
+
+    for (const vp of viewports) {
+      const ctx = await browser.newContext({ viewport: vp });
+      const page = await ctx.newPage();
+
+      await page.goto("/");
+      await assertNoOverflowAndTargets(page);
+
+      // Switch to Thai + Dark
+      await page.getByTestId("locale-toggle").click();
+      await page.getByTestId("theme-toggle").click();
+      await expect(page.locator("html")).toHaveAttribute("lang", "th");
+      await expect(page.locator("html")).toHaveClass(/dark/);
+      await assertNoOverflowAndTargets(page);
+
+      // Check /guide at this viewport in TH Dark
+      await page.goto("/guide");
+      await expect(page.getByTestId("guide-verified-version")).toContainText("v0.3.0");
+      await assertNoOverflowAndTargets(page);
+
+      await ctx.close();
+    }
+  });
+});

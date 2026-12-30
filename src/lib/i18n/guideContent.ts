@@ -34,296 +34,225 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
   en: {
     heroTitle: "ExamQ User Manual",
     heroSubtitle:
-      "Click-by-click visual guide for Exam Controllers and Row Proctors. Follow the numbered arrows on each screen.",
+      "Visual step-by-step guide for Exam Controllers and Proctors.",
     verifiedNote:
-      "Updated for ExamQ v0.2.0 · Responsive navigation, FIFO & invite safety",
+      "Verified for ExamQ v0.3.0 · Open rooms, 6-char codes, setup wizard & shared queue controls",
     allRoles: "All",
     roleLabels: {
-      all: "All Users",
+      all: "All",
       controller: "Controller",
-      staff: "Staff Proctor",
+      staff: "Member",
     },
-    tipLabel: "Exam-Day Tip",
-    printBtn: "Print / Save PDF",
+    tipLabel: "Tip",
+    printBtn: "Print / PDF",
     sections: [
       {
         id: "home-onboarding",
         role: "all",
         image: "/guide/01-home.png",
-        title: "1. Home Page & Onboarding",
+        title: "1. Home & Open Exam Rooms",
         subtitle:
-          "Start a new exam room as the Controller, or join an existing room as a Staff Proctor.",
+          "See every open test room live, enter a 6-character code, scan a QR code, or create a new room.",
         steps: [
           {
             num: 1,
             color: "#0284c7",
-            action: "Click “ไทย” / “EN”",
+            action: "Switch Language (“ไทย” / “EN”) & Theme",
             detail:
-              "Switch the entire interface between English and Thai at any time. Your choice is saved automatically.",
+              "Toggle English/Thai and Light/Dark mode from the top-right bar.",
           },
           {
             num: 2,
-            color: "#0284c7",
-            action: "Click the Moon / Sun icon",
+            color: "#059669",
+            action: "Controller: Tap “New Room”",
             detail:
-              "Toggle between Light Mode and Dark Mode (ideal for dimmed or bright exam halls).",
+              "Creates a room with a permanent 6-character code and opens the 2-step Setup Wizard.",
           },
           {
             num: 3,
-            color: "#059669",
-            action: "Controller: Click “Create”",
+            color: "#2563eb",
+            action: "Enter a 6-character room code or tap Scan QR",
             detail:
-              "Creates a brand-new exam session and opens your private Controller Dashboard. Your controller key is saved locally and stripped from the URL bar.",
+              "Type the 6-character room code (auto-uppercase) or tap the QR icon to scan the Controller’s screen.",
           },
           {
             num: 4,
-            color: "#2563eb",
-            action: "Staff: Click “Scan QR code”",
+            color: "#059669",
+            action: "Or tap “Join” / “Open” in Open Rooms",
             detail:
-              "Opens a camera modal to scan the Controller’s QR code and jump straight into the room. Press Escape or Close to return focus cleanly.",
-          },
-          {
-            num: 5,
-            color: "#2563eb",
-            action: "Staff: Paste full invite link",
-            detail:
-              "If camera access is unavailable, paste the full staff invite link (including the invite code) shared by the Controller. Bare room IDs without an invite code are rejected for privacy.",
-          },
-          {
-            num: 6,
-            color: "#2563eb",
-            action: "Staff: Click “Join”",
-            detail:
-              "Opens the Staff Check-In screen for that exam session.",
+              "The Open Rooms directory refreshes every 5 seconds with live status, M/F counts, and 1-tap entry.",
           },
         ],
-        tip: "Controllers should click Create once per exam hall. Staff proctors should only use Scan QR code or Join with the full invite link. Your session is saved automatically — if you leave or close the tab, reopen Home and tap Resume.",
+        tip: "Your own created rooms display a green “Host” badge so you can return to them in one tap.",
       },
       {
         id: "controller-timer",
         role: "controller",
         image: "/guide/02-controller-timer.png",
-        title: "2. Exam Timer & Request Blocks",
+        title: "2. Room Setup · Step 1 (Name & Schedule)",
         subtitle:
-          "Configure exam start time, duration, and automatic no-bathroom windows (default: first 30 min and last 20 min).",
+          "New rooms open a focused setup screen before monitoring begins.",
         steps: [
           {
             num: 1,
             color: "#0284c7",
-            action: "Click “Timer” in the top bar (or “Set exam timer”)",
+            action: "Enter an optional Room Name",
             detail:
-              "Opens or closes the Exam Timer settings drawer. Press Escape or the close button to dismiss it.",
+              "Name the hall (e.g., “Hall 302 · Anatomy”). If blank, ExamQ displays “Room <CODE>”.",
           },
           {
             num: 2,
             color: "#059669",
-            action: "Set “Start Time”",
+            action: "Pick Date, Start Time (or “Now”) & End Time",
             detail:
-              "Pick the exact date and time the exam begins.",
+              "Separate Date and Time fields stay synced with Duration — changing End Time updates Duration and vice versa.",
           },
           {
             num: 3,
             color: "#059669",
-            action: "Or click “Set Start = Now”",
+            action: "Drag the Duration slider or tap 60m / 90m / 120m / 180m",
             detail:
-              "One-click shortcut to set the start time to the current clock time, alongside 90m / 120m / 180m presets.",
+              "Adjust exam length with the slider, quick presets, or exact minute box.",
           },
           {
             num: 4,
-            color: "#059669",
-            action: "Enter “Duration (min)”",
+            color: "#d97706",
+            action: "Adjust No-Toilet Start & End sliders",
             detail:
-              "Total exam length in whole minutes (e.g., 120 for a 2-hour exam).",
+              "Drag either band (default 30m start / 20m end) and watch the live timeline bar update immediately.",
           },
           {
             num: 5,
-            color: "#d97706",
-            action: "Adjust “Block first (minutes)” & “Block last (minutes)”",
-            detail:
-              "Sets how many minutes at the start (default 30) and end (default 20) block normal staff submissions. Set 0 for no block, or click “Reset to 30 / 20”.",
-          },
-          {
-            num: 6,
             color: "#059669",
-            action: "Click “Save Exam Config”",
+            action: "Tap “Continue”",
             detail:
-              "Applies the schedule immediately across all Controller and Staff devices and updates the live timeline bar.",
+              "Saves the room name and schedule together and advances to Step 2 (Share).",
           },
         ],
-        tip: "The live timeline bar turns amber during blocked windows and green when normal bathroom requests are open.",
+        tip: "You can reopen the same Schedule editor anytime later from the Sliders icon in the monitoring header.",
       },
       {
         id: "controller-share",
         role: "controller",
         image: "/guide/03-controller-share.png",
-        title: "3. Inviting Staff & Managing Links",
+        title: "3. Room Setup · Step 2 (QR & 6-Char Code)",
         subtitle:
-          "Share a scannable QR code or invite link with row proctors, rotate links to revoke old invites, and view who is checked in.",
+          "Share a large scannable QR code and readable 6-character code — no messy raw URLs.",
         steps: [
           {
             num: 1,
-            color: "#0284c7",
-            action: "Click “QR” in the top bar (or “Invite proctors”)",
+            color: "#2563eb",
+            action: "Show the QR code (tap to enlarge)",
             detail:
-              "Opens the Share Staff Join panel with a live QR code and full invite URL.",
+              "Proctors scan directly with their phone camera or the Home QR scanner.",
           },
           {
             num: 2,
-            color: "#2563eb",
-            action: "Let proctors scan the QR code",
+            color: "#059669",
+            action: "Read or Copy the 6-character code",
             detail:
-              "Proctors point their phone camera (or ExamQ’s Home scanner) at this QR code to join without typing.",
+              "Formatted clearly (e.g., K7P · 9M2) with a 1-tap Copy button.",
           },
           {
             num: 3,
-            color: "#059669",
-            action: "Click “Copy”",
-            detail:
-              "Copies the Staff Join Link to your clipboard so you can send it via LINE, chat, or email.",
-          },
-          {
-            num: 4,
-            color: "#d97706",
-            action: "Click “New Link” (Rotate Join Link)",
-            detail:
-              "Generates a fresh invite code and immediately revokes older staff links and tokens. Checked-in proctors are prompted to scan the new QR code.",
-          },
-          {
-            num: 5,
             color: "#7c3aed",
-            action: "Click “Enlarge QR” (or tap the QR code)",
+            action: "Watch live member count & tap “Start Monitoring”",
             detail:
-              "Opens a fullscreen high-contrast QR modal so proctors across the exam hall can scan from a distance. Press Escape or Close to exit.",
+              "Enter the live monitoring screen whenever ready; tap the QR icon in the header to reopen Share later.",
           },
         ],
-        tip: "For invite confidentiality, staff browsers never receive or store the invite code after check-in — only the Controller can share or rotate the link.",
       },
       {
         id: "staff-join",
         role: "staff",
         image: "/guide/04-staff-join.png",
-        title: "4. Staff Check-In",
+        title: "4. Ask Name Once, Remember Forever",
         subtitle:
-          "Proctors enter their row or hall label once so every queue request shows who submitted it.",
+          "First-time visitors enter their name once; every future room, reload, or screen-lock reopen joins automatically.",
         steps: [
           {
             num: 1,
-            color: "#0284c7",
-            action: "Optional: Click “ไทย” / “EN”",
+            color: "#2563eb",
+            action: "Type your name or row (first visit only)",
             detail:
-              "Switch to your preferred language before or after joining.",
+              "Saved persistently across local storage, 30-day cookie, and IndexedDB on your device.",
           },
           {
             num: 2,
-            color: "#2563eb",
-            action: "Type your name or room (e.g., “Row A”)",
-            detail:
-              "This label appears beside every student you submit so the Controller knows which row the student is from.",
-          },
-          {
-            num: 3,
             color: "#059669",
-            action: "Click “Join”",
+            action: "Tap “Continue”",
             detail:
-              "Checks you into the exam room and saves your proctor session locally across page reloads.",
+              "Joins the room immediately. Next time you tap any open room or unlock your phone, ExamQ auto-joins without asking again.",
           },
         ],
-        tip: "If a link is missing its invite code or the Controller rotated the link, ExamQ shows an amber notice with a “Scan QR on Home” button so you can rejoin cleanly.",
+        tip: "Need to change your row label later? Tap your name with the pencil icon in the room header.",
       },
       {
         id: "queue-submit",
         role: "staff",
         image: "/guide/05-queue-submit.png",
-        title: "5. Submitting Students to the Queue",
+        title: "5. Pre-Register Anytime & Dual Queue Summary",
         subtitle:
-          "Proctors submit student numbers with gender separation, live jump summaries, and FIFO escort actions.",
+          "Both Controllers and Members can add students at any time — even during no-toilet periods.",
         steps: [
           {
             num: 1,
             color: "#059669",
-            action: "Check the Window Status badge",
+            action: "Check the Window Status & Live Timeline",
             detail:
-              "Shows “Open” (green) when normal requests are allowed, or an amber blocked status when outside the allowed window.",
+              "Shows green “Open” during normal bathroom hours, or amber during no-toilet periods.",
           },
           {
             num: 2,
             color: "#2563eb",
-            action: "Enter “Student #”",
+            action: "Select Male (♂) or Female (♀) & enter Student #",
             detail:
-              "Type the student’s seat or ID number (up to 32 characters). Duplicate active numbers are automatically blocked.",
+              "Type the seat or student ID and tap “Add” — works even before the window opens (shows a non-blocking “Not bathroom time yet — added to queue” notice).",
           },
           {
             num: 3,
-            color: "#2563eb",
-            action: "Select “Male” or “Female”",
-            detail:
-              "Assigns the student to the Male or Female queue column (1 Male and 1 Female may use the bathroom concurrently).",
-          },
-          {
-            num: 4,
-            color: "#059669",
-            action: "Click “Submit”",
-            detail:
-              "Adds the student to the waiting queue and syncs immediately to the Controller and all other proctors.",
-          },
-          {
-            num: 5,
             color: "#7c3aed",
-            action: "Tap Male / Female Summary Cards & Escort Controls",
+            action: "Scan the Male / Female Summary Strip",
             detail:
-              "See both Male and Female occupancy and Next-Up students side-by-side — tap either card to jump straight to that queue. Joined Staff can tap Enter (→) on the #1 Next-Up student, tap Mark Returned, and Undo their own recent Enter/Return (reordering and removing stay Controller-only).",
+              "See who is currently out, who is Next, and waiting counts at a glance; tap either card to jump to that column.",
           },
         ],
       },
       {
         id: "controller-queue",
-        role: "controller",
+        role: "all",
         image: "/guide/06-controller-queue.png",
-        title: "6. Managing the Live Queue (Controller)",
+        title: "6. Shared Queue Controls & Controller Reorder",
         subtitle:
-          "Admit students into the bathroom, mark returns to alert everyone, reorder waiting students, or use emergency overrides.",
+          "Every Member and Controller can mark Go, Back, Edit, and Cancel; Reorder stays Controller-only.",
         steps: [
           {
             num: 1,
-            color: "#d97706",
-            action: "Monitor “In Bathroom” occupancy",
+            color: "#059669",
+            action: "Tap “Go” (→) to send a student to the bathroom",
             detail:
-              "Shows the student currently inside the Male or Female bathroom (or “Vacant” when empty). Max 1 per gender.",
+              "Sends the student in immediately when Open. During no-toilet periods, tapping Go asks for a quick confirmation (“Not bathroom time yet — Confirm Go”).",
           },
           {
             num: 2,
             color: "#059669",
-            action: "Click “Mark Returned”",
+            action: "Tap “Back” (✓) when the student returns",
             detail:
-              "Marks the current student as back in their seat, frees the bathroom, and automatically fires a Next-Up alert to all devices.",
+              "Frees the bathroom and triggers the Next-Up alert on all connected devices. Students can visit again unlimited times (marked with a subtle ×2 / ×3 repeat badge).",
           },
           {
             num: 3,
             color: "#2563eb",
-            action: "Click the Enter (→) button",
+            action: "Tap Edit (pencil) or Cancel (×)",
             detail:
-              "Sends a waiting student into the bathroom (blocked if that gender’s bathroom is already occupied). The #1 Next-Up row is highlighted for fast taps.",
+              "Fix a typo in Student # or switch Male/Female inline, or cancel a waiting request.",
           },
           {
             num: 4,
             color: "#7c3aed",
-            action: "Click Move Up (↑) / Move Down (↓)",
+            action: "Controller only: Move Up (↑) / Move Down (↓)",
             detail:
-              "Reorders waiting students if an urgent case needs priority.",
-          },
-          {
-            num: 5,
-            color: "#dc2626",
-            action: "Click the Trash icon (Remove)",
-            detail:
-              "Removes a waiting student from the queue (for example, if they no longer need to go).",
-          },
-          {
-            num: 6,
-            color: "#0284c7",
-            action: "Quick Add, “Override” & “Add Student”",
-            detail:
-              "Controllers can add students directly at any time. Toggle “Override” during blocked windows to admit emergency cases, then click “Add Student”.",
+              "Only the room Controller sees reorder arrows to reprioritize waiting students.",
           },
         ],
       },
@@ -331,414 +260,307 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
         id: "alerts-push",
         role: "all",
         image: "/guide/07-alerts-push.png",
-        title: "7. Turn-Ready Alerts, Lock-Screen Push & Staff Switch",
+        title: "7. Quiet Auto-ON Notifications & Bell Menu",
         subtitle:
-          "Alerts are quiet by default for exam halls: visual spotlight + gentle vibration in-tab, plus optional lock-screen Push notifications.",
+          "Notifications turn ON automatically without extra setup — banner + vibration only by default for quiet exam halls.",
         steps: [
           {
             num: 1,
             color: "#059669",
-            action: "Watch the “NEXT · MALE / FEMALE” Banner",
+            action: "Next-Up Spotlight Banner & “Ack”",
             detail:
-              "Appears automatically on all devices whenever a bathroom becomes vacant with a student waiting, paired with gentle vibration on supported phones (no loud automatic chime) and a “(1) Next” browser title badge.",
+              "Appears automatically whenever a bathroom frees up with someone waiting. Tap “Ack” to let everyone know you’re escorting them.",
           },
           {
             num: 2,
-            color: "#059669",
-            action: "Click “Acknowledge” (or “×” to dismiss locally)",
-            detail:
-              "Click “Acknowledge” to broadcast “Covered by [Your Name]” so other proctors know the student is being escorted. Click “×” only to hide the banner on your own screen.",
-          },
-          {
-            num: 3,
             color: "#2563eb",
-            action: "Use the Mute Bell, Push Status Bar & “Keep Awake”",
+            action: "Tap the Bell icon to open Notification Settings",
             detail:
-              "Click the Mute/Unmute bell to silence in-tab vibration/alerts. When Web Push is enabled on HTTPS, use the Push bell icon, check the “Push:” status badge, tap “Test lock-screen alert”, or toggle “Keep Awake” to keep your screen on.",
-          },
-          {
-            num: 4,
-            color: "#7c3aed",
-            action: "Click your Staff Badge → “Confirm” to Switch Staff",
-            detail:
-              "Opens a “Switch staff?” confirmation bar so you cannot accidentally sign out. If you resumed without the invite link in the URL, it warns you that switching requires rescanning the Controller’s QR or invite link.",
+              "Mute/unmute banner & vibration, toggle optional Sound chime (off by default), or send a Test push when Web Push is active.",
           },
         ],
-        tip: "On iPhone (iOS 16.4+), tap Share → Add to Home Screen, open ExamQ from the Home Screen icon, then enable Push and tap “Test lock-screen alert”. Tap “iPhone help” in the Push bar anytime for a quick reminder.",
+        tip: "On iPhone (iOS 16.4+), tap Share → Add to Home Screen and open ExamQ from your Home Screen to receive lock-screen push alerts. Wake Lock is no longer needed.",
       },
       {
         id: "reset-sync",
         role: "controller",
         image: "/guide/08-reset-sync.png",
-        title: "8. Undo, CSV Export & Room Management",
+        title: "8. Undo, Room Rename, Export CSV & Room Controls",
         subtitle:
-          "Undo accidental taps from the top bar, while CSV export and destructive room actions stay safely separated below the queues.",
+          "Quick header tools for Undo and Room Name, while destructive actions stay separated below the queues.",
         steps: [
           {
             num: 1,
             color: "#7c3aed",
-            action: "Click “Undo” in the top bar",
+            action: "Tap Undo (↩) in the header",
             detail:
-              "Reverts the latest Enter, Return, Remove, or Reorder action. Joined Staff also see “Undo” in their header for their own recent Enter/Return actions.",
+              "Reverts the latest Go, Back, Edit, Cancel, or Reorder action.",
           },
           {
             num: 2,
-            color: "#059669",
-            action: "Scroll to Room Management → Click “Export CSV”",
+            color: "#0284c7",
+            action: "Tap the Pencil icon beside the Room Name",
             detail:
-              "Downloads an Excel-ready UTF-8 CSV log (with formula-safe cells) containing exam settings, staff list, and each student’s queued/entered/returned timestamps and duration.",
+              "Rename the exam room inline anytime — updates immediately on Home and all connected screens.",
           },
           {
             num: 3,
-            color: "#dc2626",
-            action: "Click “Clear Session” → “Confirm Clear” (or “Force Clear”)",
+            color: "#059669",
+            action: "Tap “Export CSV” below the queues",
             detail:
-              "Separated below the queues to avoid accidental taps. Clears queue entries between exam periods while keeping proctors connected; if someone is still in the bathroom, ExamQ lists them and requires “Force Clear”.",
+              "Downloads an Excel-ready UTF-8 log with timestamps and durations.",
           },
           {
             num: 4,
-            color: "#0284c7",
-            action: "Click “Guide” in the top utility strip (or footer)",
+            color: "#dc2626",
+            action: "“Clear Queue” & “End Room” (2-step confirm)",
             detail:
-              "Opens this bilingual manual from any screen in ExamQ, with role filters and a jump-to-section menu.",
-          },
-          {
-            num: 5,
-            color: "#e11d48",
-            action: "Click “End Room” → “Confirm Delete”",
-            detail:
-              "Permanently deletes the exam room immediately when finished (rooms also auto-delete after 24 hours of inactivity).",
+              "Separated at the bottom to prevent accidental taps; confirmations appear cleanly underneath without shifting buttons.",
           },
         ],
-        tip: "All exam rooms automatically expire and delete 24 hours after the last activity. Export your CSV log before clicking Clear Session or End Room.",
+        tip: "Export CSV before clearing or ending a room. Inactive rooms auto-delete after 24 hours.",
       },
       {
         id: "resume-session",
         role: "all",
         image: "/guide/09-resume-session.png",
-        title: "9. Auto-Save & 1-Tap Resume",
+        title: "9. Returning to Open Rooms & Shared Devices",
         subtitle:
-          "Never lose your exam room if you leave the page or close the browser tab — both Controller and Staff sessions save automatically.",
+          "Reopen any active room from Home in one tap, or clear saved access on shared devices.",
         steps: [
           {
             num: 1,
-            color: "#0284c7",
-            action: "Check your saved Role & Session ID",
+            color: "#059669",
+            action: "Look for the green “Host” badge & tap “Open”",
             detail:
-              "Displays whether you are Controller or Staff (with your row label) and the room code.",
+              "Rooms you created stay highlighted so you can jump straight back into Controller mode.",
           },
           {
             num: 2,
-            color: "#059669",
-            action: "Click “Resume”",
-            detail:
-              "Jumps straight back into your active Controller Dashboard or Staff View without re-joining.",
-          },
-          {
-            num: 3,
             color: "#dc2626",
-            action: "Click “×” (Dismiss saved session)",
+            action: "Tap “×” on a room row to forget local access",
             detail:
-              "Removes the shortcut from Home and clears the saved Controller key and Staff token for that room from browser storage — useful on shared devices.",
+              "Clears your saved Controller key and Staff token for that room from the browser (useful on shared hall tablets).",
           },
         ],
-        tip: "If a saved room has already expired or been deleted, opening it shows a “Session Not Found” screen with a “Back to Home” button and removes the stale shortcut automatically.",
       },
     ],
   },
   th: {
     heroTitle: "คู่มือการใช้งาน ExamQ",
     heroSubtitle:
-      "คู่มือแนะนำการใช้งานแบบทีละคลิก พร้อมภาพหน้าจอและลูกศรชี้ตำแหน่งสำหรับผู้คุมสอบหลักและผู้ช่วยคุมสอบ",
+      "คู่มือการใช้งานแบบกระชับพร้อมภาพประกอบสำหรับผู้คุมสอบหลักและผู้ช่วยคุมสอบ",
     verifiedNote:
-      "อัปเดตให้ตรงกับ ExamQ v0.2.0 · ปรับปรุงการนำทางทุกขนาดหน้าจอ คิว FIFO และความปลอดภัยลิงก์เชิญ",
+      "อัปเดตให้ตรงกับ ExamQ v0.3.0 · รายการห้องเปิด รหัสห้อง 6 หลัก ตัวช่วยตั้งค่า และสิทธิ์จัดการคิวร่วมกัน",
     allRoles: "ทั้งหมด",
     roleLabels: {
-      all: "ทุกบทบาท",
-      controller: "ผู้คุมสอบหลัก (Controller)",
-      staff: "ผู้ช่วยคุมสอบ (Staff)",
+      all: "ทั้งหมด",
+      controller: "ผู้คุมหลัก",
+      staff: "ผู้ช่วย",
     },
-    tipLabel: "คำแนะนำวันสอบ",
-    printBtn: "พิมพ์ / บันทึก PDF",
+    tipLabel: "คำแนะนำ",
+    printBtn: "พิมพ์ / PDF",
     sections: [
       {
         id: "home-onboarding",
         role: "all",
         image: "/guide/01-home.png",
-        title: "1. หน้าหลักและการเข้าใช้งาน",
+        title: "1. หน้าหลักและรายการห้องสอบที่เปิดอยู่",
         subtitle:
-          "เริ่มห้องสอบใหม่ในฐานะผู้คุมสอบหลัก (Controller) หรือเข้าร่วมห้องสอบที่มีอยู่แล้วในฐานะผู้ช่วยคุมสอบ (Staff)",
+          "ดูห้องสอบที่เปิดอยู่ทั้งหมดแบบสด ใส่รหัสห้อง 6 หลัก สแกน QR หรือสร้างห้องใหม่ได้ทันที",
         steps: [
           {
             num: 1,
             color: "#0284c7",
-            action: "คลิก “ไทย” / “EN”",
-            detail:
-              "สลับภาษาของระบบระหว่างภาษาไทยและภาษาอังกฤษได้ตลอดเวลา ระบบจะจำค่าที่เลือกไว้ให้อัตโนมัติ",
+            action: "สลับภาษา (“ไทย” / “EN”) และโหมดมืด/สว่าง",
+            detail: "เลือกภาษาและธีมที่มุมขวาบนได้ตลอดเวลา",
           },
           {
             num: 2,
-            color: "#0284c7",
-            action: "คลิกไอคอนพระจันทร์ / พระอาทิตย์",
+            color: "#059669",
+            action: "ผู้คุมหลัก: แตะ “สร้างห้อง”",
             detail:
-              "สลับโหมดสว่าง (Light Mode) และโหมดมืด (Dark Mode) ให้เหมาะกับแสงในห้องสอบ",
+              "สร้างห้องสอบพร้อมรหัส 6 หลักถาวร และเปิดหน้าตั้งค่า 2 ขั้นตอน",
           },
           {
             num: 3,
-            color: "#059669",
-            action: "ผู้คุมสอบหลัก: คลิก “สร้างห้อง” (Create)",
+            color: "#2563eb",
+            action: "พิมพ์รหัสห้อง 6 หลัก หรือแตะไอคอนสแกน QR",
             detail:
-              "สร้างห้องสอบใหม่และเปิดหน้าจัดการของผู้คุมสอบหลัก ระบบจะเก็บสิทธิ์ผู้คุมสอบไว้ในเบราว์เซอร์และซ่อนรหัสออกจากแถบ URL อัตโนมัติ",
+              "พิมพ์รหัส 6 ตัวอักษร (แปลงเป็นตัวพิมพ์ใหญ่อัตโนมัติ) หรือแตะปุ่ม QR เพื่อสแกนจากหน้าจอผู้คุมหลัก",
           },
           {
             num: 4,
-            color: "#2563eb",
-            action: "ผู้ช่วย: คลิก “สแกน QR โค้ด”",
+            color: "#059669",
+            action: "หรือแตะ “เข้าห้อง” / “เปิด” จากรายการห้องที่เปิดอยู่",
             detail:
-              "เปิดหน้าต่างกล้องเพื่อสแกน QR โค้ดจากหน้าจอผู้คุมสอบหลักและเข้าสู่ห้องสอบทันที (กด Escape หรือปุ่มปิดเพื่อออก)",
-          },
-          {
-            num: 5,
-            color: "#2563eb",
-            action: "ผู้ช่วย: วางลิงก์เชิญแบบเต็ม",
-            detail:
-              "หากไม่สามารถใช้กล้องได้ ให้วางลิงก์เชิญผู้ช่วยแบบเต็ม (ที่มีรหัสเชิญ) ที่ได้รับจากผู้คุมสอบหลัก ระบบจะไม่รับรหัสห้องเปล่าที่ไม่มีรหัสเชิญเพื่อความปลอดภัย",
-          },
-          {
-            num: 6,
-            color: "#2563eb",
-            action: "ผู้ช่วย: คลิก “เข้าร่วม” (Join)",
-            detail:
-              "เข้าสู่หน้าลงชื่อผู้ช่วยคุมสอบของห้องนั้นๆ",
+              "รายการห้องรีเฟรชอัตโนมัติทุก 5 วินาที พร้อมสถานะเวลาสอบและจำนวนคิวชาย/หญิง",
           },
         ],
-        tip: "ผู้คุมสอบหลักควรกด “สร้างห้อง” เพียง 1 ครั้งต่อ 1 ห้องสอบ ส่วนผู้ช่วยคุมสอบให้ใช้ “สแกน QR โค้ด” หรือ “เข้าร่วม” ด้วยลิงก์เชิญแบบเต็มเท่านั้น ระบบจะบันทึกห้องสอบให้อัตโนมัติ หากปิดหน้าจอแล้วกลับมาหน้าหลักสามารถกด “เข้าห้องต่อ” ได้ทันที",
+        tip: "ห้องที่คุณเป็นผู้สร้างจะมีป้าย “ผู้คุมหลัก” สีเขียวเพื่อให้กดกลับเข้าห้องได้ในแตะเดียว",
       },
       {
         id: "controller-timer",
         role: "controller",
         image: "/guide/02-controller-timer.png",
-        title: "2. ตั้งเวลาสอบและช่วงงดขอเข้าห้องน้ำ",
+        title: "2. ตั้งค่าห้องใหม่ · ขั้นที่ 1 (ชื่อห้องและเวลาสอบ)",
         subtitle:
-          "กำหนดเวลาเริ่มสอบ ระยะเวลาสอบ และช่วงงดขอเข้าห้องน้ำอัตโนมัติ (ค่าเริ่มต้น: ช่วงต้น 30 นาที และช่วงท้าย 20 นาที)",
+          "ห้องสอบใหม่จะเปิดหน้าตั้งค่าโดยเฉพาะก่อนเข้าสู่หน้าดูแลคิว",
         steps: [
           {
             num: 1,
             color: "#0284c7",
-            action: "คลิก “เวลา” (Timer) บนแถบควบคุม (หรือ “ตั้งเวลาสอบ”)",
+            action: "ตั้งชื่อห้องสอบ (ไม่บังคับ)",
             detail:
-              "เปิดหรือปิดหน้าต่างตั้งค่าเวลาสอบ สามารถกด Escape หรือปุ่มปิดเพื่อพับเก็บได้",
+              "เช่น “ห้อง 302 · กายวิภาค” หากไม่กรอกระบบจะแสดงเป็น “ห้อง <รหัส>”",
           },
           {
             num: 2,
             color: "#059669",
-            action: "กำหนด “เวลาเริ่มสอบ”",
+            action: "เลือกวันที่ เวลาเริ่ม (หรือกด “ตอนนี้”) และเวลาสิ้นสุด",
             detail:
-              "เลือกวันและเวลาที่เริ่มทำการสอบ",
+              "ช่องวันที่และเวลาแยกชัดเจน และซิงค์กับระยะเวลาสอบอัตโนมัติ เมื่อปรับเวลาสิ้นสุด ระยะเวลาจะคำนวณตามทันที",
           },
           {
             num: 3,
             color: "#059669",
-            action: "หรือคลิก “ตั้งเริ่ม = ตอนนี้”",
-            detail:
-              "ปุ่มลัดตั้งเวลาเริ่มสอบให้ตรงกับเวลาปัจจุบันทันที พร้อมปุ่มลัดระยะเวลา 90m / 120m / 180m",
+            action: "เลื่อนแถบระยะเวลา หรือแตะ 60m / 90m / 120m / 180m",
+            detail: "ปรับระยะเวลาสอบได้ทั้งแบบลากสไลเดอร์ ปุ่มลัด หรือพิมพ์ตัวเลข",
           },
           {
             num: 4,
-            color: "#059669",
-            action: "กรอก “ระยะเวลา (นาที)”",
+            color: "#d97706",
+            action: "ลากแถบ “งดช่วงต้น” และ “งดช่วงท้าย”",
             detail:
-              "ระยะเวลาสอบทั้งหมดเป็นจำนวนเต็มนาที (เช่น 120 สำหรับสอบ 2 ชั่วโมง)",
+              "ปรับนาทีงดเข้าห้องน้ำ (ค่าเริ่มต้น 30 / 20 นาที) พร้อมดูแถบไทม์ไลน์อัปเดตสดขณะลาก",
           },
           {
             num: 5,
-            color: "#d97706",
-            action: "ปรับ “งดช่วงต้น (นาที)” และ “งดช่วงท้าย (นาที)”",
-            detail:
-              "กำหนดจำนวนนาทีแรก (ค่าเริ่มต้น 30) และนาทีสุดท้าย (ค่าเริ่มต้น 20) ที่งดรับคิวปกติ หากใส่ 0 คือไม่งด หรือกด “คืนค่า 30 / 20”",
-          },
-          {
-            num: 6,
             color: "#059669",
-            action: "คลิก “บันทึกเวลาสอบ”",
-            detail:
-              "บันทึกการตั้งค่าและซิงค์ไปยังทุกอุปกรณ์ทันที พร้อมอัปเดตแถบไทม์ไลน์สด",
+            action: "แตะ “ถัดไป”",
+            detail: "บันทึกชื่อห้องและเวลาสอบพร้อมกัน แล้วไปสู่ขั้นที่ 2 (แชร์ห้อง)",
           },
         ],
-        tip: "แถบไทม์ไลน์จะแสดงสีเหลืองอำพันในช่วงงดขอเข้าห้องน้ำ และเปลี่ยนเป็นสีเขียวเมื่อเปิดรับคิวปกติ",
+        tip: "สามารถกลับมาแก้ไขเวลาสอบได้ทุกเมื่อผ่านปุ่มไอคอนสไลเดอร์ที่มุมบนของหน้าดูแลคิว",
       },
       {
         id: "controller-share",
         role: "controller",
         image: "/guide/03-controller-share.png",
-        title: "3. เชิญผู้ช่วยคุมสอบและจัดการลิงก์",
+        title: "3. ตั้งค่าห้องใหม่ · ขั้นที่ 2 (QR และรหัส 6 หลัก)",
         subtitle:
-          "แชร์ QR โค้ดหรือลิงก์ให้ผู้ช่วยคุมสอบ เปลี่ยนลิงก์ใหม่เพื่อยกเลิกสิทธิ์เก่า และตรวจสอบรายชื่อผู้ช่วยที่เข้าห้องแล้ว",
+          "แสดง QR ขนาดใหญ่และรหัสห้อง 6 หลักที่อ่านง่ายโดยไม่ต้องโชว์ลิงก์ URL ยาวๆ",
         steps: [
           {
             num: 1,
-            color: "#0284c7",
-            action: "คลิก “QR” บนแถบควบคุม (หรือ “เชิญผู้ช่วย”)",
-            detail:
-              "เปิดการ์ดแชร์ลิงก์และ QR โค้ดสำหรับผู้ช่วยคุมสอบ",
+            color: "#2563eb",
+            action: "แสดง QR โค้ด (แตะเพื่อขยายเต็มจอ)",
+            detail: "ผู้ช่วยใช้กล้องมือถือหรือปุ่มสแกนหน้าหลักสแกนเข้าห้องได้ทันที",
           },
           {
             num: 2,
-            color: "#2563eb",
-            action: "ให้ผู้ช่วยสแกน QR โค้ด",
-            detail:
-              "ผู้ช่วยใช้กล้องมือถือหรือปุ่มสแกนหน้าหลักสแกน QR โค้ดนี้เพื่อเข้าห้องสอบได้ทันทีโดยไม่ต้องพิมพ์ลิงก์",
+            color: "#059669",
+            action: "บอกหรือคัดลอกรหัสห้อง 6 หลัก",
+            detail: "จัดรูปแบบให้อ่านง่าย (เช่น K7P · 9M2) พร้อมปุ่มคัดลอกในแตะเดียว",
           },
           {
             num: 3,
-            color: "#059669",
-            action: "คลิก “คัดลอก” (Copy)",
-            detail:
-              "คัดลอกลิงก์เชิญลงคลิปบอร์ดเพื่อส่งต่อทาง LINE หรือแชทกลุ่มคุมสอบ",
-          },
-          {
-            num: 4,
-            color: "#d97706",
-            action: "คลิก “ลิงก์ใหม่” (เปลี่ยนลิงก์เชิญใหม่)",
-            detail:
-              "สร้างรหัสเชิญใหม่และยกเลิกลิงก์รวมถึงสิทธิ์ผู้ช่วยเดิมทันที ผู้ช่วยที่อยู่ในห้องจะได้รับแจ้งเตือนให้สแกน QR ใหม่",
-          },
-          {
-            num: 5,
             color: "#7c3aed",
-            action: "คลิก “ขยาย QR” (หรือแตะที่รูป QR)",
+            action: "ดูจำนวนผู้เข้าร่วมสดแล้วแตะ “เริ่มดูแลคิว”",
             detail:
-              "เปิดหน้าต่าง QR ขนาดใหญ่เต็มตาเพื่อให้ผู้ช่วยที่อยู่ไกลสามารถสแกนได้สะดวก กด Escape หรือปุ่มปิดเพื่อออก",
+              "เข้าสู่หน้าจอจัดการคิว และสามารถเปิดหน้าต่าง QR ซ้ำได้จากไอคอน QR ด้านบน",
           },
         ],
-        tip: "เพื่อป้องกันการส่งต่อลิงก์โดยไม่ได้รับอนุญาต เบราว์เซอร์ของผู้ช่วยจะไม่เก็บรหัสเชิญไว้ มีเพียงผู้คุมสอบหลักที่แชร์หรือเปลี่ยนลิงก์ใหม่ได้",
       },
       {
         id: "staff-join",
         role: "staff",
         image: "/guide/04-staff-join.png",
-        title: "4. การลงชื่อเข้าห้องของผู้ช่วยคุมสอบ",
+        title: "4. ถามชื่อครั้งเดียว จำตลอดไป",
         subtitle:
-          "ผู้ช่วยคุมสอบกรอกชื่อหรือตำแหน่งแถวของตนเองเพียงครั้งเดียว เพื่อให้ทุกคิวที่ส่งระบุที่มาได้ชัดเจน",
+          "กรอกชื่อหรือแถวเพียงครั้งแรกครั้งเดียว ครั้งถัดไปหรือเมื่อปลดล็อกหน้าจอมือถือ ระบบจะเข้าห้องให้อัตโนมัติ",
         steps: [
           {
             num: 1,
-            color: "#0284c7",
-            action: "เลือกภาษา “ไทย” / “EN” (ถ้าต้องการ)",
+            color: "#2563eb",
+            action: "กรอกชื่อหรือแถวของคุณ (เฉพาะครั้งแรก)",
             detail:
-              "สามารถสลับภาษาได้ทั้งก่อนและหลังเข้าห้องสอบ",
+              "ระบบบันทึกชื่อไว้อย่างถาวรบนเครื่อง (localStorage + คุกกี้ 30 วัน + IndexedDB)",
           },
           {
             num: 2,
-            color: "#2563eb",
-            action: "กรอก “ชื่อหรือห้องสอบของคุณ” (เช่น “แถว A”)",
-            detail:
-              "ชื่อนี้จะแสดงกำกับอยู่ใต้เลขประจำตัวผู้เข้าสอบทุกครั้งที่คุณส่งคิวเข้าสู่ระบบ",
-          },
-          {
-            num: 3,
             color: "#059669",
-            action: "คลิก “เข้าร่วม” (Join)",
+            action: "แตะ “ถัดไป”",
             detail:
-              "ยืนยันตัวตนเข้าสู่ห้องสอบ ระบบจะจำสถานะไว้แม้รีเฟรชหน้าจอ",
+              "เข้าสู่หน้าคิวทันที และเมื่อเปิดห้องอื่นหรือรีเฟรชหน้าจอ ระบบจะล็อกอินเข้าให้โดยไม่ถามชื่อซ้ำ",
           },
         ],
-        tip: "หากลิงก์ไม่มีรหัสเชิญหรือผู้คุมสอบหลักเปลี่ยนลิงก์ใหม่ ระบบจะแสดงข้อความแจ้งเตือนพร้อมปุ่ม “ไปหน้าหลักเพื่อสแกน QR” เพื่อให้กลับเข้าห้องได้สะดวก",
+        tip: "ต้องการเปลี่ยนชื่อหรือแถวภายหลัง? แตะป้ายชื่อพร้อมไอคอนดินสอที่แถบด้านบนของห้อง",
       },
       {
         id: "queue-submit",
         role: "staff",
         image: "/guide/05-queue-submit.png",
-        title: "5. การส่งคำขอเข้าคิวห้องน้ำ",
+        title: "5. ลงคิวล่วงหน้าได้ตลอดเวลา และแถบสรุปคิวคู่",
         subtitle:
-          "ผู้ช่วยคุมสอบกรอกเลขประจำตัวผู้เข้าสอบและเลือกเพศ พร้อมแถบสรุปแบบแตะข้ามคิวและปุ่มพาเข้าห้องน้ำตามลำดับ FIFO",
+          "ทั้งผู้คุมหลักและผู้ช่วยสามารถเพิ่มผู้เข้าสอบลงคิวได้เสมอ แม้ยังอยู่ในช่วงงดเข้าห้องน้ำ",
         steps: [
           {
             num: 1,
             color: "#059669",
-            action: "ดูป้ายสถานะเวลาสอบ",
-            detail:
-              "สีเขียวคือเปิดรับคิวปกติ หากเป็นสีเหลืองอำพันแสดงว่าอยู่ในช่วงงดขอเข้าห้องน้ำ",
+            action: "ดูสถานะเวลาสอบและแถบไทม์ไลน์สด",
+            detail: "สีเขียวคือช่วงเปิดให้เข้าห้องน้ำ สีส้มอำพันคือช่วงงดปกติ",
           },
           {
             num: 2,
             color: "#2563eb",
-            action: "กรอก “เลขประจำตัวผู้เข้าสอบ”",
+            action: "เลือก ชาย (♂) / หญิง (♀) กรอกเลขผู้เข้าสอบ แล้วแตะ “เพิ่ม”",
             detail:
-              "พิมพ์เลขที่ผู้เข้าสอบ (สูงสุด 32 ตัวอักษร) ระบบจะป้องกันไม่ให้ส่งเลขที่ยังอยู่ในคิวซ้ำ",
+              "เพิ่มลงคิวรอได้แม้ยังไม่ถึงเวลาเข้าห้องน้ำ โดยระบบจะแสดงข้อความแจ้งสั้นๆ “ยังไม่ถึงเวลาเข้าห้องน้ำ — เพิ่มลงคิวรอไว้แล้ว”",
           },
           {
             num: 3,
-            color: "#2563eb",
-            action: "เลือก “ชาย” หรือ “หญิง”",
-            detail:
-              "แยกคิวชายและหญิงอิสระจากกัน (เข้าห้องน้ำได้พร้อมกันสูงสุดเพศละ 1 คน)",
-          },
-          {
-            num: 4,
-            color: "#059669",
-            action: "คลิก “ส่งเข้าคิว” (Submit)",
-            detail:
-              "เพิ่มผู้เข้าสอบเข้าสู่คิวรอและซิงค์ไปยังหน้าจอผู้คุมสอบหลักและผู้ช่วยทุกคนทันที",
-          },
-          {
-            num: 5,
             color: "#7c3aed",
-            action: "แตะแถบสรุปคิวชาย-หญิง + ปุ่มพาเข้าห้องน้ำตามลำดับ FIFO",
+            action: "ดูแถบสรุปคิวชาย-หญิงพร้อมกัน",
             detail:
-              "เห็นสถานะห้องน้ำชายและหญิงพร้อมคิวถัดไปคู่กัน และแตะการ์ดเพื่อเลื่อนไปยังคิวนั้นทันที ผู้ช่วยสามารถกดเข้าห้องน้ำ (→) ได้เฉพาะคิวลำดับที่ 1 (“คิวถัดไป”) กด “กลับแล้ว” และกด “ย้อนกลับ” รายการล่าสุดของตนเองได้ (การย้ายลำดับและลบคิวสงวนสิทธิ์เฉพาะผู้คุมสอบหลัก)",
+              "เห็นผู้ที่อยู่ในห้องน้ำ คิวถัดไป และจำนวนคนรอของทั้งสองฝั่ง แตะเพื่อเลื่อนไปยังคิวนั้นได้ทันที",
           },
         ],
       },
       {
         id: "controller-queue",
-        role: "controller",
+        role: "all",
         image: "/guide/06-controller-queue.png",
-        title: "6. การจัดการคิวสด (ผู้คุมห้อง)",
+        title: "6. จัดการคิวร่วมกัน (เข้า / กลับ / แก้ไข / ยกเลิก) และเรียงลำดับ",
         subtitle:
-          "กดให้ผู้เข้าสอบเข้าห้องน้ำ กดรับกลับเพื่อแจ้งเตือนคิวถัดไป จัดลำดับคิว หรือเพิ่มคิวกรณีฉุกเฉิน",
+          "ผู้ช่วยและผู้คุมหลักทุกคนกดเข้า กลับ แก้ไข และยกเลิกได้ ส่วนปุ่มเลื่อนลำดับสงวนไว้เฉพาะผู้คุมหลัก",
         steps: [
           {
             num: 1,
-            color: "#d97706",
-            action: "ดูช่อง “กำลังเข้าห้องน้ำ”",
+            color: "#059669",
+            action: "แตะ “เข้า” (→) เพื่อส่งผู้เข้าสอบเข้าห้องน้ำ",
             detail:
-              "แสดงเลขประจำตัวผู้เข้าสอบที่อยู่ในห้องน้ำชาย/หญิงขณะนั้น หรือแสดง “ว่าง” เมื่อไม่มีคนเข้า",
+              "ช่วงเปิดปกติจะเข้าได้ทันที หากอยู่ในช่วงงด ระบบจะขึ้นแถบถามยืนยันสั้นๆ (“ยังไม่ถึงเวลาเข้าห้องน้ำ — ยืนยันให้เข้า”)",
           },
           {
             num: 2,
             color: "#059669",
-            action: "คลิก “กลับแล้ว” (Mark Returned)",
+            action: "แตะ “กลับแล้ว” (✓) เมื่อผู้เข้าสอบกลับมา",
             detail:
-              "บันทึกว่าผู้เข้าสอบกลับเข้าห้องสอบแล้ว ทำให้ห้องน้ำว่าง และส่งแจ้งเตือน “คิวถัดไป” ไปยังทุกเครื่องทันที",
+              "ปล่อยห้องน้ำให้ว่างและแจ้งเตือนคิวถัดไปทุกเครื่อง ผู้เข้าสอบสามารถขอเข้าซ้ำได้ไม่จำกัดครั้ง (แสดงป้าย ×2 / ×3 อัตโนมัติ)",
           },
           {
             num: 3,
             color: "#2563eb",
-            action: "คลิกปุ่มเข้าห้องน้ำ (→)",
+            action: "แตะไอคอนดินสอ (แก้ไข) หรือ × (ยกเลิก)",
             detail:
-              "เรียกผู้เข้าสอบที่รอคิวอยู่ให้เข้าห้องน้ำ (กดได้เมื่อห้องน้ำของเพศนั้นว่างอยู่เท่านั้น) โดยคิวลำดับที่ 1 จะถูกเน้นเด่นให้กดได้เร็ว",
+              "แก้เลขผู้เข้าสอบหรือสลับเพศชาย/หญิงได้ทันทีในแถว หรือยกเลิกคิวที่รออยู่",
           },
           {
             num: 4,
             color: "#7c3aed",
-            action: "คลิกเลื่อนขึ้น (↑) / เลื่อนลง (↓)",
-            detail:
-              "ปรับลำดับคิวรอได้ทันทีเมื่อมีกรณีเร่งด่วน",
-          },
-          {
-            num: 5,
-            color: "#dc2626",
-            action: "คลิกไอคอนถังขยะ (นำออก)",
-            detail:
-              "ลบผู้เข้าสอบออกจากคิวรอ (เช่น กรณีผู้เข้าสอบเปลี่ยนใจไม่เข้าห้องน้ำแล้ว)",
-          },
-          {
-            num: 6,
-            color: "#0284c7",
-            action: "เพิ่มด่วน “กรณีพิเศษ” (Override) และ “เพิ่มเข้าคิว”",
-            detail:
-              "ผู้คุมสอบหลักสามารถเพิ่มผู้เข้าสอบได้ตลอดเวลา เปิดสวิตช์ “กรณีพิเศษ” ในช่วงงดปกติเพื่ออนุญาตกรณีฉุกเฉิน แล้วกด “เพิ่มเข้าคิว”",
+            action: "เฉพาะผู้คุมหลัก: ปุ่มเลื่อนขึ้น (↑) / เลื่อนลง (↓)",
+            detail: "มีเฉพาะผู้คุมหลักเท่านั้นที่ปรับลำดับคิวรอได้",
           },
         ],
       },
@@ -746,118 +568,85 @@ export const GUIDE_CONTENT: Record<Locale, GuideBundle> = {
         id: "alerts-push",
         role: "all",
         image: "/guide/07-alerts-push.png",
-        title: "7. การแจ้งเตือนคิวถัดไป แจ้งเตือนหน้าจอล็อก และการเปลี่ยนผู้ช่วย",
+        title: "7. การแจ้งเตือนแบบเงียบเปิดอัตโนมัติ และเมนูกระดิ่ง",
         subtitle:
-          "ออกแบบให้เงียบเหมาะกับห้องสอบเป็นค่าเริ่มต้น: แสดงแถบเด่นพร้อมสั่นเบาๆ ในแท็บ และเปิด Push หน้าจอล็อกเพิ่มได้",
+          "แจ้งเตือนเปิดให้อัตโนมัติโดยไม่ต้องตั้งค่าเพิ่ม — แสดงแถบเด่นและสั่น (ไม่มีเสียงดังรบกวนห้องสอบเป็นค่าเริ่มต้น)",
         steps: [
           {
             num: 1,
             color: "#059669",
-            action: "แถบแจ้งเตือน “คิวถัดไป · ชาย / หญิง”",
+            action: "แถบ “คิวถัดไป” และปุ่ม “รับทราบ”",
             detail:
-              "แสดงขึ้นอัตโนมัติทุกเครื่องเมื่อห้องน้ำว่างและมีคิวรอ พร้อมสั่นเบาๆ บนมือถือที่รองรับ (ไม่ส่งเสียงดังรบกวนห้องสอบอัตโนมัติ) และแสดงตัวเลข “(1) Next” บนชื่อแท็บ",
+              "แสดงอัตโนมัติเมื่อห้องน้ำว่างและมีคนรอ แตะ “รับทราบ” เพื่อบอกทุกคนว่าคุณกำลังดูแลคิวนี้อยู่",
           },
           {
             num: 2,
-            color: "#059669",
-            action: "คลิก “รับทราบ” (หรือ “×” เพื่อปิดเฉพาะเครื่องนี้)",
-            detail:
-              "กด “รับทราบ” เพื่อประกาศ “รับเรื่องโดย [ชื่อของคุณ]” ให้ผู้ช่วยทุกคนเห็นตรงกัน ส่วนปุ่ม “×” ใช้ซ่อนแถบเฉพาะหน้าจอเครื่องของคุณเท่านั้น",
-          },
-          {
-            num: 3,
             color: "#2563eb",
-            action: "ใช้ปุ่มกระดิ่งปิดเสียง แถบสถานะแจ้งเตือน และ “กันจอดับ”",
+            action: "แตะไอคอนกระดิ่งเพื่อปรับการแจ้งเตือน",
             detail:
-              "กดกระดิ่งปิด/เปิดเสียงเพื่อคุมการสั่นและแจ้งเตือนในแท็บ หากเปิดใช้ Web Push บน HTTPS จะมีปุ่มกระดิ่ง Push ป้ายสถานะ “แจ้งเตือน:” ปุ่ม “ทดสอบแจ้งเตือนหน้าจอล็อก” และปุ่ม “กันจอดับ”",
-          },
-          {
-            num: 4,
-            color: "#7c3aed",
-            action: "คลิกป้ายชื่อผู้ช่วย → “ยืนยัน” เพื่อเปลี่ยนผู้ช่วย",
-            detail:
-              "ระบบจะแสดงแถบยืนยัน “เปลี่ยนผู้ช่วย?” เพื่อป้องกันการกดหลุดโดยไม่ได้ตั้งใจ และเตือนชัดเจนหากเครื่องนั้นต้องสแกน QR หรือใช้ลิงก์เชิญเพื่อกลับเข้าห้องใหม่",
+              "ปิด/เปิดแถบเตือนและสั่น เปิดเสียงเตือนเสริม (ปิดไว้เป็นค่าเริ่มต้น) หรือกดทดสอบ Push หน้าจอล็อก",
           },
         ],
-        tip: "สำหรับ iPhone (iOS 16.4 ขึ้นไป): กด แชร์ → เพิ่มไปยังหน้าจอโฮม แล้วเปิด ExamQ จากไอคอนบนหน้าจอโฮมก่อนเปิดแจ้งเตือนและกด “ทดสอบแจ้งเตือนหน้าจอล็อก” (ดูคำแนะนำซ้ำได้จากปุ่ม “วิธีตั้งค่า iPhone”)",
+        tip: "สำหรับ iPhone (iOS 16.4+): แตะ แชร์ → เพิ่มไปยังหน้าจอโฮม แล้วเปิด ExamQ จากไอคอนบนหน้าจอโฮมเพื่อรับแจ้งเตือนหน้าจอล็อก (ไม่ต้องใช้โหมดกันจอดับอีกต่อไป)",
       },
       {
         id: "reset-sync",
         role: "controller",
         image: "/guide/08-reset-sync.png",
-        title: "8. ย้อนกลับ (Undo), ส่งออก CSV และจัดการห้องสอบ",
+        title: "8. ย้อนกลับ แก้ชื่อห้อง ส่งออก CSV และจัดการห้องสอบ",
         subtitle:
-          "ปุ่มย้อนกลับอยู่บนแถบควบคุมด้านบน ส่วนการส่งออก CSV และการล้าง/ปิดห้องแยกไว้อย่างปลอดภัยในส่วนจัดการห้องสอบด้านล่าง",
+          "ปุ่มย้อนกลับและแก้ชื่อห้องอยู่ที่แถบด้านบน ส่วนปุ่มล้างคิวและปิดห้องแยกไว้อย่างปลอดภัยด้านล่าง",
         steps: [
           {
             num: 1,
             color: "#7c3aed",
-            action: "คลิก “ย้อนกลับ” (Undo) บนแถบควบคุมด้านบน",
-            detail:
-              "ย้อนกลับการกดเข้า ออก ลบ หรือจัดลำดับคิวล่าสุดได้ทันที (ผู้ช่วยจะเห็นปุ่ม “ย้อนกลับ” บนแถบของตนเมื่อเพิ่งกดเข้า/ออกด้วยเช่นกัน)",
+            action: "แตะย้อนกลับ (↩) ที่แถบด้านบน",
+            detail: "ย้อนกลับการกดเข้า กลับ แก้ไข ยกเลิก หรือเลื่อนลำดับล่าสุดได้ทันที",
           },
           {
             num: 2,
-            color: "#059669",
-            action: "เลื่อนลงส่วนจัดการห้องสอบ → คลิก “ส่งออก CSV”",
-            detail:
-              "ดาวน์โหลดไฟล์ CSV (UTF-8 รองรับภาษาไทยใน Excel และป้องกันสูตรอันตราย) พร้อมเวลาสอบ รายชื่อผู้ช่วย และบันทึกเวลาเข้า-ออกของทุกคน",
+            color: "#0284c7",
+            action: "แตะไอคอนดินสอข้างชื่อห้อง",
+            detail: "แก้ไขชื่อห้องได้ทันที อัปเดตตรงกันทั้งหน้าหลักและทุกเครื่อง",
           },
           {
             num: 3,
-            color: "#dc2626",
-            action: "คลิก “ล้างข้อมูลคิว” → “ยืนยันล้างคิว” (หรือ “บังคับล้าง”)",
-            detail:
-              "แยกไว้ด้านล่างคิวเพื่อป้องกันการกดพลาด ใช้ล้างคิวสำหรับสอบวิชาถัดไปโดยผู้ช่วยยังอยู่ในห้องเดิม หากยังมีคนอยู่ในห้องน้ำระบบจะแสดงชื่อและให้กด “บังคับล้าง”",
+            color: "#059669",
+            action: "แตะ “ส่งออก CSV” ด้านล่างคิว",
+            detail: "ดาวน์โหลดบันทึกเวลาเข้า-ออกและระยะเวลาเป็นไฟล์ CSV พร้อมเปิดใน Excel",
           },
           {
             num: 4,
-            color: "#0284c7",
-            action: "คลิก “คู่มือ” (Guide) บนแถบด้านบนสุด (หรือท้ายหน้า)",
+            color: "#dc2626",
+            action: "“ล้างคิว” และ “ปิดห้อง” (ยืนยัน 2 ขั้นตอน)",
             detail:
-              "เปิดคู่มือการใช้งาน 2 ภาษานี้ได้จากทุกหน้า พร้อมตัวกรองบทบาทและเมนูข้ามหัวข้อ",
-          },
-          {
-            num: 5,
-            color: "#e11d48",
-            action: "คลิก “ปิดห้อง” → “ยืนยันลบห้อง”",
-            detail:
-              "ลบห้องสอบออกจากระบบทันทีเมื่อสอบเสร็จ (และระบบจะลบให้อัตโนมัติหลังไม่มีการใช้งานครบ 24 ชม.)",
+              "แยกไว้ด้านล่างเพื่อป้องกันการเผลอกด โดยแถบยืนยันจะเปิดด้านล่างโดยไม่ขยับปุ่มอื่น",
           },
         ],
-        tip: "ทุกห้องสอบจะหมดอายุและถูกลบอัตโนมัติหลังไม่มีการใช้งานครบ 24 ชั่วโมง แนะนำให้กด “ส่งออก CSV” เก็บไว้ก่อนกดล้างข้อมูลคิวหรือปิดห้อง",
+        tip: "ควรส่งออก CSV ก่อนล้างคิวหรือปิดห้อง ห้องที่ไม่มีการใช้งานจะถูกลบอัตโนมัติหลัง 24 ชั่วโมง",
       },
       {
         id: "resume-session",
         role: "all",
         image: "/guide/09-resume-session.png",
-        title: "9. บันทึกห้องสอบอัตโนมัติและเข้าห้องต่อใน 1 คลิก",
+        title: "9. กลับเข้าห้องสอบเดิมและล้างสิทธิ์บนเครื่องใช้ร่วมกัน",
         subtitle:
-          "ไม่ต้องกังวลหากเผลอปิดแท็บหรือออกจากหน้าสอบ ทั้งผู้คุมสอบหลักและผู้ช่วยจะถูกบันทึกสิทธิ์ไว้ให้อัตโนมัติ",
+          "เปิดดูรายการห้องที่หน้าหลักเพื่อกลับเข้าห้องได้ในแตะเดียว หรือล้างสิทธิ์ที่บันทึกไว้เมื่อใช้เครื่องสาธารณะ",
         steps: [
           {
             num: 1,
-            color: "#0284c7",
-            action: "ตรวจสอบบทบาทและรหัสห้องที่บันทึกไว้",
-            detail:
-              "แสดงสถานะว่าเป็นผู้คุมสอบหลัก (Controller) หรือผู้ช่วย (Staff พร้อมชื่อแถว) และรหัสห้องสอบ",
+            color: "#059669",
+            action: "สังเกตป้าย “ผู้คุมหลัก” สีเขียวแล้วแตะ “เปิด”",
+            detail: "ห้องที่คุณสร้างจะถูกเน้นไว้ให้กลับเข้าโหมดผู้คุมหลักได้ทันที",
           },
           {
             num: 2,
-            color: "#059669",
-            action: "คลิก “เข้าห้องต่อ” (Resume)",
-            detail:
-              "กลับเข้าสู่หน้าจัดการคิวเดิมได้ทันทีโดยไม่ต้องกรอกชื่อหรือสแกน QR ใหม่",
-          },
-          {
-            num: 3,
             color: "#dc2626",
-            action: "คลิก “×” (ลบรายการห้องสอบที่บันทึกไว้)",
+            action: "แตะ “×” ท้ายแถวห้องเพื่อล้างสิทธิ์บนเครื่องนี้",
             detail:
-              "ลบทางลัดออกจากหน้าหลักพร้อมล้างสิทธิ์ผู้คุมสอบและโทเคนผู้ช่วยของห้องนั้นออกจากเบราว์เซอร์ทันที เหมาะสำหรับเครื่องที่ใช้ร่วมกัน",
+              "ลบรหัสผู้คุมหลักและสิทธิ์ผู้ช่วยของห้องนั้นออกจากเบราว์เซอร์ (เหมาะสำหรับแท็บเล็ตที่ใช้ร่วมกัน)",
           },
         ],
-        tip: "หากห้องที่บันทึกไว้หมดอายุหรือถูกลบไปแล้ว หน้าเว็บจะแสดงข้อความ “ไม่พบห้องสอบ” พร้อมปุ่ม “หน้าหลัก” และลบทางลัดเก่าออกให้อัตโนมัติ",
       },
     ],
   },

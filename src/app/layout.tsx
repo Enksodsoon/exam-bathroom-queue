@@ -29,7 +29,7 @@ const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('examq_the
 
 export const metadata: Metadata = {
   title: "ExamQ · Bathroom Queue",
-  description: "Minimal live exam bathroom queue coordination.",
+  description: "Real-time exam hall bathroom queue coordination.",
   authors: [{ name: "Piyakawin Sodsoon", url: "https://github.com/Enksodsoon" }],
   creator: "Piyakawin Sodsoon",
   appleWebApp: {
@@ -60,10 +60,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh bg-[#F4F7FA] font-sans text-slate-900 transition-colors selection:bg-emerald-200/60 dark:bg-[#0B1120] dark:text-slate-100 dark:selection:bg-emerald-500/30">
+      <body className="min-h-dvh bg-[#F7F8F9] font-sans text-[#111318] transition-colors selection:bg-emerald-200/70 dark:bg-[#0E1015] dark:text-[#F4F5F7] dark:selection:bg-emerald-500/30">
         <a
           href="#main-content"
-          className="fixed -top-24 left-3 z-50 inline-flex min-h-[44px] items-center rounded-full bg-slate-900 px-4 text-xs font-semibold text-white opacity-0 focus:top-3 focus:opacity-100 focus:ring-2 focus:ring-slate-400 focus:outline-none dark:bg-slate-100 dark:text-slate-900"
+          className="fixed -top-24 left-3 z-50 inline-flex min-h-[44px] items-center rounded-lg bg-zinc-900 px-4 text-xs font-semibold text-white opacity-0 focus:top-3 focus:opacity-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:bg-zinc-100 dark:text-zinc-950"
         >
           Skip to main content
         </a>

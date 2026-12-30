@@ -7,26 +7,120 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --surface-canvas: #f7f8f9;
+  --surface-panel: #ffffff;
+  --surface-subtle: #f1f3f5;
+  --border-hairline: #e4e7ec;
+  --ink-primary: #111318;
+  --ink-secondary: #525866;
+}
+
+html.dark {
+  --surface-canvas: #0e1015;
+  --surface-panel: #161922;
+  --surface-subtle: #1d222e;
+  --border-hairline: #262b36;
+  --ink-primary: #f4f5f7;
+  --ink-secondary: #98a2b3;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #f4f7fa;
-    color: #0f172a;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-tap-highlight-color: transparent;
-  }
-
-  html.dark body {
-    background-color: #0b1120;
-    color: #f1f5f9;
   }
 
   button:not(:disabled),
   a[href] {
     touch-action: manipulation;
+  }
+}
+
+/* Tactile custom slider for exam duration & no-toilet bands */
+input[type="range"].examq-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: #e4e7ec;
+  outline: none;
+  cursor: pointer;
+}
+
+html.dark input[type="range"].examq-slider {
+  background: #2b3140;
+}
+
+input[type="range"].examq-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #111318;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform 140ms var(--ease-out-ui), background-color 140ms var(--ease-out-ui);
+}
+
+html.dark input[type="range"].examq-slider::-webkit-slider-thumb {
+  background: #f4f5f7;
+  border-color: #161922;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+input[type="range"].examq-slider:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+input[type="range"].examq-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
+}
+
+input[type="range"].examq-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #111318;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+}
+
+html.dark input[type="range"].examq-slider::-moz-range-thumb {
+  background: #f4f5f7;
+  border-color: #161922;
+}
+
+/* Crisp popover entrance */
+.examq-popover {
+  transition: opacity 150ms var(--ease-out-ui), transform 150ms var(--ease-out-ui);
+  transform-origin: top right;
+}
+
+@starting-style {
+  .examq-popover {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+.examq-modal {
+  transition: opacity 180ms var(--ease-out-ui), transform 180ms var(--ease-out-ui);
+  transform-origin: center;
+}
+
+@starting-style {
+  .examq-modal {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
 

@@ -7,9 +7,10 @@ import { CloseIcon, QrIcon } from "./Icons";
 
 interface HomeQrScannerProps {
   onJoin: (path: string) => void;
+  iconOnly?: boolean;
 }
 
-export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
+export function HomeQrScanner({ onJoin, iconOnly = false }: HomeQrScannerProps) {
   const { t } = useAppPreferences();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -55,7 +56,7 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
         if (!container) return;
         const focusables = Array.from(
           container.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
           ),
         );
         if (focusables.length <= 1) {
@@ -66,17 +67,11 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         if (event.shiftKey) {
-          if (
-            document.activeElement === first ||
-            !container.contains(document.activeElement)
-          ) {
+          if (document.activeElement === first || !container.contains(document.activeElement)) {
             event.preventDefault();
             last.focus();
           }
-        } else if (
-          document.activeElement === last ||
-          !container.contains(document.activeElement)
-        ) {
+        } else if (document.activeElement === last || !container.contains(document.activeElement)) {
           event.preventDefault();
           first.focus();
         }
@@ -102,7 +97,6 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
     }
 
     try {
-      // Request video directly from the user's tap. Never ask for the microphone.
       const media = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: { ideal: "environment" } },
@@ -136,7 +130,7 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
           const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const code = decode(image.data, image.width, image.height, { inversionAttempts: "dontInvert" });
           if (code?.data) {
-            const path = resolveExamJoinPath(code.data, window.location.origin, true);
+            const path = resolveExamJoinPath(code.data, window.location.origin, false);
             if (path) {
               stop();
               setOpen(false);
@@ -154,24 +148,35 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
       if (current !== attempt.current) return;
       stop();
       setReady(false);
-      setMessage(error instanceof Error && error.name === "NotAllowedError"
-        ? t.qrScannerBlocked
-        : t.qrScannerNoCamera);
+      setMessage(
+        error instanceof Error && error.name === "NotAllowedError"
+          ? t.qrScannerBlocked
+          : t.qrScannerNoCamera,
+      );
     }
   }
 
   return (
-    <div>
+    <>
       <button
         ref={launch}
         type="button"
+        data-testid="home-qr-scan-button"
         aria-expanded={open}
         aria-controls={open ? "home-qr-scanner" : undefined}
-        onClick={() => open ? close() : void start()}
-        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-sky-800 px-4 text-sm font-semibold text-white hover:bg-sky-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500"
+        aria-label={t.scanQrCode}
+        title={t.scanQrCode}
+        onClick={() => (open ? close() : void start())}
+        className={
+          iconOnly
+            ? "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-[background-color,border-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            : "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-[background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+        }
       >
-        <QrIcon className="h-4 w-4" /> {t.scanQrCode}
+        <QrIcon className="h-4 w-4 shrink-0" />
+        {!iconOnly && <span>{t.scanQrCode}</span>}
       </button>
+
       {open && (
         <div
           id="home-qr-scanner"
@@ -180,15 +185,15 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
           aria-label={t.scannerModalTitle}
           data-testid="qr-scanner-modal"
           onClick={close}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-xs"
         >
           <section
             ref={dialogRef}
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full max-w-md flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+            className="examq-modal flex w-full max-w-md flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#161922]"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
                 {t.scannerModalTitle}
               </h2>
               <button
@@ -197,13 +202,13 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
                 onClick={close}
                 aria-label={t.closeQrScanner}
                 title={t.closeQrScanner}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-800 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl bg-slate-950">
+            <div className="relative overflow-hidden rounded-lg bg-zinc-950">
               <video
                 ref={video}
                 muted
@@ -214,12 +219,12 @@ export function HomeQrScanner({ onJoin }: HomeQrScannerProps) {
               />
             </div>
 
-            <p role="status" className="text-center text-sm text-slate-700 dark:text-slate-300">
+            <p role="status" className="text-center text-xs font-medium text-zinc-600 dark:text-zinc-300">
               {message}
             </p>
           </section>
         </div>
       )}
-    </div>
+    </>
   );
 }
