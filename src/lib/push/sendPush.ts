@@ -1,6 +1,11 @@
 import { sendNotification, setVapidDetails } from "web-push";
 import type { ExamSession, PushSubscriptionRecord } from "@/lib/domain/types";
 import { prunePushSubscriptions } from "@/lib/domain/queue";
+import {
+  classifyPushStatusCategory,
+  recordOpsEvent,
+  type OpsErrorCategory,
+} from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
 let vapidConfiguredForKey: string | null = null;
@@ -41,10 +46,22 @@ export async function sendNextStudentPushNotifications(
   }
 
   const subs = session.pushSubscriptions ?? [];
-  if (subs.length === 0 || !ensureVapidConfigured()) {
+  if (subs.length === 0) {
+    return { attempted: 0, sent: 0, expiredPruned: 0, failed: 0 };
+  }
+  if (!ensureVapidConfigured()) {
+    recordOpsEvent({
+      event: "push.delivery",
+      domain: "notification",
+      op: "push.next_alert",
+      outcome: "skipped",
+      errorCategory: "PUSH_UNCONFIGURED",
+      counts: { attempted: subs.length, sent: 0, expiredPruned: 0, failed: 0 },
+    });
     return { attempted: 0, sent: 0, expiredPruned: 0, failed: 0 };
   }
 
+  const startedAt = Date.now();
   const payload = JSON.stringify({
     title: "ExamQ · Queue updated",
     body: "A student is ready. Tap to open the queue.",
@@ -55,6 +72,7 @@ export async function sendNextStudentPushNotifications(
   const expiredEndpoints: string[] = [];
   let sent = 0;
   let failed = 0;
+  let lastFailureCategory: OpsErrorCategory = "NONE";
 
   await Promise.allSettled(
     subs.map(async (sub) => {
@@ -77,13 +95,7 @@ export async function sendNextStudentPushNotifications(
           expiredEndpoints.push(sub.endpoint);
         } else {
           failed += 1;
-          console.error("[examq/push] Failed to send push notification", {
-            sessionId,
-            actorKey: sub.actorKey,
-            seq: alert.seq,
-            statusCode,
-            error: err instanceof Error ? err.message : String(err),
-          });
+          lastFailureCategory = classifyPushStatusCategory(statusCode);
         }
       }
     }),
@@ -100,6 +112,26 @@ export async function sendNextStudentPushNotifications(
     }
   }
 
+  recordOpsEvent({
+    event: "push.delivery",
+    domain: "notification",
+    op: "push.next_alert",
+    outcome: failed > 0 ? "degraded" : "ok",
+    errorCategory:
+      failed > 0
+        ? lastFailureCategory
+        : expiredEndpoints.length > 0
+          ? "PUSH_EXPIRED"
+          : "NONE",
+    durationMs: Date.now() - startedAt,
+    counts: {
+      attempted: subs.length,
+      sent,
+      expiredPruned: expiredEndpoints.length,
+      failed,
+    },
+  });
+
   return {
     attempted: subs.length,
     sent,
@@ -111,9 +143,23 @@ export async function sendNextStudentPushNotifications(
 export async function sendTestPushNotification(
   sessionId: string,
   sub: PushSubscriptionRecord,
-): Promise<{ sent: boolean; reason?: string }> {
+): Promise<{ sent: boolean; reason?: string; category?: OpsErrorCategory }> {
+  const startedAt = Date.now();
   if (!ensureVapidConfigured()) {
-    return { sent: false, reason: "VAPID keys not configured on server." };
+    recordOpsEvent({
+      event: "push.delivery",
+      domain: "notification",
+      op: "push.test",
+      outcome: "error",
+      errorCategory: "PUSH_UNCONFIGURED",
+      durationMs: Date.now() - startedAt,
+      counts: { attempted: 1, sent: 0, expiredPruned: 0, failed: 1 },
+    });
+    return {
+      sent: false,
+      reason: "VAPID keys not configured on server.",
+      category: "PUSH_UNCONFIGURED",
+    };
   }
 
   const payload = JSON.stringify({
@@ -132,6 +178,14 @@ export async function sendTestPushNotification(
       payload,
       { TTL: 300, urgency: "high" },
     );
+    recordOpsEvent({
+      event: "push.delivery",
+      domain: "notification",
+      op: "push.test",
+      outcome: "ok",
+      durationMs: Date.now() - startedAt,
+      counts: { attempted: 1, sent: 1, expiredPruned: 0, failed: 0 },
+    });
     return { sent: true };
   } catch (err) {
     const statusCode =
@@ -145,14 +199,31 @@ export async function sendTestPushNotification(
           result: null,
         }))
         .catch(() => {});
-      return { sent: false, reason: "Push subscription expired." };
+      recordOpsEvent({
+        event: "push.delivery",
+        domain: "notification",
+        op: "push.test",
+        outcome: "degraded",
+        errorCategory: "PUSH_EXPIRED",
+        durationMs: Date.now() - startedAt,
+        counts: { attempted: 1, sent: 0, expiredPruned: 1, failed: 0 },
+      });
+      return {
+        sent: false,
+        reason: "Push subscription expired.",
+        category: "PUSH_EXPIRED",
+      };
     }
-    console.error("[examq/push] Failed to send test push notification", {
-      sessionId,
-      actorKey: sub.actorKey,
-      statusCode,
-      error: err instanceof Error ? err.message : String(err),
+    const category = classifyPushStatusCategory(statusCode);
+    recordOpsEvent({
+      event: "push.delivery",
+      domain: "notification",
+      op: "push.test",
+      outcome: "error",
+      errorCategory: category,
+      durationMs: Date.now() - startedAt,
+      counts: { attempted: 1, sent: 0, expiredPruned: 0, failed: 1 },
     });
-    return { sent: false, reason: "Push delivery failed." };
+    return { sent: false, reason: "Push delivery failed.", category };
   }
 }

@@ -5,6 +5,7 @@ import {
   verifyActorAuth,
 } from "@/lib/api/http";
 import { applyUndo, toSessionSnapshot } from "@/lib/domain";
+import { recordOpsEvent, type OpsRole } from "@/lib/observability";
 import { sendNextStudentPushNotifications } from "@/lib/push/sendPush";
 import { getSessionStore } from "@/lib/storage";
 
@@ -14,6 +15,8 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
+  let role: OpsRole = "anonymous";
   try {
     const { id } = await context.params;
     const store = getSessionStore();
@@ -21,6 +24,7 @@ export async function POST(
       id,
       (current) => {
         const actor = verifyActorAuth(request, current);
+        role = actor.role;
         const actorKey =
           actor.role === "controller"
             ? "controller"
@@ -40,8 +44,22 @@ export async function POST(
     await sendNextStudentPushNotifications(id, session, prevAlertSeq);
 
     const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
+    recordOpsEvent({
+      event: "api.op",
+      domain: "queue",
+      op: "queue.undo",
+      outcome: "ok",
+      role,
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ snapshot }, 200);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "queue",
+      op: "queue.undo",
+      startedAt,
+      role,
+    });
   }
 }

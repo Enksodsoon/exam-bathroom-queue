@@ -7,6 +7,11 @@ import {
 } from "@/lib/api/http";
 import { readJsonBody, validateEntryActionBody } from "@/lib/api/validation";
 import { applyEntryAction, toSessionSnapshot } from "@/lib/domain";
+import {
+  recordOpsEvent,
+  type OpsOperation,
+  type OpsRole,
+} from "@/lib/observability";
 import { sendNextStudentPushNotifications } from "@/lib/push/sendPush";
 import { getSessionStore } from "@/lib/storage";
 
@@ -16,16 +21,26 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string; entryId: string }> },
 ) {
+  const startedAt = Date.now();
+  let role: OpsRole = "anonymous";
+  let op: OpsOperation = "queue.enter";
   try {
     const { id, entryId } = await context.params;
     const body = await readJsonBody(request);
     const actionInput = validateEntryActionBody(body);
+    op =
+      actionInput.action === "return"
+        ? "queue.return"
+        : actionInput.action === "remove"
+          ? "queue.remove"
+          : "queue.enter";
 
     const store = getSessionStore();
     const { session, result: { prevAlertSeq, includeInvite } } = await store.mutate(
       id,
       (current) => {
         const actor = verifyActorAuth(request, current);
+        role = actor.role;
         if (actor.role === "staff") {
           if (actionInput.action === "remove" || actionInput.override) {
             throw new ApiHttpError(
@@ -58,8 +73,22 @@ export async function POST(
     await sendNextStudentPushNotifications(id, session, prevAlertSeq);
 
     const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
+    recordOpsEvent({
+      event: "api.op",
+      domain: "queue",
+      op,
+      outcome: "ok",
+      role,
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ snapshot }, 200);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "queue",
+      op,
+      startedAt,
+      role,
+    });
   }
 }

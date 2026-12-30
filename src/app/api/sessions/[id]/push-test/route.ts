@@ -8,6 +8,7 @@ import {
 import { enforceRateLimit } from "@/lib/api/rateLimit";
 import { readJsonBody } from "@/lib/api/validation";
 import { sendTestPushNotification } from "@/lib/push/sendPush";
+import { recordOpsEvent, type OpsRole } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,8 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
+  let role: OpsRole = "anonymous";
   try {
     const limited = await enforceRateLimit(request, {
       bucket: "push-test",
@@ -39,6 +42,7 @@ export async function POST(
     }
 
     const actor = verifyActorAuth(request, session);
+    role = actor.role;
     const actorKey =
       actor.role === "controller" ? "controller" : `staff:${actor.staffId}`;
 
@@ -55,11 +59,35 @@ export async function POST(
 
     const outcome = await sendTestPushNotification(id, sub);
     if (!outcome.sent) {
+      recordOpsEvent({
+        event: "api.op",
+        domain: "notification",
+        op: "push.test",
+        outcome: "error",
+        role,
+        status: 502,
+        errorCategory: outcome.category ?? "PUSH_NETWORK",
+        durationMs: Date.now() - startedAt,
+      });
       return apiJson({ ok: false, error: outcome.reason ?? "Failed" }, 502);
     }
 
+    recordOpsEvent({
+      event: "api.op",
+      domain: "notification",
+      op: "push.test",
+      outcome: "ok",
+      role,
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ ok: true }, 200);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "notification",
+      op: "push.test",
+      startedAt,
+      role,
+    });
   }
 }

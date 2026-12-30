@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/http";
 import { readJsonBody, validateSubmitEntryBody } from "@/lib/api/validation";
 import { submitStudent, toSessionSnapshot } from "@/lib/domain";
+import { recordOpsEvent, type OpsRole } from "@/lib/observability";
 import { sendNextStudentPushNotifications } from "@/lib/push/sendPush";
 import { getSessionStore } from "@/lib/storage";
 
@@ -17,6 +18,8 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
+  let role: OpsRole = "anonymous";
   try {
     const { id } = await context.params;
     const body = await readJsonBody(request);
@@ -33,6 +36,7 @@ export async function POST(
         verifyControllerKey(current.controllerKey, providedControllerKey);
       }
       const actor = verifyActorAuth(request, current);
+      role = actor.role;
       const nowMs = Date.now();
       const next = submitStudent(
         current,
@@ -59,8 +63,22 @@ export async function POST(
     await sendNextStudentPushNotifications(id, session, prevAlertSeq);
 
     const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
+    recordOpsEvent({
+      event: "api.op",
+      domain: "queue",
+      op: "queue.submit",
+      outcome: "ok",
+      role,
+      status: 201,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ entry, snapshot }, 201);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "queue",
+      op: "queue.submit",
+      startedAt,
+      role,
+    });
   }
 }

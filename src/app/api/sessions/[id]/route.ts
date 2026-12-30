@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/http";
 import { parseSinceVersion } from "@/lib/api/validation";
 import { evaluateExamWindow, toSessionSnapshot } from "@/lib/domain";
+import { recordOpsEvent, type OpsRole } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
+  let role: OpsRole = "anonymous";
   try {
     const { id } = await context.params;
     const sinceVersion = parseSinceVersion(
@@ -30,6 +33,7 @@ export async function GET(
     }
 
     const actor = verifyActorAuth(request, session);
+    role = actor.role;
 
     const nowMs = Date.now();
     if (sinceVersion !== null && sinceVersion === session.version) {
@@ -37,6 +41,15 @@ export async function GET(
         session.examConfig,
         nowMs,
       );
+      recordOpsEvent({
+        event: "api.op",
+        domain: "sync",
+        op: "session.get",
+        outcome: "unchanged",
+        role,
+        status: 200,
+        durationMs: Date.now() - startedAt,
+      });
       return apiJson(
         {
           unchanged: true,
@@ -50,6 +63,15 @@ export async function GET(
     }
 
     const snapshot = toSessionSnapshot(session, nowMs, { includeInvite: actor.role === "controller" });
+    recordOpsEvent({
+      event: "api.op",
+      domain: "sync",
+      op: "session.get",
+      outcome: "ok",
+      role,
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson(
       {
         unchanged: false,
@@ -58,7 +80,12 @@ export async function GET(
       200,
     );
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "sync",
+      op: "session.get",
+      startedAt,
+      role,
+    });
   }
 }
 
@@ -66,6 +93,7 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
   try {
     const { id } = await context.params;
     const providedKey = requireControllerKeyHeader(request);
@@ -76,8 +104,22 @@ export async function DELETE(
     }
     verifyControllerKey(session.controllerKey, providedKey);
     await store.delete(id);
+    recordOpsEvent({
+      event: "api.op",
+      domain: "queue",
+      op: "session.delete",
+      outcome: "ok",
+      role: "controller",
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ ok: true }, 200);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "queue",
+      op: "session.delete",
+      startedAt,
+      role: "controller",
+    });
   }
 }

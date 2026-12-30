@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { TRANSLATIONS, type Locale } from "@/lib/i18n/translations";
+import { recordClientFailure } from "./opsTelemetry";
 
 type PushErrorCode =
   | "pushUnsupported"
@@ -227,6 +228,11 @@ export function usePushNotifications(
         : errorState.raw;
 
   const hasAuth = Boolean(auth.controllerKey || auth.staffToken);
+  const telemetryRole = auth.controllerKey
+    ? "controller"
+    : auth.staffToken
+      ? "staff"
+      : "home";
 
   useEffect(() => {
     if (!supported) {
@@ -278,6 +284,7 @@ export function usePushNotifications(
         }
       } catch {
         // Ignore SW init errors on unsupported contexts (e.g. non-HTTPS non-localhost)
+        recordClientFailure("swRegisterError", { role: telemetryRole });
       }
     }
 
@@ -300,10 +307,12 @@ export function usePushNotifications(
   const enablePush = useCallback(async (): Promise<boolean> => {
     setErrorState(null);
     if (!supported) {
+      recordClientFailure("pushUnsupported", { role: telemetryRole });
       setErrorState({ code: "pushUnsupported" });
       return false;
     }
     if (!vapidConfigured) {
+      recordClientFailure("pushUnsupported", { role: telemetryRole });
       setErrorState({ code: "pushNotConfigured" });
       return false;
     }
@@ -321,6 +330,7 @@ export function usePushNotifications(
       setPermissionOverride(nextPermission);
 
       if (nextPermission !== "granted") {
+        recordClientFailure("pushDenied", { role: telemetryRole });
         setIsSubscribed(false);
         setErrorState({
           code:
@@ -349,6 +359,7 @@ export function usePushNotifications(
       setIsSubscribed(true);
       return true;
     } catch (err) {
+      recordClientFailure("pushSubscribeError", { role: telemetryRole });
       setIsSubscribed(false);
       if (err instanceof PushCodeError) {
         setErrorState({ code: err.code });
@@ -361,7 +372,15 @@ export function usePushNotifications(
     } finally {
       setIsBusy(false);
     }
-  }, [auth, hasAuth, sessionId, supported, vapidConfigured, vapidPublicKey]);
+  }, [
+    auth,
+    hasAuth,
+    sessionId,
+    supported,
+    telemetryRole,
+    vapidConfigured,
+    vapidPublicKey,
+  ]);
 
   const disablePush = useCallback(async (): Promise<void> => {
     setErrorState(null);
@@ -389,6 +408,7 @@ export function usePushNotifications(
       }
       setIsSubscribed(false);
     } catch (err) {
+      recordClientFailure("pushSubscribeError", { role: telemetryRole });
       if (err instanceof PushCodeError) {
         setErrorState({ code: err.code });
       } else if (err instanceof Error && err.message) {
@@ -399,7 +419,7 @@ export function usePushNotifications(
     } finally {
       setIsBusy(false);
     }
-  }, [auth, hasAuth, sessionId, supported]);
+  }, [auth, hasAuth, sessionId, supported, telemetryRole]);
 
   const togglePush = useCallback(async (): Promise<void> => {
     if (isSubscribed) {
@@ -450,6 +470,7 @@ export function usePushNotifications(
       setTestState("sent");
       return true;
     } catch (err) {
+      recordClientFailure("pushTestError", { role: telemetryRole });
       setTestState("error");
       if (err instanceof PushCodeError) {
         setErrorState({ code: err.code });
@@ -460,7 +481,7 @@ export function usePushNotifications(
       }
       return false;
     }
-  }, [auth, hasAuth, sessionId, supported, vapidConfigured]);
+  }, [auth, hasAuth, sessionId, supported, telemetryRole, vapidConfigured]);
 
   const pilotStatus: PushPilotStatus =
     !supported || !vapidConfigured || permission === "denied"

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AlertInfo, SessionSnapshot } from "@/lib/domain/types";
+import { recordClientFailure } from "./opsTelemetry";
 
 export interface ExamqAlertStats {
   audioAlertCount: number;
@@ -269,6 +270,7 @@ export function useNextStudentAlert(
         osc1.stop(startAt + 0.37);
         return true;
       } catch {
+        recordClientFailure("audioAlertError");
         return false;
       }
     },
@@ -279,11 +281,12 @@ export function useNextStudentAlert(
     if (typeof document === "undefined") {
       return;
     }
+    const baseTitle = sessionId
+      ? `Session ${sessionId} · ExamQ`
+      : "ExamQ · Bathroom Queue";
     const unacked =
       alertState.activeAlert && !alertState.activeAlert.acknowledgedBy;
-    document.title = unacked
-      ? `(1) Next · ExamQ`
-      : "ExamQ · Bathroom Queue";
+    document.title = unacked ? `(1) Next · ExamQ` : baseTitle;
     const nav = navigator as unknown as {
       setAppBadge?: (count?: number) => Promise<void>;
       clearAppBadge?: () => Promise<void>;
@@ -293,7 +296,7 @@ export function useNextStudentAlert(
     } else {
       void nav.clearAppBadge?.().catch(() => {});
     }
-  }, [alertState.activeAlert]);
+  }, [alertState.activeAlert, sessionId]);
 
   useEffect(() => {
     if (typeof window === "undefined") {

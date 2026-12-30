@@ -7,6 +7,7 @@ import {
 } from "@/lib/api/http";
 import { readJsonBody, validateReorderBody } from "@/lib/api/validation";
 import { reorderQueuedEntry, toSessionSnapshot } from "@/lib/domain";
+import { recordOpsEvent } from "@/lib/observability";
 import { sendNextStudentPushNotifications } from "@/lib/push/sendPush";
 import { getSessionStore } from "@/lib/storage";
 
@@ -16,6 +17,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
   try {
     const { id } = await context.params;
     const providedKey = requireControllerKeyHeader(request);
@@ -36,8 +38,22 @@ export async function POST(
     await sendNextStudentPushNotifications(id, session, prevAlertSeq);
 
     const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite: true });
+    recordOpsEvent({
+      event: "api.op",
+      domain: "queue",
+      op: "queue.reorder",
+      outcome: "ok",
+      role: "controller",
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ snapshot }, 200);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "queue",
+      op: "queue.reorder",
+      startedAt,
+      role: "controller",
+    });
   }
 }

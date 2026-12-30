@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { recordClientFailure } from "./opsTelemetry";
 
 interface WakeLockSentinelLike {
   released: boolean;
@@ -40,6 +41,7 @@ export function useWakeLock() {
       });
       return true;
     } catch {
+      recordClientFailure("wakeLockError");
       setActive(false);
       return false;
     }

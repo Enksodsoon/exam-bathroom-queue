@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
+import packageJson from "./package.json";
+
+const rawCommitSha = process.env.VERCEL_GIT_COMMIT_SHA?.trim() ?? "";
+const safeReleaseSha = /^[a-f0-9]{7,40}$/i.test(rawCommitSha)
+  ? rawCommitSha.slice(0, 7).toLowerCase()
+  : "local";
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION: packageJson.version,
+    NEXT_PUBLIC_RELEASE_SHA: safeReleaseSha,
+  },
   async headers() {
     return [
       {

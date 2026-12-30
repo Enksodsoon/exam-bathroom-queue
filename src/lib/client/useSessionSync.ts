@@ -10,6 +10,7 @@ import {
   type GetSessionResponse,
   type RequestAuth,
 } from "./api";
+import { recordClientFailure } from "./opsTelemetry";
 
 const VISIBLE_POLL_MS = 1200;
 const HIDDEN_POLL_MS = 5000;
@@ -230,6 +231,7 @@ export function useSessionSync(
   const initialNotFound = options?.initialNotFound ?? false;
   const controllerKey = options?.auth?.controllerKey ?? null;
   const staffToken = options?.auth?.staffToken ?? null;
+  const telemetryRole = controllerKey ? "controller" : staffToken ? "staff" : "home";
   const shouldSync = enabled && !initialNotFound;
 
   const [state, setState] = useState<SyncState>({
@@ -319,6 +321,8 @@ export function useSessionSync(
     let inFlight = false;
     let pendingPoll = false;
     let consecutiveErrors = 0;
+    let errorBurstStartedAt: number | null = null;
+    let reportedStaleForBurst = false;
 
     const channelName = `examq_session_${sessionId}`;
     let channel: BroadcastChannel | null = null;
@@ -392,6 +396,8 @@ export function useSessionSync(
           return;
         }
         consecutiveErrors = 0;
+        errorBurstStartedAt = null;
+        reportedStaleForBurst = false;
 
         if (!res.unchanged) {
           commitSnapshot(res.snapshot, "poll");
@@ -422,6 +428,7 @@ export function useSessionSync(
           return;
         }
         if (err instanceof ApiClientError && err.status === 404) {
+          recordClientFailure("syncNotFound", { role: telemetryRole });
           stopped = true;
           if (timerId !== null) {
             window.clearTimeout(timerId);
@@ -442,6 +449,7 @@ export function useSessionSync(
           err instanceof ApiClientError &&
           (err.status === 401 || err.status === 403)
         ) {
+          recordClientFailure("syncAuthExpired", { role: telemetryRole });
           stopped = true;
           if (timerId !== null) {
             window.clearTimeout(timerId);
@@ -459,6 +467,22 @@ export function useSessionSync(
           return;
         }
         consecutiveErrors += 1;
+        const now = Date.now();
+        if (errorBurstStartedAt === null) {
+          errorBurstStartedAt = now;
+        }
+        const outageMs = now - errorBurstStartedAt;
+        recordClientFailure("syncError", {
+          role: telemetryRole,
+          durationMs: outageMs,
+        });
+        if (!reportedStaleForBurst && outageMs >= STALE_THRESHOLD_MS) {
+          reportedStaleForBurst = true;
+          recordClientFailure("syncStale", {
+            role: telemetryRole,
+            durationMs: outageMs,
+          });
+        }
         const message =
           err instanceof Error ? err.message : "Failed to sync session";
         setState((prev) => ({
@@ -519,7 +543,14 @@ export function useSessionSync(
         channelRef.current = null;
       }
     };
-  }, [sessionId, commitSnapshot, shouldSync, controllerKey, staffToken]);
+  }, [
+    sessionId,
+    commitSnapshot,
+    shouldSync,
+    controllerKey,
+    staffToken,
+    telemetryRole,
+  ]);
 
   const refreshNow = useCallback(() => {
     pollTriggerRef.current?.();

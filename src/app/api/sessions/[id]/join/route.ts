@@ -8,6 +8,7 @@ import {
 import { enforceRateLimit } from "@/lib/api/rateLimit";
 import { readJsonBody, validateJoinBody } from "@/lib/api/validation";
 import { joinStaff, toSessionSnapshot } from "@/lib/domain";
+import { recordOpsEvent } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
   try {
     const limited = await enforceRateLimit(request, {
       bucket: "join-session",
@@ -52,6 +54,15 @@ export async function POST(
     });
 
     const snapshot = toSessionSnapshot(session, Date.now());
+    recordOpsEvent({
+      event: "api.op",
+      domain: "auth",
+      op: "session.join",
+      outcome: "ok",
+      role: "staff",
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson(
       {
         staffId: result.staff.id,
@@ -62,6 +73,11 @@ export async function POST(
       200,
     );
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "auth",
+      op: "session.join",
+      startedAt,
+      role: "staff",
+    });
   }
 }

@@ -7,6 +7,7 @@ import {
 } from "@/lib/api/http";
 import { readJsonBody } from "@/lib/api/validation";
 import { acknowledgeAlert, toSessionSnapshot } from "@/lib/domain";
+import { recordOpsEvent, type OpsRole } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,8 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
+  let role: OpsRole = "anonymous";
   try {
     const { id } = await context.params;
     const body = await readJsonBody(request);
@@ -30,6 +33,7 @@ export async function POST(
     const store = getSessionStore();
     const { session, result: includeInvite } = await store.mutate(id, (current) => {
       const actor = verifyActorAuth(request, current);
+      role = actor.role;
       const actorKey =
         actor.role === "controller" ? "controller" : `staff:${actor.staffId}`;
       const label =
@@ -47,8 +51,22 @@ export async function POST(
     });
 
     const snapshot = toSessionSnapshot(session, Date.now(), { includeInvite });
+    recordOpsEvent({
+      event: "api.op",
+      domain: "notification",
+      op: "alert.ack",
+      outcome: "ok",
+      role,
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ snapshot }, 200);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "notification",
+      op: "alert.ack",
+      startedAt,
+      role,
+    });
   }
 }

@@ -5,7 +5,21 @@ import {
   type DomainErrorCode,
   type WindowStatus,
 } from "@/lib/domain";
+import {
+  classifyErrorCategory,
+  recordOpsEvent,
+  type OpsDomain,
+  type OpsOperation,
+  type OpsRole,
+} from "@/lib/observability";
 import { StorageError, type StorageErrorCode } from "@/lib/storage";
+
+export interface ApiLogContext {
+  readonly domain: OpsDomain;
+  readonly op: OpsOperation;
+  readonly startedAt: number;
+  readonly role?: OpsRole;
+}
 
 export class ApiHttpError extends Error {
   public readonly status: number;
@@ -72,8 +86,26 @@ function mapStorageErrorStatus(code: StorageErrorCode): number {
   }
 }
 
-export function handleApiError(err: unknown): NextResponse {
+export function handleApiError(
+  err: unknown,
+  logCtx?: ApiLogContext,
+): NextResponse {
+  const emitErrorLog = (status: number) => {
+    if (!logCtx) return;
+    recordOpsEvent({
+      event: "api.op",
+      domain: logCtx.domain,
+      op: logCtx.op,
+      outcome: "error",
+      role: logCtx.role,
+      status,
+      errorCategory: classifyErrorCategory(err),
+      durationMs: Date.now() - logCtx.startedAt,
+    });
+  };
+
   if (err instanceof ApiHttpError) {
+    emitErrorLog(err.status);
     return apiJson(
       {
         error: err.message,
@@ -88,6 +120,8 @@ export function handleApiError(err: unknown): NextResponse {
   }
 
   if (err instanceof DomainError) {
+    const status = mapDomainErrorStatus(err.code);
+    emitErrorLog(status);
     return apiJson(
       {
         error: err.message,
@@ -97,20 +131,23 @@ export function handleApiError(err: unknown): NextResponse {
           : {}),
         ...(err.details !== undefined ? { details: err.details } : {}),
       },
-      mapDomainErrorStatus(err.code),
+      status,
     );
   }
 
   if (err instanceof StorageError) {
+    const status = mapStorageErrorStatus(err.code);
+    emitErrorLog(status);
     return apiJson(
       {
         error: err.message,
         code: err.code,
       },
-      mapStorageErrorStatus(err.code),
+      status,
     );
   }
 
+  emitErrorLog(500);
   return apiJson(
     {
       error: "Internal server error",

@@ -350,6 +350,19 @@ describe("Consecutive Return-to-Ready Web Push Dispatch Integration", () => {
         healthyEndpoint,
       ]);
       expect(errorSpy).toHaveBeenCalledTimes(1);
+      const loggedLine = String(errorSpy.mock.calls[0]?.[0] ?? "");
+      const parsedLog = JSON.parse(loggedLine) as Record<string, unknown>;
+      expect(parsedLog).toMatchObject({
+        schema: "examq.ops.v1",
+        level: "error",
+        event: "push.delivery",
+        op: "push.next_alert",
+        errorCategory: "PUSH_HTTP_4XX",
+        counts: { attempted: 3, sent: 1, expiredPruned: 1, failed: 1 },
+      });
+      expect(loggedLine).not.toContain(created.sessionId);
+      expect(loggedLine).not.toContain(failingEndpoint);
+      expect(loggedLine).not.toContain("Bad VAPID");
 
       // Direct call returns accurate PushDeliverySummary
       const summary = await sendNextStudentPushNotifications(

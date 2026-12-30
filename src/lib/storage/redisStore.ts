@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import type { ExamSession } from "@/lib/domain";
+import { classifyErrorCategory, recordOpsEvent } from "@/lib/observability";
 import {
   assertValidSessionId,
   parseStoredSession,
@@ -97,6 +98,7 @@ export class UpstashRedisSessionStore implements SessionStore {
   }
 
   async ping(): Promise<void> {
+    const startedAt = Date.now();
     let timer: ReturnType<typeof setTimeout> | null = null;
     try {
       await Promise.race([
@@ -108,6 +110,25 @@ export class UpstashRedisSessionStore implements SessionStore {
           );
         }),
       ]);
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "storage.ping",
+        outcome: "ok",
+        storage: "upstash-redis",
+        durationMs: Date.now() - startedAt,
+      });
+    } catch (err) {
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "storage.ping",
+        outcome: "error",
+        storage: "upstash-redis",
+        errorCategory: "STORAGE_UNAVAILABLE",
+        durationMs: Date.now() - startedAt,
+      });
+      throw err;
     } finally {
       if (timer !== null) {
         clearTimeout(timer);
@@ -149,6 +170,7 @@ export class UpstashRedisSessionStore implements SessionStore {
     sessionId: string,
     mutator: SessionMutator<T>,
   ): Promise<MutateResult<T>> {
+    const startedAt = Date.now();
     const key = this.keyFor(sessionId);
 
     for (let attempt = 0; attempt < this.maxRetries; attempt += 1) {
@@ -159,13 +181,33 @@ export class UpstashRedisSessionStore implements SessionStore {
 
       const { session: nextSession, result } = mutator(current);
       if (nextSession === current) {
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.mutate",
+          outcome: "unchanged",
+          storage: "upstash-redis",
+          retries: attempt,
+          durationMs: Date.now() - startedAt,
+        });
         return { session: current, result };
       }
       if (nextSession.version !== current.version + 1) {
-        throw new StorageError(
+        const err = new StorageError(
           "CORRUPT_DATA",
           "Session mutations must advance the version by exactly one",
         );
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.mutate",
+          outcome: "error",
+          storage: "upstash-redis",
+          retries: attempt,
+          errorCategory: classifyErrorCategory(err),
+          durationMs: Date.now() - startedAt,
+        });
+        throw err;
       }
       const status = await this.redis.eval<[number, string, number], number>(
         CAS_LUA_SCRIPT,
@@ -178,22 +220,53 @@ export class UpstashRedisSessionStore implements SessionStore {
       );
 
       if (status === 1) {
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.mutate",
+          outcome: "ok",
+          storage: "upstash-redis",
+          retries: attempt,
+          durationMs: Date.now() - startedAt,
+        });
         return { session: nextSession, result };
       }
       if (status === -1) {
         throw new StorageError("NOT_FOUND", `Session '${sessionId}' not found`);
       }
       if (status === -2) {
-        throw new StorageError(
+        const err = new StorageError(
           "CORRUPT_DATA",
           `Stored session '${sessionId}' is corrupt`,
         );
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.mutate",
+          outcome: "error",
+          storage: "upstash-redis",
+          retries: attempt,
+          errorCategory: "STORAGE_CORRUPT",
+          durationMs: Date.now() - startedAt,
+        });
+        throw err;
       }
       if (status !== 0) {
-        throw new StorageError(
+        const err = new StorageError(
           "CORRUPT_DATA",
           `Unexpected CAS result code '${String(status)}' for session '${sessionId}'`,
         );
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.mutate",
+          outcome: "error",
+          storage: "upstash-redis",
+          retries: attempt,
+          errorCategory: "STORAGE_CORRUPT",
+          durationMs: Date.now() - startedAt,
+        });
+        throw err;
       }
 
       if (attempt + 1 < this.maxRetries) {
@@ -203,6 +276,16 @@ export class UpstashRedisSessionStore implements SessionStore {
       }
     }
 
+    recordOpsEvent({
+      event: "storage.op",
+      domain: "storage",
+      op: "storage.mutate",
+      outcome: "error",
+      storage: "upstash-redis",
+      retries: this.maxRetries,
+      errorCategory: "STORAGE_CONFLICT",
+      durationMs: Date.now() - startedAt,
+    });
     throw new StorageError(
       "CONFLICT",
       `Concurrent update conflict on session '${sessionId}' after ${this.maxRetries} attempts`,

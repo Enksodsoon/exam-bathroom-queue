@@ -4,11 +4,13 @@ import { apiJson, handleApiError } from "@/lib/api/http";
 import { enforceRateLimit } from "@/lib/api/rateLimit";
 import { readJsonBody } from "@/lib/api/validation";
 import { createSession, toSessionSnapshot } from "@/lib/domain";
+import { recordOpsEvent } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  const startedAt = Date.now();
   try {
     const limited = await enforceRateLimit(request, {
       bucket: "create-session",
@@ -30,6 +32,16 @@ export async function POST(request: NextRequest) {
     const created = await store.create(session);
     const snapshot = toSessionSnapshot(created, nowMs, { includeInvite: true });
 
+    recordOpsEvent({
+      event: "api.op",
+      domain: "queue",
+      op: "session.create",
+      outcome: "ok",
+      role: "controller",
+      status: 201,
+      durationMs: Date.now() - startedAt,
+    });
+
     return apiJson(
       {
         sessionId: created.id,
@@ -41,6 +53,11 @@ export async function POST(request: NextRequest) {
       201,
     );
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "queue",
+      op: "session.create",
+      startedAt,
+      role: "controller",
+    });
   }
 }

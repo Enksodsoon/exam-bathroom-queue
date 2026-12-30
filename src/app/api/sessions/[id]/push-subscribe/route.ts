@@ -11,6 +11,7 @@ import {
   removePushSubscription,
   upsertPushSubscription,
 } from "@/lib/domain/queue";
+import { recordOpsEvent, type OpsRole } from "@/lib/observability";
 import { getSessionStore } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,8 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
+  let role: OpsRole = "anonymous";
   try {
     const limited = await enforceRateLimit(request, {
       bucket: "push-subscribe",
@@ -74,6 +77,7 @@ export async function POST(
     const store = getSessionStore();
     await store.mutate(id, (current) => {
       const actor = verifyActorAuth(request, current);
+      role = actor.role;
       const actorKey =
         actor.role === "controller" ? "controller" : `staff:${actor.staffId}`;
       const nextSession = upsertPushSubscription(
@@ -88,9 +92,23 @@ export async function POST(
       return { session: nextSession, result: null };
     });
 
+    recordOpsEvent({
+      event: "api.op",
+      domain: "notification",
+      op: "push.subscribe",
+      outcome: "ok",
+      role,
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ ok: true }, 200);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "notification",
+      op: "push.subscribe",
+      startedAt,
+      role,
+    });
   }
 }
 
@@ -98,6 +116,8 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const startedAt = Date.now();
+  let role: OpsRole = "anonymous";
   try {
     const limited = await enforceRateLimit(request, {
       bucket: "push-subscribe",
@@ -119,14 +139,29 @@ export async function DELETE(
     const store = getSessionStore();
     await store.mutate(id, (current) => {
       const actor = verifyActorAuth(request, current);
+      role = actor.role;
       const actorKey =
         actor.role === "controller" ? "controller" : `staff:${actor.staffId}`;
       const nextSession = removePushSubscription(current, endpoint, actorKey);
       return { session: nextSession, result: null };
     });
 
+    recordOpsEvent({
+      event: "api.op",
+      domain: "notification",
+      op: "push.unsubscribe",
+      outcome: "ok",
+      role,
+      status: 200,
+      durationMs: Date.now() - startedAt,
+    });
     return apiJson({ ok: true }, 200);
   } catch (err) {
-    return handleApiError(err);
+    return handleApiError(err, {
+      domain: "notification",
+      op: "push.unsubscribe",
+      startedAt,
+      role,
+    });
   }
 }

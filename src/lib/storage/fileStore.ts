@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { ExamSession } from "@/lib/domain";
+import { recordOpsEvent } from "@/lib/observability";
 import {
   assertValidSessionId,
   parseStoredSession,
@@ -259,6 +260,7 @@ export class FileSessionStore implements SessionStore {
     sessionId: string,
     mutator: SessionMutator<T>,
   ): Promise<MutateResult<T>> {
+    const startedAt = Date.now();
     const targetPath = this.sessionPath(sessionId);
 
     return this.withSessionLock(sessionId, async () => {
@@ -279,21 +281,55 @@ export class FileSessionStore implements SessionStore {
             `Session '${sessionId}' not found`,
           );
         }
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.mutate",
+          outcome: "error",
+          storage: "file",
+          errorCategory: "STORAGE_UNAVAILABLE",
+          durationMs: Date.now() - startedAt,
+        });
         throw err;
       }
 
       const current = parseStoredSession(raw);
       const { session: nextSession, result } = mutator(current);
       if (nextSession === current) {
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.mutate",
+          outcome: "unchanged",
+          storage: "file",
+          durationMs: Date.now() - startedAt,
+        });
         return { session: current, result };
       }
       if (nextSession.version !== current.version + 1) {
+        recordOpsEvent({
+          event: "storage.op",
+          domain: "storage",
+          op: "storage.mutate",
+          outcome: "error",
+          storage: "file",
+          errorCategory: "STORAGE_CORRUPT",
+          durationMs: Date.now() - startedAt,
+        });
         throw new StorageError(
           "CORRUPT_DATA",
           "Session mutations must advance the version by exactly one",
         );
       }
       await this.writeAtomic(targetPath, current.id, nextSession);
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "storage.mutate",
+        outcome: "ok",
+        storage: "file",
+        durationMs: Date.now() - startedAt,
+      });
       return { session: nextSession, result };
     });
   }

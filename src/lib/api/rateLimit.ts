@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { recordOpsEvent } from "@/lib/observability";
 
 export interface RateLimitOptions {
   bucket: string;
@@ -127,6 +128,15 @@ export async function checkRateLimit(
     });
 
     if (!res.ok) {
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "rate_limit.check",
+        outcome: "degraded",
+        storage: "upstash-redis",
+        status: res.status,
+        errorCategory: "STORAGE_UNAVAILABLE",
+      });
       return {
         allowed: true,
         remaining: params.limit,
@@ -137,6 +147,14 @@ export async function checkRateLimit(
     const data = (await res.json()) as Array<{ result?: unknown }>;
     const count = Number(data?.[0]?.result ?? 1);
     if (!Number.isFinite(count)) {
+      recordOpsEvent({
+        event: "storage.op",
+        domain: "storage",
+        op: "rate_limit.check",
+        outcome: "degraded",
+        storage: "upstash-redis",
+        errorCategory: "STORAGE_CORRUPT",
+      });
       return {
         allowed: true,
         remaining: params.limit,
@@ -157,6 +175,14 @@ export async function checkRateLimit(
     };
   } catch {
     // Fail open so transient Redis issues never block an active exam hall.
+    recordOpsEvent({
+      event: "storage.op",
+      domain: "storage",
+      op: "rate_limit.check",
+      outcome: "degraded",
+      storage: "upstash-redis",
+      errorCategory: "STORAGE_UNAVAILABLE",
+    });
     return {
       allowed: true,
       remaining: params.limit,
@@ -178,6 +204,16 @@ export async function enforceRateLimit(
   if (result.allowed) {
     return null;
   }
+
+  // Never log client IP or request identifiers.
+  recordOpsEvent({
+    event: "api.op",
+    domain: "auth",
+    op: "rate_limit.check",
+    outcome: "rate_limited",
+    status: 429,
+    errorCategory: "RATE_LIMITED",
+  });
 
   return NextResponse.json(
     {
