@@ -93,7 +93,7 @@ export function ControllerDashboard({
   const { locale, t } = useAppPreferences();
   const router = useRouter();
   const [activeDrawer, setActiveDrawer] = useState<ActiveDrawer>(null);
-  const push = usePushNotifications(sessionId, { controllerKey });
+  const push = usePushNotifications(sessionId, { controllerKey }, locale);
   const timerBtnRef = useRef<HTMLButtonElement | null>(null);
   const qrBtnRef = useRef<HTMLButtonElement | null>(null);
   const staffBtnRef = useRef<HTMLButtonElement | null>(null);

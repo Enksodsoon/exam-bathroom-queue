@@ -80,9 +80,13 @@ export function StaffView({
     clearedSeq: number;
     text: string;
   } | null>(null);
-  const push = usePushNotifications(sessionId, {
-    staffToken: staffIdentity.staffToken,
-  });
+  const push = usePushNotifications(
+    sessionId,
+    {
+      staffToken: staffIdentity.staffToken,
+    },
+    locale,
+  );
 
   if (!snapshot) {
     return (

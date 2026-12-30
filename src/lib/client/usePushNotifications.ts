@@ -1,6 +1,34 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { TRANSLATIONS, type Locale } from "@/lib/i18n/translations";
+
+type PushErrorCode =
+  | "pushUnsupported"
+  | "pushNotConfigured"
+  | "pushJoinFirst"
+  | "pushDeniedError"
+  | "pushDismissedError"
+  | "pushIncompleteSubscription"
+  | "pushEnableFailed"
+  | "pushDisableFailed"
+  | "pushTestNotReady"
+  | "pushTestAllowFirst"
+  | "pushTestNotSubscribed"
+  | "pushTestFailed";
+
+type PushErrorState =
+  | { code: PushErrorCode }
+  | { raw: string }
+  | null;
+
+class PushCodeError extends Error {
+  readonly code: PushErrorCode;
+  constructor(code: PushErrorCode) {
+    super(TRANSLATIONS.en[code]);
+    this.code = code;
+  }
+}
 
 export interface PushAuth {
   controllerKey?: string | null;
@@ -120,7 +148,7 @@ async function syncSubscriptionToServer(
   const p256dh = json.keys?.p256dh;
   const authKey = json.keys?.auth;
   if (!endpoint || !p256dh || !authKey) {
-    throw new Error("Browser returned an incomplete push subscription.");
+    throw new PushCodeError("pushIncompleteSubscription");
   }
 
   const res = await fetch(
@@ -161,7 +189,9 @@ function getBrowserNotificationPermission(): PushPermissionState {
 export function usePushNotifications(
   sessionId: string,
   auth: PushAuth,
+  locale: Locale = "en",
 ): UsePushNotificationsResult {
+  const t = TRANSLATIONS[locale];
   const vapidPublicKey =
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || "";
   const vapidConfigured = vapidPublicKey.length > 0;
@@ -188,7 +218,13 @@ export function usePushNotifications(
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [testState, setTestState] = useState<PushTestState>("idle");
-  const [error, setError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<PushErrorState>(null);
+  const error =
+    errorState === null
+      ? null
+      : "code" in errorState
+        ? t[errorState.code]
+        : errorState.raw;
 
   const hasAuth = Boolean(auth.controllerKey || auth.staffToken);
 
@@ -262,17 +298,17 @@ export function usePushNotifications(
   ]);
 
   const enablePush = useCallback(async (): Promise<boolean> => {
-    setError(null);
+    setErrorState(null);
     if (!supported) {
-      setError("Push notifications are not supported on this browser.");
+      setErrorState({ code: "pushUnsupported" });
       return false;
     }
     if (!vapidConfigured) {
-      setError("Push notifications are not configured on the server yet.");
+      setErrorState({ code: "pushNotConfigured" });
       return false;
     }
     if (!hasAuth) {
-      setError("Join the session first to enable alerts.");
+      setErrorState({ code: "pushJoinFirst" });
       return false;
     }
 
@@ -286,11 +322,12 @@ export function usePushNotifications(
 
       if (nextPermission !== "granted") {
         setIsSubscribed(false);
-        setError(
-          nextPermission === "denied"
-            ? "Notifications are blocked in browser settings."
-            : "Notification permission was dismissed.",
-        );
+        setErrorState({
+          code:
+            nextPermission === "denied"
+              ? "pushDeniedError"
+              : "pushDismissedError",
+        });
         return false;
       }
 
@@ -313,11 +350,13 @@ export function usePushNotifications(
       return true;
     } catch (err) {
       setIsSubscribed(false);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not enable push notifications.",
-      );
+      if (err instanceof PushCodeError) {
+        setErrorState({ code: err.code });
+      } else if (err instanceof Error && err.message) {
+        setErrorState({ raw: err.message });
+      } else {
+        setErrorState({ code: "pushEnableFailed" });
+      }
       return false;
     } finally {
       setIsBusy(false);
@@ -325,7 +364,7 @@ export function usePushNotifications(
   }, [auth, hasAuth, sessionId, supported, vapidConfigured, vapidPublicKey]);
 
   const disablePush = useCallback(async (): Promise<void> => {
-    setError(null);
+    setErrorState(null);
     if (!supported) return;
     setIsBusy(true);
     try {
@@ -343,18 +382,20 @@ export function usePushNotifications(
             },
           );
           if (!res.ok) {
-            throw new Error(`Could not remove this device from push alerts (${res.status}).`);
+            throw new PushCodeError("pushDisableFailed");
           }
         }
         await sub.unsubscribe();
       }
       setIsSubscribed(false);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not disable push notifications.",
-      );
+      if (err instanceof PushCodeError) {
+        setErrorState({ code: err.code });
+      } else if (err instanceof Error && err.message) {
+        setErrorState({ raw: err.message });
+      } else {
+        setErrorState({ code: "pushDisableFailed" });
+      }
     } finally {
       setIsBusy(false);
     }
@@ -369,15 +410,15 @@ export function usePushNotifications(
   }, [disablePush, enablePush, isSubscribed]);
 
   const testLockScreenAlert = useCallback(async (): Promise<boolean> => {
-    setError(null);
+    setErrorState(null);
     if (!supported || !hasAuth || !vapidConfigured) {
       setTestState("error");
-      setError("Push notifications are not configured or this device is not joined.");
+      setErrorState({ code: "pushTestNotReady" });
       return false;
     }
     if (Notification.permission !== "granted") {
       setTestState("error");
-      setError("Allow notifications before testing this device.");
+      setErrorState({ code: "pushTestAllowFirst" });
       return false;
     }
 
@@ -386,7 +427,7 @@ export function usePushNotifications(
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (!sub) {
-        throw new Error("This device is not subscribed to background alerts.");
+        throw new PushCodeError("pushTestNotSubscribed");
       }
       const res = await fetch(
         `/api/sessions/${encodeURIComponent(sessionId)}/push-test`,
@@ -401,15 +442,22 @@ export function usePushNotifications(
         | { error?: string }
         | null;
       if (!res.ok) {
-        throw new Error(payload?.error ?? `Push test failed (${res.status}).`);
+        if (payload?.error) {
+          throw new Error(payload.error);
+        }
+        throw new PushCodeError("pushTestFailed");
       }
       setTestState("sent");
       return true;
     } catch (err) {
       setTestState("error");
-      setError(
-        err instanceof Error ? err.message : "Lock-screen test failed.",
-      );
+      if (err instanceof PushCodeError) {
+        setErrorState({ code: err.code });
+      } else if (err instanceof Error && err.message) {
+        setErrorState({ raw: err.message });
+      } else {
+        setErrorState({ code: "pushTestFailed" });
+      }
       return false;
     }
   }, [auth, hasAuth, sessionId, supported, vapidConfigured]);

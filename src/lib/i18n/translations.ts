@@ -95,6 +95,13 @@ export interface Translations {
   pushJoinFirst: string;
   pushDeniedError: string;
   pushDismissedError: string;
+  pushIncompleteSubscription: string;
+  pushEnableFailed: string;
+  pushDisableFailed: string;
+  pushTestNotReady: string;
+  pushTestAllowFirst: string;
+  pushTestNotSubscribed: string;
+  pushTestFailed: string;
   liveInThisTab: string;
   testAlertRan: string;
   enableAlerts: string;
@@ -326,6 +333,13 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     pushJoinFirst: "Join the session first to enable alerts.",
     pushDeniedError: "Notifications are blocked in browser settings.",
     pushDismissedError: "Notification permission was dismissed.",
+    pushIncompleteSubscription: "Browser returned an incomplete push subscription.",
+    pushEnableFailed: "Could not enable push notifications.",
+    pushDisableFailed: "Could not disable push notifications.",
+    pushTestNotReady: "Push notifications are not configured or this device is not joined.",
+    pushTestAllowFirst: "Allow notifications before testing this device.",
+    pushTestNotSubscribed: "This device is not subscribed to background alerts.",
+    pushTestFailed: "Lock-screen test failed.",
     liveInThisTab: "Live in this tab",
     testAlertRan: "Test alert. Check volume if silent.",
     enableAlerts: "Enable alerts",
@@ -552,6 +566,13 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     pushJoinFirst: "กรุณาเข้าร่วมห้องสอบก่อนเปิดแจ้งเตือน",
     pushDeniedError: "การแจ้งเตือนถูกปิดกั้นในการตั้งค่าเบราว์เซอร์",
     pushDismissedError: "ยกเลิกการขอสิทธิ์แจ้งเตือน",
+    pushIncompleteSubscription: "เบราว์เซอร์ส่งข้อมูลการสมัครแจ้งเตือนไม่ครบถ้วน",
+    pushEnableFailed: "ไม่สามารถเปิดการแจ้งเตือนแบบ Push ได้",
+    pushDisableFailed: "ไม่สามารถปิดการแจ้งเตือนแบบ Push ได้",
+    pushTestNotReady: "ยังไม่ได้ตั้งค่า Push หรืออุปกรณ์นี้ยังไม่ได้เข้าร่วมห้องสอบ",
+    pushTestAllowFirst: "กรุณาอนุญาตการแจ้งเตือนก่อนทดสอบบนอุปกรณ์นี้",
+    pushTestNotSubscribed: "อุปกรณ์นี้ยังไม่ได้เปิดรับการแจ้งเตือนพื้นหลัง",
+    pushTestFailed: "ทดสอบแจ้งเตือนบนหน้าจอล็อกไม่สำเร็จ",
     liveInThisTab: "แจ้งเตือนสดในแท็บนี้",
     testAlertRan: "ทดสอบแจ้งเตือนแล้ว หากไม่ได้ยินโปรดตรวจระดับเสียง",
     enableAlerts: "เปิดแจ้งเตือน",
