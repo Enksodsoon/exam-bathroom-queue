@@ -19,6 +19,7 @@ const STALE_THRESHOLD_MS = 10_000;
 interface SyncState {
   snapshot: SessionSnapshot | null;
   notFound: boolean;
+  authExpired: boolean;
   syncError: string | null;
   lastSyncedAtMs: number | null;
   lastLocalSuccessMs: number | null;
@@ -35,6 +36,7 @@ export interface UseSessionSyncResult {
   snapshot: SessionSnapshot | null;
   isLoading: boolean;
   notFound: boolean;
+  authExpired: boolean;
   syncError: string | null;
   syncStale: boolean;
   lastSyncedAtMs: number | null;
@@ -233,6 +235,7 @@ export function useSessionSync(
   const [state, setState] = useState<SyncState>({
     snapshot: null,
     notFound: initialNotFound,
+    authExpired: false,
     syncError: null,
     lastSyncedAtMs: null,
     lastLocalSuccessMs: null,
@@ -274,6 +277,7 @@ export function useSessionSync(
       setState({
         snapshot: nextSnapshot,
         notFound: false,
+        authExpired: false,
         syncError: null,
         lastSyncedAtMs: nextSnapshot.serverNowMs,
         lastLocalSuccessMs: Date.now(),
@@ -427,6 +431,27 @@ export function useSessionSync(
           setState({
             snapshot: null,
             notFound: true,
+            authExpired: false,
+            syncError: err.message,
+            lastSyncedAtMs: null,
+            lastLocalSuccessMs: null,
+          });
+          return;
+        }
+        if (
+          err instanceof ApiClientError &&
+          (err.status === 401 || err.status === 403)
+        ) {
+          stopped = true;
+          if (timerId !== null) {
+            window.clearTimeout(timerId);
+            timerId = null;
+          }
+          currentSnapshotRef.current = null;
+          setState({
+            snapshot: null,
+            notFound: false,
+            authExpired: true,
             syncError: err.message,
             lastSyncedAtMs: null,
             lastLocalSuccessMs: null,
@@ -501,10 +526,12 @@ export function useSessionSync(
   }, []);
 
   const effectiveNotFound = initialNotFound || state.notFound;
+  const effectiveAuthExpired = shouldSync && state.authExpired;
   const isLoading =
     shouldSync &&
     state.snapshot === null &&
     !effectiveNotFound &&
+    !effectiveAuthExpired &&
     state.syncError === null;
 
   const lastSyncedAgeSeconds =
@@ -522,6 +549,7 @@ export function useSessionSync(
     snapshot: shouldSync ? state.snapshot : null,
     isLoading,
     notFound: effectiveNotFound,
+    authExpired: effectiveAuthExpired,
     syncError: shouldSync ? state.syncError : null,
     syncStale,
     lastSyncedAtMs: shouldSync ? state.lastSyncedAtMs : null,
