@@ -134,6 +134,7 @@ export function ControllerDashboard({
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [clearingSession, setClearingSession] = useState(false);
   const clearingSessionRef = useRef(false);
+  const clearCooldownUntilRef = useRef<number>(0);
   const [confirmingEndRoom, setConfirmingEndRoom] = useState(false);
   const [endingRoom, setEndingRoom] = useState(false);
   const [clearMessage, setClearMessage] = useState<{
@@ -487,6 +488,7 @@ export function ControllerDashboard({
       await enqueueMutation(async () => {
         const res = await clearSession(sessionId, controllerKey, { force });
         onMutationSnapshot(res.snapshot);
+        clearCooldownUntilRef.current = Date.now() + 500;
         setConfirmingClear(false);
         setClearMessage({
           tone: "success",
@@ -743,98 +745,112 @@ export function ControllerDashboard({
               )}
             </button>
 
-            {!confirmingClear ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmingClear(true);
-                  setClearMessage(null);
-                }}
-                aria-label={t.clearSessionAria}
-                title={t.clearSessionAria}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
-              >
-                <ResetIcon className="h-4 w-4" />
-              </button>
-            ) : (
-              <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-rose-50 p-1 dark:bg-rose-950/60">
-                {activeInBathroom.length > 0 && (
-                  <span className="px-2 text-[11px] font-semibold text-rose-900 dark:text-rose-200">
-                    {t.outPrefix}{" "}
-                    {activeInBathroom
-                      .map((e) => `#${e.studentNumber}`)
-                      .join(", ")}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  disabled={clearingSession}
-                  onClick={() => {
-                    void handleClearSession(activeInBathroom.length > 0);
-                  }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-3.5 text-xs font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
-                >
-                  {clearingSession
-                    ? "..."
-                    : activeInBathroom.length > 0
-                      ? t.forceClear
-                      : t.confirmClear}
-                </button>
-                <button
-                  type="button"
-                  disabled={clearingSession}
-                  onClick={() => setConfirmingClear(false)}
-                  aria-label={t.cancel}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200"
-                >
-                  <CloseIcon className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              aria-expanded={confirmingClear}
+              onClick={() => {
+                if (Date.now() < clearCooldownUntilRef.current) {
+                  return;
+                }
+                setConfirmingClear((prev) => !prev);
+                setConfirmingEndRoom(false);
+                setClearMessage(null);
+              }}
+              aria-label={t.clearSessionAria}
+              title={t.clearSessionAria}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+                confirmingClear
+                  ? "bg-rose-700 text-white hover:bg-rose-800"
+                  : "bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
+              }`}
+            >
+              <ResetIcon className="h-4 w-4" />
+            </button>
 
-            {!confirmingEndRoom ? (
-              <button
-                type="button"
-                data-testid="end-room-button"
-                onClick={() => {
-                  setConfirmingEndRoom(true);
-                  setConfirmingClear(false);
-                }}
-                aria-label={t.endRoomBtn}
-                title={t.endRoomBtn}
-                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:border-rose-800/70 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-rose-950/60"
-              >
-                <TrashIcon className="h-4 w-4 shrink-0" />
-                <span>{t.endRoomBtn}</span>
-              </button>
-            ) : (
-              <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-rose-50 p-1 dark:bg-rose-950/60">
-                <button
-                  type="button"
-                  data-testid="confirm-end-room-button"
-                  disabled={endingRoom}
-                  onClick={() => {
-                    void handleEndRoom();
-                  }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-3.5 text-xs font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
-                >
-                  {endingRoom ? "..." : t.confirmEndRoom}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmingEndRoom(false)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-medium text-slate-600 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-slate-300"
-                >
-                  {t.cancel}
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              data-testid="end-room-button"
+              aria-expanded={confirmingEndRoom}
+              onClick={() => {
+                setConfirmingEndRoom((prev) => !prev);
+                setConfirmingClear(false);
+              }}
+              aria-label={t.endRoomBtn}
+              title={t.endRoomBtn}
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+                confirmingEndRoom
+                  ? "border-rose-700 bg-rose-700 text-white hover:bg-rose-800"
+                  : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-rose-950/60"
+              }`}
+            >
+              <TrashIcon className="h-4 w-4 shrink-0" />
+              <span>{t.endRoomBtn}</span>
+            </button>
 
             <ThemeLangToggle />
           </div>
         </div>
 
         <PushAlertsNotice push={push} />
+
+        {confirmingClear && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-800 dark:bg-rose-950/60">
+            {activeInBathroom.length > 0 && (
+              <span className="px-2 text-xs font-semibold text-rose-900 dark:text-rose-200">
+                {t.outPrefix}{" "}
+                {activeInBathroom
+                  .map((e) => `#${e.studentNumber}`)
+                  .join(", ")}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={clearingSession}
+              onClick={() => {
+                void handleClearSession(activeInBathroom.length > 0);
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-4 text-xs font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
+            >
+              {clearingSession
+                ? "..."
+                : activeInBathroom.length > 0
+                  ? t.forceClear
+                  : t.confirmClear}
+            </button>
+            <button
+              type="button"
+              disabled={clearingSession}
+              onClick={() => setConfirmingClear(false)}
+              aria-label={t.cancel}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200"
+            >
+              <CloseIcon className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {confirmingEndRoom && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-800 dark:bg-rose-950/60">
+            <button
+              type="button"
+              data-testid="confirm-end-room-button"
+              disabled={endingRoom}
+              onClick={() => {
+                void handleEndRoom();
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-rose-700 px-4 text-xs font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50"
+            >
+              {endingRoom ? "..." : t.confirmEndRoom}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingEndRoom(false)}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-xs font-medium text-slate-600 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none dark:text-slate-300"
+            >
+              {t.cancel}
+            </button>
+          </div>
+        )}
 
         <span role="status" className="sr-only">
           {syncStale ? t.reconnectingNotice : ""}

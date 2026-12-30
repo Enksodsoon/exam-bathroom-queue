@@ -5,6 +5,7 @@ import {
   handleApiError,
   verifyActorAuth,
 } from "@/lib/api/http";
+import { enforceRateLimit } from "@/lib/api/rateLimit";
 import { readJsonBody } from "@/lib/api/validation";
 import {
   removePushSubscription,
@@ -57,6 +58,15 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    const limited = await enforceRateLimit(request, {
+      bucket: "push-subscribe",
+      limit: 30,
+      windowSeconds: 60,
+    });
+    if (limited) {
+      return limited;
+    }
+
     const { id } = await context.params;
     const body = await readJsonBody(request);
     const sub = parseSubscriptionBody(body);
@@ -89,6 +99,15 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    const limited = await enforceRateLimit(request, {
+      bucket: "push-subscribe",
+      limit: 30,
+      windowSeconds: 60,
+    });
+    if (limited) {
+      return limited;
+    }
+
     const { id } = await context.params;
     const body = await readJsonBody(request);
     const endpoint =

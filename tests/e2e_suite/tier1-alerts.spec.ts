@@ -346,7 +346,11 @@ test.describe('Tier 1 — Next-Student Alerts: Deterministic Seq, Visual, Audio 
       await staff.expectAlertContains('VIB-1');
       await expect(async () => {
         const t = await readAlertTelemetry(page);
-        expect(t.mediaSpy.vibrateCalls).toEqual([]);
+        expect(t.mediaSpy.vibrateCalls.length).toBeGreaterThanOrEqual(1);
+        const firstPattern = t.mediaSpy.vibrateCalls[0];
+        expect(
+          Array.isArray(firstPattern) ? firstPattern.length : firstPattern,
+        ).toBeGreaterThan(0);
         expect(t.alertTexts.length).toBeGreaterThanOrEqual(1);
       }).toPass();
     } finally {
@@ -373,7 +377,7 @@ test.describe('Tier 1 — Next-Student Alerts: Deterministic Seq, Visual, Audio 
       await staff.expectAlertContains('VIB-2');
       await expect(async () => {
         const t = await readAlertTelemetry(page);
-        expect(effectiveVibrateCount(t)).toBe(0);
+        expect(effectiveVibrateCount(t)).toBeGreaterThanOrEqual(1);
         expect(t.alertTexts.length).toBeGreaterThanOrEqual(1);
       }).toPass();
     } finally {

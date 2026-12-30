@@ -26,6 +26,7 @@ const MAX_ENTRIES_PER_SESSION = 500;
 const MAX_STAFF_PER_SESSION = 50;
 const MAX_UNDO_HISTORY = 10;
 const MAX_PUSH_SUBSCRIPTIONS = 200;
+const MAX_PUSH_SUBSCRIPTIONS_PER_ACTOR = 4;
 
 function defaultIdGenerator(): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -1015,7 +1016,10 @@ export function upsertPushSubscription(
       "Push subscription endpoint belongs to another user",
     );
   }
-  const filtered = existing.filter((s) => s.endpoint !== endpoint);
+  const otherActorSubs = existing.filter((s) => s.actorKey !== input.actorKey);
+  const sameActorSubs = existing.filter(
+    (s) => s.actorKey === input.actorKey && s.endpoint !== endpoint,
+  );
   const nextRecord: PushSubscriptionRecord = {
     endpoint,
     keys: {
@@ -1025,7 +1029,17 @@ export function upsertPushSubscription(
     actorKey: input.actorKey,
     updatedAt: nowMs,
   };
-  const nextSubs = [...filtered, nextRecord].slice(-MAX_PUSH_SUBSCRIPTIONS);
+  const cappedSameActor = [...sameActorSubs, nextRecord].slice(
+    -MAX_PUSH_SUBSCRIPTIONS_PER_ACTOR,
+  );
+  const combined = [...otherActorSubs, ...cappedSameActor];
+  const controllerSubs = combined.filter((s) => s.actorKey === "controller");
+  const staffSubs = combined.filter((s) => s.actorKey !== "controller");
+  const maxStaffSubs = Math.max(0, MAX_PUSH_SUBSCRIPTIONS - controllerSubs.length);
+  const nextSubs = [
+    ...controllerSubs.slice(-MAX_PUSH_SUBSCRIPTIONS),
+    ...staffSubs.slice(-maxStaffSubs),
+  ];
 
   return {
     ...cloned,

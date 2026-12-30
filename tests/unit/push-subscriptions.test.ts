@@ -201,4 +201,38 @@ describe("push subscription domain helpers", () => {
       false,
     );
   });
+
+  it("caps subscriptions per actor and prevents staff flooding from evicting controller subscriptions", () => {
+    const start = 1_700_000_000_000;
+    let session = createSession(start, { id: "push-flood-1" });
+    session = upsertPushSubscription(
+      session,
+      {
+        endpoint: "https://push.example.com/controller-primary",
+        keys: { p256dh: "ctrl-p", auth: "ctrl-a" },
+        actorKey: "controller",
+      },
+      start + 1000,
+    );
+
+    // A single staff member flooding 20 endpoints is capped at 4 and cannot evict controller
+    for (let i = 0; i < 20; i += 1) {
+      session = upsertPushSubscription(
+        session,
+        {
+          endpoint: `https://push.example.com/staff-flood-${i}`,
+          keys: { p256dh: `p-${i}`, auth: `a-${i}` },
+          actorKey: "staff:flooder",
+        },
+        start + 2000 + i,
+      );
+    }
+
+    const subs = session.pushSubscriptions ?? [];
+    expect(subs.filter((s) => s.actorKey === "controller")).toHaveLength(1);
+    expect(subs.filter((s) => s.actorKey === "staff:flooder")).toHaveLength(4);
+    expect(subs.some((s) => s.endpoint === "https://push.example.com/controller-primary")).toBe(
+      true,
+    );
+  });
 });

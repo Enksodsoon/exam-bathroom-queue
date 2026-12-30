@@ -31,7 +31,7 @@ test("light/dark mode and Thai/English language toggle persist across Home, Cont
   await expect(page.getByRole("heading", { name: "คิวเข้าห้องน้ำห้องสอบ" })).toBeVisible();
 
   // Create session -> Controller inherits Thai + Dark
-  await page.getByRole("button", { name: "Create Exam Session" }).click();
+  await page.getByRole("button", { name: "สร้างห้องสอบใหม่" }).click();
   await expect(page.getByTestId("window-status-badge")).toHaveText("ยังไม่ตั้งเวลา");
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 

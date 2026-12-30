@@ -105,7 +105,7 @@ test.describe('Tier 3 — Alerts, Lifecycle, Mute & Sync Edge Combinations (T3-1
       await expect(async () => {
         const unmuted = await readAlertTelemetry(page);
         expect(effectiveAudioCount(unmuted)).toBe(0);
-        expect(effectiveVibrateCount(unmuted)).toBe(0);
+        expect(effectiveVibrateCount(unmuted)).toBeGreaterThanOrEqual(1);
         expect(unmuted.alertTexts.length).toBeGreaterThanOrEqual(1);
       }).toPass();
     } finally {

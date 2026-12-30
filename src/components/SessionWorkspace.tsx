@@ -56,9 +56,11 @@ export function SessionWorkspace({
     "invite_rotated" | "controller_invalid" | null
   >(initialKeyRejected ? "controller_invalid" : null);
 
-  const controllerKey = initialKeyRejected
-    ? null
-    : (storedControllerKey ?? trimmedInitialKey);
+  const explicitStaffInvite = Boolean(initialInviteCode && !trimmedInitialKey);
+  const controllerKey =
+    initialKeyRejected || explicitStaffInvite
+      ? null
+      : (storedControllerKey ?? trimmedInitialKey);
   const staffIdentity = storedStaffIdentity ?? inMemoryStaffIdentity;
 
   useEffect(() => {

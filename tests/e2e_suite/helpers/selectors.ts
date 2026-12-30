@@ -148,7 +148,7 @@ export const Selectors = {
 
   staffListRegion: (page: Page): Locator =>
     page
-      .getByRole('region', { name: /staff|connected/i })
+      .getByRole('region', { name: /checked in staff|connected staff|staff list/i })
       .or(page.locator('[data-staff-list]'))
       .first(),
 };

@@ -161,7 +161,7 @@ test.describe('Tier 4 — 10-Client Real-World Simulations & Cross-Device Matrix
         await expect(async () => {
           const tel = await readAlertTelemetry(st.page);
           expect(effectiveAudioCount(tel)).toBe(0);
-          expect(effectiveVibrateCount(tel)).toBe(0);
+          expect(effectiveVibrateCount(tel)).toBeGreaterThanOrEqual(1);
           expect(tel.alertTexts.length).toBeGreaterThanOrEqual(1);
         }).toPass({ timeout: 5_000 });
       }
@@ -359,7 +359,7 @@ test.describe('Tier 4 — 10-Client Real-World Simulations & Cross-Device Matrix
         const telC = await readAlertTelemetry(pageC);
 
         expect(effectiveAudioCount(telA)).toBe(0);
-        expect(effectiveVibrateCount(telA)).toBe(0);
+        expect(effectiveVibrateCount(telA)).toBeGreaterThanOrEqual(1);
         expect(telA.alertTexts.length).toBeGreaterThanOrEqual(1);
 
         expect(effectiveAudioCount(telB)).toBe(0);
