@@ -106,7 +106,7 @@ async function annotateAndSave(page, items, filename) {
       rect.setAttribute("y", String(ry));
       rect.setAttribute("width", String(rw));
       rect.setAttribute("height", String(rh));
-      rect.setAttribute("rx", "10");
+      rect.setAttribute("rx", "8");
       rect.setAttribute("fill", color);
       rect.setAttribute("fill-opacity", "0.08");
       rect.setAttribute("stroke", color);
@@ -116,11 +116,10 @@ async function annotateAndSave(page, items, filename) {
       const targetCenterX = rx + rw / 2;
       const targetCenterY = ry + rh / 2;
 
-      const badgeR = 16;
+      const badgeR = 15;
       const cx = Math.min(vw - badgeR - 6, Math.max(badgeR + 6, targetCenterX + dx));
       const cy = Math.min(vh - badgeR - 6, Math.max(badgeR + 6, targetCenterY + dy));
 
-      // Closest point on target rect border from badge center
       const tx = Math.max(rx, Math.min(cx, rx + rw));
       const ty = Math.max(ry, Math.min(cy, ry + rh));
 
@@ -133,7 +132,6 @@ async function annotateAndSave(page, items, filename) {
         const x2 = tx - ux * 3;
         const y2 = ty - uy * 3;
 
-        // White halo for contrast
         const halo = document.createElementNS(svgNS, "line");
         halo.setAttribute("x1", String(x1));
         halo.setAttribute("y1", String(y1));
@@ -151,7 +149,7 @@ async function annotateAndSave(page, items, filename) {
         line.setAttribute("x2", String(x2));
         line.setAttribute("y2", String(y2));
         line.setAttribute("stroke", color);
-        line.setAttribute("stroke-width", "3");
+        line.setAttribute("stroke-width", "2.8");
         line.setAttribute("stroke-linecap", "round");
         line.setAttribute("marker-end", `url(#arrow-${color.replace("#", "")})`);
         svg.appendChild(line);
@@ -174,7 +172,7 @@ async function annotateAndSave(page, items, filename) {
       text.setAttribute("dominant-baseline", "central");
       text.setAttribute("fill", "#ffffff");
       text.setAttribute("font-family", "system-ui, -apple-system, sans-serif");
-      text.setAttribute("font-size", "14");
+      text.setAttribute("font-size", "13");
       text.setAttribute("font-weight", "700");
       text.textContent = String(num);
       svg.appendChild(text);
@@ -218,213 +216,202 @@ async function main() {
     await waitForHealth(BASE_URL);
     browser = await chromium.launch();
 
-    // 1. Home Page
-    const homeCtx = await browser.newContext({ viewport: { width: 1100, height: 740 } });
-    const homePage = await homeCtx.newPage();
-    homePage.on("pageerror", (err) => console.error("[home pageerror]", err.message));
-    homePage.on("response", (res) => {
-      if (res.status() >= 400) console.error("[home http]", res.status(), res.url());
+    // Seed one sample open room via API so Home shows a populated directory
+    const seedRes = await fetch(`${BASE_URL}/api/sessions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ roomName: "Hall 101 · Physiology" }),
     });
+    const seeded = await seedRes.json();
+    await fetch(`${BASE_URL}/api/sessions/${seeded.sessionId}/config`, {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        "x-controller-key": seeded.controllerKey,
+      },
+      body: JSON.stringify({
+        startTimeMs: Date.now() - 45 * 60_000,
+        durationMinutes: 120,
+        firstBlockMinutes: 30,
+        lastBlockMinutes: 20,
+        roomName: "Hall 101 · Physiology",
+      }),
+    });
+
+    // 1. Home & Open Rooms Directory
+    const homeCtx = await browser.newContext({ viewport: { width: 1040, height: 680 } });
+    const homePage = await homeCtx.newPage();
     await homePage.goto(BASE_URL, { waitUntil: "load" });
-    await homePage.getByRole("button", { name: "Create Exam Session" }).waitFor();
+    await homePage.getByTestId(`open-room-${seeded.roomCode}`).waitFor();
+    await homePage.waitForTimeout(250);
     await annotateAndSave(
       homePage,
       [
-        { num: 1, locator: homePage.getByTestId("locale-toggle"), dx: -48, dy: 48, color: "#0284c7" },
-        { num: 2, locator: homePage.getByTestId("theme-toggle"), dx: 42, dy: 48, color: "#0284c7" },
-        { num: 3, locator: homePage.getByRole("button", { name: "Create Exam Session" }), dx: 0, dy: 64, color: "#059669" },
-        { num: 4, locator: homePage.getByRole("button", { name: "Scan QR code" }), dx: 185, dy: -40, color: "#2563eb" },
-        { num: 5, locator: homePage.getByPlaceholder("Paste staff invite link"), dx: -195, dy: 0, color: "#2563eb" },
-        { num: 6, locator: homePage.getByRole("button", { name: "Join Session" }), dx: 64, dy: 58, color: "#2563eb" },
+        { num: 1, locator: homePage.getByTestId("locale-toggle"), dx: -40, dy: 46, color: "#0284c7" },
+        { num: 2, locator: homePage.getByTestId("create-room-button"), dx: 45, dy: 52, color: "#059669" },
+        { num: 3, locator: homePage.locator("#join-session-input"), dx: -95, dy: 52, color: "#2563eb" },
+        { num: 4, locator: homePage.getByTestId(`join-room-${seeded.roomCode}`), dx: -75, dy: 48, color: "#059669" },
       ],
       "01-home.png",
     );
 
-    // Create a session from Home
-    console.log("Clicking Create Exam Session...");
-    const [createRes] = await Promise.all([
-      homePage.waitForResponse((r) => r.url().includes("/api/sessions") && r.request().method() === "POST"),
-      homePage.getByRole("button", { name: "Create Exam Session" }).click(),
-    ]);
-    console.log("POST /api/sessions status:", createRes.status());
-    await homePage.waitForFunction(() => window.location.pathname.startsWith("/s/"), undefined, { timeout: 45000 });
-    await homePage.getByRole("button", { name: "Exam Timer Settings" }).waitFor({ timeout: 45000 });
-
-    // 2. Controller Timer Drawer
+    // 2. Onboarding Wizard Step 1 (Name & Schedule sliders)
+    await homePage.getByTestId("create-room-button").click();
+    await homePage.waitForURL(/\/s\/[^/?#]+$/);
     const ctrlPage = homePage;
-    await ctrlPage.setViewportSize({ width: 1120, height: 860 });
-    await ctrlPage.getByRole("button", { name: "Exam Timer Settings" }).click();
-    await ctrlPage.getByRole("button", { name: "Set Start = Now" }).waitFor();
+    await ctrlPage.setViewportSize({ width: 1040, height: 820 });
+    await ctrlPage.getByTestId("setup-wizard-step-1").waitFor();
 
-    // Set start time 45 mins ago and duration 120 mins so window is ALLOWED
-    const pastIso = new Date(Date.now() - 45 * 60 * 1000);
+    const pastStart = new Date(Date.now() - 45 * 60_000);
     const pad2 = (n) => String(n).padStart(2, "0");
-    const localStart = `${pastIso.getFullYear()}-${pad2(pastIso.getMonth() + 1)}-${pad2(pastIso.getDate())}T${pad2(pastIso.getHours())}:${pad2(pastIso.getMinutes())}`;
-    await ctrlPage.getByLabel("Start Time").fill(localStart);
-    await ctrlPage.getByLabel("Duration (min)").fill("120");
+    await ctrlPage.locator("#exam-room-name").fill("Hall 302 · Anatomy");
+    await ctrlPage.locator("#exam-date").fill(`${pastStart.getFullYear()}-${pad2(pastStart.getMonth() + 1)}-${pad2(pastStart.getDate())}`);
+    await ctrlPage.locator("#exam-start-time").fill(`${pad2(pastStart.getHours())}:${pad2(pastStart.getMinutes())}`);
     await ctrlPage.waitForTimeout(200);
 
     await annotateAndSave(
       ctrlPage,
       [
-        { num: 1, locator: ctrlPage.getByRole("button", { name: "Exam Timer Settings" }), dx: -68, dy: 56, color: "#0284c7" },
-        { num: 2, locator: ctrlPage.getByLabel("Start Time"), dx: -145, dy: -46, color: "#059669" },
-        { num: 3, locator: ctrlPage.getByRole("button", { name: "Set Start = Now" }), dx: 85, dy: -48, color: "#059669" },
-        { num: 4, locator: ctrlPage.getByLabel("Duration (min)"), dx: 0, dy: 62, color: "#059669" },
-        { num: 5, locator: ctrlPage.getByLabel("Block first (minutes)"), dx: -155, dy: 58, color: "#d97706" },
-        { num: 6, locator: ctrlPage.getByRole("button", { name: "Save Exam Config" }), dx: 125, dy: 52, color: "#059669" },
+        { num: 1, locator: ctrlPage.locator("#exam-room-name"), dx: -175, dy: -36, color: "#0284c7" },
+        { num: 2, locator: ctrlPage.locator("#exam-start-time"), dx: 0, dy: -46, color: "#059669" },
+        { num: 3, locator: ctrlPage.getByTestId("duration-slider"), dx: -140, dy: 46, color: "#059669" },
+        { num: 4, locator: ctrlPage.getByTestId("first-block-slider"), dx: -115, dy: 46, color: "#d97706" },
+        { num: 5, locator: ctrlPage.getByRole("button", { name: "Continue" }), dx: 155, dy: -48, color: "#059669" },
       ],
       "02-controller-timer.png",
     );
 
-    await ctrlPage.getByRole("button", { name: "Save Exam Config" }).click();
-    await ctrlPage.getByText("Timer saved.").waitFor();
-    await ctrlPage.getByRole("button", { name: "Exam Timer Settings" }).click();
-
-    // 3. Controller Share QR Drawer
-    await ctrlPage.getByRole("button", { name: "Share QR Code" }).click();
-    await ctrlPage.getByLabel("Staff Join Link").waitFor();
-    const staffJoinUrl = await ctrlPage.getByLabel("Staff Join Link").inputValue();
+    // 3. Onboarding Wizard Step 2 (QR + 6-Char Room Code)
+    await ctrlPage.getByRole("button", { name: "Continue" }).click();
+    await ctrlPage.getByTestId("setup-wizard-step-2").waitFor();
     await ctrlPage.waitForTimeout(200);
 
     await annotateAndSave(
       ctrlPage,
       [
-        { num: 1, locator: ctrlPage.getByRole("button", { name: "Share QR Code" }), dx: -56, dy: 58, color: "#0284c7" },
-        { num: 2, locator: ctrlPage.locator("section svg").first(), dx: -120, dy: 0, color: "#2563eb" },
-        { num: 3, locator: ctrlPage.getByRole("button", { name: "Copy Link" }), dx: 0, dy: -52, color: "#059669" },
-        { num: 4, locator: ctrlPage.getByRole("button", { name: "Rotate Join Link" }), dx: 40, dy: 54, color: "#d97706" },
-        { num: 5, locator: ctrlPage.getByTestId("enlarge-qr-button"), dx: 120, dy: 54, color: "#7c3aed" },
+        { num: 1, locator: ctrlPage.getByTestId("enlarge-qr-button"), dx: -165, dy: 0, color: "#2563eb" },
+        { num: 2, locator: ctrlPage.getByTestId("copy-room-code-button"), dx: 115, dy: 0, color: "#059669" },
+        { num: 3, locator: ctrlPage.getByTestId("start-monitoring-button"), dx: 120, dy: 46, color: "#7c3aed" },
       ],
       "03-controller-share.png",
     );
-    await ctrlPage.getByRole("button", { name: "Share QR Code" }).click();
 
-    // 4. Staff Join Page
-    const staffCtx = await browser.newContext({ viewport: { width: 960, height: 680 } });
+    const roomCode = ctrlPage.url().match(/\/s\/([^/?#]+)/)?.[1] ?? "";
+    await ctrlPage.getByTestId("start-monitoring-button").click();
+    await ctrlPage.getByTestId("dual-queue-summary").waitFor();
+
+    // 4. First-Time Proctor Name Card
+    const staffCtx = await browser.newContext({ viewport: { width: 920, height: 640 } });
     const staffPage = await staffCtx.newPage();
-    await staffPage.goto(staffJoinUrl, { waitUntil: "load" });
-    await staffPage.getByPlaceholder("Your name or room").fill("Row A (Proctor)");
+    await staffPage.goto(`${BASE_URL}/s/${roomCode}`, { waitUntil: "load" });
+    await staffPage.getByTestId("proctor-name-card").waitFor();
+    await staffPage.locator("#staff-label-input").fill("Row A");
 
     await annotateAndSave(
       staffPage,
       [
-        { num: 1, locator: staffPage.getByTestId("locale-toggle"), dx: -54, dy: 48, color: "#0284c7" },
-        { num: 2, locator: staffPage.getByPlaceholder("Your name or room"), dx: -195, dy: -46, color: "#2563eb" },
-        { num: 3, locator: staffPage.getByRole("button", { name: "Join Session" }), dx: 135, dy: 54, color: "#059669" },
+        { num: 1, locator: staffPage.locator("#staff-label-input"), dx: -175, dy: -42, color: "#2563eb" },
+        { num: 2, locator: staffPage.getByRole("button", { name: "Join Room" }), dx: 135, dy: 48, color: "#059669" },
       ],
       "04-staff-join.png",
     );
 
-    await staffPage.getByRole("button", { name: "Join Session" }).click();
-    await staffPage.getByTestId("window-status-badge").waitFor();
+    await staffPage.getByRole("button", { name: "Join Room" }).click();
+    await staffPage.getByTestId("dual-queue-summary").waitFor();
 
-    // 5. Staff Submit Student & Queue Rules
-    await staffPage.getByPlaceholder("Student #").fill("104");
-    await staffPage.getByRole("button", { name: "Male", exact: true }).click();
-    await staffPage.getByRole("button", { name: "Submit" }).click();
+    // 5. Staff Pre-Register & Dual Summary
+    await staffPage.locator("#staff-student-number").fill("104");
+    await staffPage.getByRole("button", { name: "Add Student" }).click();
     await staffPage.getByText("#104").first().waitFor();
-    await staffPage.getByPlaceholder("Student #").fill("109");
+    await staffPage.locator("#staff-student-number").fill("109");
+    await staffPage.waitForTimeout(200);
 
     await annotateAndSave(
       staffPage,
       [
-        { num: 1, locator: staffPage.getByTestId("window-status-badge"), dx: 135, dy: -46, color: "#059669" },
-        { num: 2, locator: staffPage.getByPlaceholder("Student #"), dx: -165, dy: -48, color: "#2563eb" },
-        { num: 3, locator: staffPage.getByRole("button", { name: "Male", exact: true }), dx: 0, dy: -54, color: "#2563eb" },
-        { num: 4, locator: staffPage.getByRole("button", { name: "Submit" }), dx: 92, dy: 52, color: "#059669" },
-        { num: 5, locator: staffPage.getByTestId("dual-queue-summary"), dx: -180, dy: -42, color: "#7c3aed" },
+        { num: 1, locator: staffPage.getByTestId("window-status-badge"), dx: 115, dy: -38, color: "#059669" },
+        { num: 2, locator: staffPage.locator("#staff-student-number"), dx: -120, dy: 48, color: "#2563eb" },
+        { num: 3, locator: staffPage.getByTestId("dual-queue-summary"), dx: -165, dy: 52, color: "#7c3aed" },
       ],
       "05-queue-submit.png",
     );
-    await staffPage.getByRole("button", { name: "Submit" }).click();
+
+    await staffPage.getByRole("button", { name: "Add Student" }).click();
     await staffPage.getByText("#109").first().waitFor();
-
-    // Add one more male and one female for rich Controller queue view
-    await staffPage.getByPlaceholder("Student #").fill("115");
-    await staffPage.getByRole("button", { name: "Submit" }).click();
-    await staffPage.getByText("#115").first().waitFor();
-
-    await staffPage.getByPlaceholder("Student #").fill("205");
+    await staffPage.locator("#staff-student-number").fill("205");
     await staffPage.getByRole("button", { name: "Female", exact: true }).click();
-    await staffPage.getByRole("button", { name: "Submit" }).click();
+    await staffPage.getByRole("button", { name: "Add Student" }).click();
     await staffPage.getByText("#205").first().waitFor();
 
-    // 6. Controller Live Queue Management
-    await ctrlPage.reload({ waitUntil: "load" });
+    // 6. Live Queue Controls (Go, Back, Edit, Cancel, Reorder)
+    await ctrlPage.setViewportSize({ width: 1080, height: 820 });
     await ctrlPage.getByText("#104").first().waitFor();
-    // Put #104 into bathroom
-    await ctrlPage.getByRole("button", { name: /Enter Bathroom/i }).first().click();
-    await ctrlPage.getByRole("button", { name: /Mark Returned/i }).first().waitFor();
+    await ctrlPage.getByRole("button", { name: "Enter Bathroom #104" }).click();
+    await ctrlPage.getByRole("button", { name: "Mark Returned #104" }).waitFor();
     await ctrlPage.waitForTimeout(250);
 
     await annotateAndSave(
       ctrlPage,
       [
-        { num: 1, locator: ctrlPage.getByTestId("occupancy-M"), dx: -130, dy: -48, color: "#d97706" },
-        { num: 2, locator: ctrlPage.getByRole("button", { name: /Mark Returned/i }).first(), dx: 0, dy: -52, color: "#059669" },
-        { num: 3, locator: ctrlPage.getByRole("button", { name: /Enter Bathroom/i }).first(), dx: -115, dy: 50, color: "#2563eb" },
-        { num: 4, locator: ctrlPage.getByRole("button", { name: /Move Up/i }).first(), dx: 0, dy: 58, color: "#7c3aed" },
-        { num: 5, locator: ctrlPage.getByRole("button", { name: /Remove/i }).first(), dx: 72, dy: 58, color: "#dc2626" },
-        { num: 6, locator: ctrlPage.getByPlaceholder("Student #"), dx: -155, dy: -48, color: "#0284c7" },
+        { num: 1, locator: ctrlPage.getByRole("button", { name: "Enter Bathroom #205" }), dx: -85, dy: 48, color: "#059669" },
+        { num: 2, locator: ctrlPage.getByRole("button", { name: "Mark Returned #104" }), dx: -55, dy: -46, color: "#059669" },
+        { num: 3, locator: ctrlPage.getByRole("button", { name: "Edit student #109" }), dx: -10, dy: 52, color: "#2563eb" },
+        { num: 4, locator: ctrlPage.getByRole("button", { name: "Move Up #109" }), dx: 42, dy: 52, color: "#7c3aed" },
       ],
       "06-controller-queue.png",
     );
 
-    // 7. Mark #104 Returned -> Triggers Next-Up Alert on Staff!
-    await ctrlPage.getByRole("button", { name: /Mark Returned/i }).first().click();
+    // 7. Mark #104 Returned -> Triggers Next-Up Spotlight + Bell Menu on Staff
+    await ctrlPage.getByRole("button", { name: "Mark Returned #104" }).click();
     await staffPage.getByTestId("next-student-alert").waitFor({ timeout: 10000 });
-    await staffPage.waitForTimeout(300);
+    await staffPage.getByTestId("notification-bell-button").click();
+    await staffPage.getByTestId("notification-popover").waitFor();
+    await staffPage.waitForTimeout(200);
 
     await annotateAndSave(
       staffPage,
       [
-        { num: 1, locator: staffPage.getByTestId("next-student-alert"), dx: -180, dy: -66, color: "#059669" },
-        { num: 2, locator: staffPage.getByTestId("alert-acknowledge-button"), dx: 110, dy: 52, color: "#059669" },
-        { num: 3, locator: staffPage.getByRole("button", { name: /Mute Alerts|Unmute Alerts/i }), dx: -90, dy: 54, color: "#2563eb" },
-        { num: 4, locator: staffPage.getByTitle("Switch Staff"), dx: 70, dy: 54, color: "#7c3aed" },
+        { num: 1, locator: staffPage.getByTestId("next-student-alert"), dx: -140, dy: 58, color: "#059669" },
+        { num: 2, locator: staffPage.getByTestId("notification-popover"), dx: -165, dy: 0, color: "#2563eb" },
       ],
       "07-alerts-push.png",
     );
 
-    // 8. Undo, Export CSV, Clear Session & End Room on Controller
-    await ctrlPage.setViewportSize({ width: 1120, height: 1080 });
-    await ctrlPage.getByRole("button", { name: "Clear Session" }).click();
-    await ctrlPage.getByRole("button", { name: "Confirm Clear" }).waitFor();
+    // 8. Undo, Room Rename, Export CSV & Room Controls on Controller
+    await ctrlPage.setViewportSize({ width: 1080, height: 920 });
+    await ctrlPage.getByTestId("clear-queue-button").click();
+    await ctrlPage.getByTestId("confirm-clear-bar").waitFor();
     await ctrlPage.evaluate(() => window.scrollTo(0, 0));
     await ctrlPage.waitForTimeout(200);
 
     await annotateAndSave(
       ctrlPage,
       [
-        { num: 1, locator: ctrlPage.getByTestId("undo-button"), dx: -80, dy: 54, color: "#7c3aed" },
-        { num: 2, locator: ctrlPage.getByTestId("export-csv-button"), dx: -70, dy: -52, color: "#059669" },
-        { num: 3, locator: ctrlPage.getByRole("button", { name: "Confirm Clear" }), dx: -90, dy: 54, color: "#dc2626" },
-        { num: 4, locator: ctrlPage.getByTestId("guide-link"), dx: -70, dy: 48, color: "#0284c7" },
-        { num: 5, locator: ctrlPage.getByTestId("end-room-button"), dx: 70, dy: -52, color: "#e11d48" },
+        { num: 1, locator: ctrlPage.getByTestId("undo-button"), dx: -65, dy: 50, color: "#7c3aed" },
+        { num: 2, locator: ctrlPage.getByTestId("edit-room-name-button"), dx: 65, dy: 48, color: "#0284c7" },
+        { num: 3, locator: ctrlPage.getByTestId("export-csv-button"), dx: -75, dy: -46, color: "#059669" },
+        { num: 4, locator: ctrlPage.getByTestId("confirm-clear-bar"), dx: -120, dy: -48, color: "#dc2626" },
       ],
       "08-reset-sync.png",
     );
 
-    // 9. Auto-Save & 1-Tap Resume on Home
-    const sessionId = ctrlPage.url().match(/\/s\/([^/?#]+)/)?.[1] ?? "";
+    // 9. Returning to Open Rooms & Shared-Device Cleanup on Home
     await ctrlPage.goto(BASE_URL, { waitUntil: "load" });
-    await ctrlPage.getByTestId("resume-sessions-card").waitFor();
+    await ctrlPage.getByTestId(`open-room-${roomCode}`).waitFor();
     await ctrlPage.waitForTimeout(200);
 
     await annotateAndSave(
       ctrlPage,
       [
-        { num: 1, locator: ctrlPage.getByTestId("resume-sessions-card").locator("span").first(), dx: -85, dy: -46, color: "#0284c7" },
-        { num: 2, locator: ctrlPage.getByTestId(`resume-session-${sessionId}`), dx: -70, dy: 52, color: "#059669" },
-        { num: 3, locator: ctrlPage.getByTestId("resume-sessions-card").getByRole("button", { name: "Dismiss saved session" }), dx: 64, dy: 52, color: "#dc2626" },
+        { num: 1, locator: ctrlPage.getByTestId(`join-room-${roomCode}`), dx: -85, dy: 52, color: "#059669" },
+        { num: 2, locator: ctrlPage.getByTestId(`forget-room-${roomCode}`), dx: 48, dy: 52, color: "#dc2626" },
       ],
       "09-resume-session.png",
     );
 
     await staffCtx.close();
     await homeCtx.close();
-    console.log("Successfully generated 9 annotated guide screenshots in public/guide/");
+    console.log("Successfully generated 9 v0.3 guide screenshots in public/guide/");
   } finally {
     if (browser) await browser.close();
     if (serverProc && serverProc.pid) {
