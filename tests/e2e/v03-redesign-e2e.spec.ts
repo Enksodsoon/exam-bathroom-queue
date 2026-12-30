@@ -9,9 +9,27 @@ async function assertNoOverflowAndTargets(page: Page) {
             innerWidth: window.innerWidth,
           }
         : null;
-    return { overflow };
+    const clipped: Array<{ label: string; left: number; right: number }> = [];
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "button, a, input:not([type='hidden'])",
+    )) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (rect.top < -20 || rect.bottom < 0) continue;
+      if (rect.left < -1.5 || rect.right > window.innerWidth + 1.5) {
+        clipped.push({
+          label: (el.innerText || el.getAttribute("aria-label") || el.id || el.tagName)
+            .trim()
+            .slice(0, 40),
+          left: Math.round(rect.left),
+          right: Math.round(rect.right),
+        });
+      }
+    }
+    return { overflow, clipped };
   });
   expect(result.overflow).toBeNull();
+  expect(result.clipped).toEqual([]);
 }
 
 test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
@@ -117,6 +135,24 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
     await expect(staffPage.getByTestId("dual-queue-summary")).toBeVisible();
 
     // Verify controller sees exactly 1 joined member, not 2
+    await expect(ctrlPage.getByRole("button", { name: "Room Members" })).toContainText("1", {
+      timeout: 6000,
+    });
+
+    // In-place proctor rename preserves staffId/staffToken and keeps member count at 1
+    const tokenBeforeRename = await staffPage.evaluate((code) => {
+      const raw = window.localStorage.getItem(`examq_staff_${code}`);
+      return raw ? (JSON.parse(raw) as { staffToken?: string }).staffToken : null;
+    }, roomCode);
+    await staffPage.getByTestId("edit-proctor-name-button").click();
+    await staffPage.getByTestId("edit-proctor-name-form").locator("input").fill("SYN-Proctor-Renamed");
+    await staffPage.getByTestId("edit-proctor-name-form").getByRole("button", { name: "Save" }).click();
+    await expect(staffPage.getByTestId("edit-proctor-name-button")).toContainText("SYN-Proctor-Renamed");
+    const tokenAfterRename = await staffPage.evaluate((code) => {
+      const raw = window.localStorage.getItem(`examq_staff_${code}`);
+      return raw ? (JSON.parse(raw) as { staffToken?: string }).staffToken : null;
+    }, roomCode);
+    expect(tokenAfterRename).toBe(tokenBeforeRename);
     await expect(ctrlPage.getByRole("button", { name: "Room Members" })).toContainText("1", {
       timeout: 6000,
     });
@@ -237,14 +273,17 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
     await ctrlCtx.close();
   });
 
-  test("Responsive zero-overflow across 320px, 375px, 768px, 1280px in EN/TH and Light/Dark", async ({
+  test("Responsive zero-overflow & zero-clipping across 7 viewports (portrait, short landscape, tablet, desktop) + Home 500 error/retry", async ({
     browser,
   }) => {
     const viewports = [
       { width: 320, height: 568 },
+      { width: 568, height: 320 },
       { width: 375, height: 812 },
       { width: 768, height: 1024 },
+      { width: 844, height: 390 },
       { width: 1280, height: 800 },
+      { width: 1440, height: 900 },
     ];
 
     for (const vp of viewports) {
@@ -268,5 +307,28 @@ test.describe("ExamQ v0.3 Full UX/UI Redesign E2E (synthetic)", () => {
 
       await ctx.close();
     }
+
+    // Home directory error/retry state never disguises 500 as empty rooms
+    const errCtx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const errPage = await errCtx.newPage();
+    let failRooms = true;
+    await errPage.route("**/api/sessions", async (route) => {
+      if (route.request().method() === "GET" && failRooms) {
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "Simulated outage", code: "INTERNAL_ERROR" }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+    await errPage.goto("/");
+    await expect(errPage.getByTestId("rooms-error-banner")).toBeVisible();
+    await expect(errPage.getByTestId("empty-open-rooms")).toHaveCount(0);
+    failRooms = false;
+    await errPage.getByTestId("rooms-retry-button").click();
+    await expect(errPage.getByTestId("rooms-error-banner")).toHaveCount(0);
+    await errCtx.close();
   });
 });

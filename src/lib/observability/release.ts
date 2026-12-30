@@ -10,7 +10,7 @@ export interface ReleaseInfo {
   readonly env: ReleaseEnvironment;
 }
 
-export const APP_VERSION = "0.3.0";
+export const APP_VERSION = "0.3.1";
 
 const SAFE_SHA_RE = /^[a-f0-9]{7,12}$/i;
 const SAFE_VERSION_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;

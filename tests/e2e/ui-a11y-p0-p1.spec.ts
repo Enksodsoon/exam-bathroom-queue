@@ -16,8 +16,6 @@ async function assertTouchTargetsAndNoOverflow(page: Page) {
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue;
       if (rect.top < -20) continue; // offscreen skip link until focused
-      // Allow compact preset/number inputs inside schedule sub-controls when explicitly <44px
-      if (el.closest('[data-testid="setup-wizard-step-1"]')) continue;
       if (rect.height < 43.5 || rect.width < 43.5) {
         small.push({
           tag: el.tagName.toLowerCase(),
@@ -136,7 +134,11 @@ test.describe("UI & Accessibility v0.3 verification (synthetic data)", () => {
     // Create room -> Step 1 -> Step 2 -> Monitoring in Thai at 320px
     await page.getByTestId("create-room-button").click();
     await page.waitForURL(/\/s\/[A-Z0-9]{6}$/);
+    await expect(page.getByTestId("setup-wizard-step-1")).toBeVisible();
+    await assertTouchTargetsAndNoOverflow(page);
     await page.getByRole("button", { name: "ถัดไป" }).click();
+    await expect(page.getByTestId("setup-wizard-step-2")).toBeVisible();
+    await assertTouchTargetsAndNoOverflow(page);
     await page.getByTestId("start-monitoring-button").click();
     await expect(page.getByTestId("window-status-badge")).toBeVisible();
     await expect(page.getByTestId("end-room-button")).toContainText("ปิดห้อง");
