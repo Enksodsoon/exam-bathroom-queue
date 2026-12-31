@@ -118,13 +118,13 @@ export function StaffView({
   if (!snapshot) {
     return (
       <div className="mx-auto max-w-sm py-12">
-        <div className="rounded-xl border border-zinc-200/90 bg-white p-6 text-center text-sm text-zinc-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300">
+        <div className="rounded-[24px] border border-[#E7E4DC] bg-white p-6 text-center text-sm text-[#66645E] shadow-[0_2px_14px_rgba(24,24,22,0.04)] dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#B5B2A9]">
           <p className="text-xs font-medium">{t.loading}…</p>
           {syncError && (
             <div
               role="alert"
               data-testid="initial-sync-error"
-              className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+              className="mt-3 rounded-2xl border border-[#F0D3A8] bg-[#FCEAD0] px-3 py-2 text-xs text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
             >
               {t.reconnecting}
             </div>
@@ -391,34 +391,34 @@ export function StaffView({
   };
 
   return (
-    <div className="min-w-0 space-y-3">
-      {/* Staff Header: Explicit two-row layout on < md, single-row on tablet/desktop */}
-      <header className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+    <div className="min-w-0 space-y-3.5">
+      {/* Staff Header */}
+      <header className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Link
             href="/"
             aria-label={t.homeAria}
             title={t.homeAria}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-colors hover:bg-[#F4F3EF] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
           >
             <ArrowLeftIcon className="h-4 w-4" />
           </Link>
           <h1
             data-testid="room-title-heading"
-            className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-zinc-950 sm:text-base dark:text-zinc-50"
+            className="min-w-0 flex-1 truncate text-base font-bold tracking-tight text-[#181817] sm:text-lg dark:text-[#F5F4F0]"
           >
             {roomTitle}
           </h1>
           <span
             data-testid="header-room-code"
-            className="shrink-0 rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-zinc-700 tabular-nums dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300"
+            className="shrink-0 rounded-full border border-[#E7E4DC] bg-white px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#181817] tabular-nums dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#E5E3DC]"
           >
             {formatRoomCode(code)}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-1.5 md:shrink-0 md:justify-end">
-          <div className="flex min-w-0 items-center gap-1">
+          <div className="flex min-w-0 items-center gap-1.5">
             {hasStaffUndo && (
               <button
                 type="button"
@@ -426,7 +426,7 @@ export function StaffView({
                 onClick={() => void handleUndo()}
                 aria-label={t.undoAria}
                 title={t.undoAria}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
               >
                 <UndoIcon className="h-4 w-4" />
               </button>
@@ -442,26 +442,26 @@ export function StaffView({
               aria-expanded={editingName}
               aria-label={t.editNameAria}
               title={`${t.editNameAria} (${staffIdentity.label})`}
-              className="inline-flex h-11 max-w-[140px] items-center gap-1.5 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none sm:max-w-[180px] dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="inline-flex h-11 max-w-[145px] items-center gap-1.5 rounded-full border border-[#E7E4DC] bg-white px-3.5 text-xs font-semibold text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-colors hover:bg-[#F4F3EF] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none sm:max-w-[185px] dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
             >
               <span className="truncate">{staffIdentity.label}</span>
-              <PencilIcon className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+              <PencilIcon className="h-3.5 w-3.5 shrink-0 text-[#66645E] dark:text-[#A3A097]" />
             </button>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <NotificationMenu alert={alert} push={push} />
             <ThemeLangToggle />
           </div>
         </div>
       </header>
 
-      {/* Inline Edit Proctor Name Bar (Remembered Forever) */}
+      {/* Inline Edit Proctor Name Bar */}
       {editingName && (
         <form
           data-testid="edit-proctor-name-form"
           onSubmit={(e) => void handleRenameSubmit(e)}
-          className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white p-2.5 shadow-xs dark:border-zinc-800 dark:bg-[#161922]"
+          className="flex items-center gap-2 rounded-[22px] border border-[#E7E4DC] bg-white p-2.5 shadow-[0_2px_10px_rgba(24,24,22,0.04)] dark:border-[#2C2B27] dark:bg-[#1A1A18]"
         >
           <label htmlFor="edit-proctor-name-input" className="sr-only">
             {t.editNameTitle}
@@ -474,13 +474,13 @@ export function StaffView({
             value={nameDraft}
             onChange={(e) => setNameDraft(e.target.value)}
             placeholder={t.yourNamePlaceholder}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-sm font-medium text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+            className="h-11 min-w-0 flex-1 rounded-full border border-transparent bg-[#F4F3EF] px-4 text-sm font-medium text-[#181817] focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0]"
           />
           <button
             type="submit"
             disabled={savingName || !nameDraft.trim()}
             aria-label={t.save}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-40"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2D7A47] text-white hover:bg-[#236338] disabled:opacity-40"
           >
             <CheckReturnIcon className="h-4 w-4" />
           </button>
@@ -488,7 +488,7 @@ export function StaffView({
             type="button"
             onClick={() => setEditingName(false)}
             aria-label={t.cancel}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#5E5C56] hover:bg-[#F4F3EF] dark:border-[#2C2B27] dark:bg-[#242320] dark:text-[#CBC8BF]"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
@@ -496,18 +496,18 @@ export function StaffView({
       )}
 
       {/* Slim Window Status + Timeline + Clock Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/90 bg-white px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-zinc-800 dark:bg-[#161922]">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[22px] border border-[#E7E4DC] bg-white px-4 py-2.5 shadow-[0_1px_8px_rgba(24,24,22,0.03)] dark:border-[#2C2B27] dark:bg-[#1A1A18]">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span
             data-testid="window-status-badge"
             data-window-status={snapshot.windowStatus}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold ${windowBadgeClasses(
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${windowBadgeClasses(
               windowMeta.tone,
             )}`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                isAllowed ? "bg-emerald-500" : "bg-amber-500"
+              className={`h-2 w-2 rounded-full ${
+                isAllowed ? "bg-[#2D7A47] dark:bg-[#6AC483]" : "bg-[#E8641A]"
               }`}
             />
             <span>{windowMeta.label}</span>
@@ -522,15 +522,15 @@ export function StaffView({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-medium text-zinc-600 tabular-nums dark:text-zinc-400">
+          <span className="font-mono text-xs font-semibold text-[#4E4C46] tabular-nums dark:text-[#B5B2A9]">
             {formatTimeOnly(snapshot.effectiveNowMs)}
           </span>
           {syncStale ? (
             <span
               data-testid="sync-stale-badge"
-              className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#C94D0C] px-2.5 py-0.5 text-[11px] font-semibold text-white"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white" />
               {t.reconnectingShort}
               {lastSyncedAgeSeconds !== null ? ` · ${lastSyncedAgeSeconds}s` : ""}
             </span>
@@ -538,7 +538,7 @@ export function StaffView({
             lastSyncedAtMs !== null && (
               <span
                 title={t.liveSync}
-                className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                className="h-2.5 w-2.5 rounded-full bg-[#2D7A47] dark:bg-[#6AC483]"
               />
             )
           )}
@@ -568,16 +568,16 @@ export function StaffView({
         }}
       />
 
-      {/* Quick-Add Bar (Always Enabled — Pre-Register Anytime!) */}
+      {/* Quick-Add Bar */}
       <section
         aria-label={t.submitStudentAria}
-        className="rounded-xl border border-zinc-200/90 bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-zinc-800 dark:bg-[#161922]"
+        className="rounded-[24px] border border-[#E7E4DC] bg-white p-3 shadow-[0_1px_10px_rgba(24,24,22,0.03)] dark:border-[#2C2B27] dark:bg-[#1A1A18]"
       >
         {syncStale && (
           <p
             data-testid="staff-reconnect-help"
             role="status"
-            className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100"
+            className="mb-2.5 rounded-2xl border border-[#F0D3A8] bg-[#FCEAD0] px-3.5 py-2 text-xs text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
           >
             <strong>{t.reconnectingStaffTitle}</strong> {t.reconnectingStaffBody}
           </p>
@@ -588,16 +588,16 @@ export function StaffView({
           className="flex flex-wrap items-center gap-2"
           noValidate
         >
-          <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="inline-flex rounded-full bg-[#F4F3EF] p-1 dark:bg-[#242320]">
             <button
               type="button"
               aria-pressed={sex === "M"}
               aria-label={t.male}
               onClick={() => setSex("M")}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none ${
                 sex === "M"
-                  ? "bg-sky-600 text-white"
-                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-300"
+                  ? "bg-[#153A5B] text-white shadow-2xs dark:bg-[#2B6BA8]"
+                  : "text-[#5E5C56] hover:text-[#181817] dark:text-[#A3A097]"
               }`}
             >
               <MaleIcon className="h-3.5 w-3.5 shrink-0" />
@@ -608,10 +608,10 @@ export function StaffView({
               aria-pressed={sex === "F"}
               aria-label={t.female}
               onClick={() => setSex("F")}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none ${
                 sex === "F"
-                  ? "bg-rose-600 text-white"
-                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-300"
+                  ? "bg-[#6E2566] text-white shadow-2xs dark:bg-[#9C3A92]"
+                  : "text-[#5E5C56] hover:text-[#181817] dark:text-[#A3A097]"
               }`}
             >
               <FemaleIcon className="h-3.5 w-3.5 shrink-0" />
@@ -634,14 +634,14 @@ export function StaffView({
               if (submitMessage) setSubmitMessageState(null);
             }}
             placeholder={t.studentNumberPlaceholder}
-            className="h-11 min-w-[110px] flex-1 rounded-lg border border-zinc-200 bg-zinc-50/80 px-3.5 font-mono text-sm font-semibold text-zinc-950 placeholder:font-sans placeholder:font-normal placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
+            className="h-12 min-w-[110px] flex-1 rounded-full border border-transparent bg-[#F4F3EF] px-4 font-mono text-sm font-semibold text-[#181817] placeholder:font-sans placeholder:font-normal placeholder:text-[#78756D] focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0] dark:placeholder:text-[#8E8B82] dark:focus:border-[#F5F4F0] dark:focus:bg-[#1A1A18]"
           />
 
           <button
             type="submit"
             disabled={submitting || syncStale}
             aria-label={t.submitStudentBtnAria}
-            className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg bg-zinc-950 px-4 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+            className="inline-flex h-12 min-w-[48px] items-center justify-center gap-1.5 rounded-full bg-[#181817] px-5 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none disabled:opacity-50 dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
           >
             <PlusIcon className="h-4 w-4 shrink-0" />
             <span>{submitting ? "…" : t.submitButton}</span>
@@ -658,12 +658,12 @@ export function StaffView({
                   ? "staff-preregister-notice"
                   : "staff-submit-success"
             }
-            className={`mt-2 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+            className={`mt-2.5 rounded-2xl border px-3.5 py-2 text-xs font-medium ${
               submitMessage.tone === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+                ? "border-[#F2C3C3] bg-[#FCE7E7] text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
                 : submitMessage.tone === "notice"
-                  ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
-                  : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200"
+                  ? "border-[#F0D3A8] bg-[#FCEAD0] text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
+                  : "border-[#C7E3BC] bg-[#E2F2DB] text-[#174024] dark:border-[#2B4B34] dark:bg-[#19291E] dark:text-[#A9DFB4]"
             }`}
           >
             {submitMessage.text}
@@ -677,8 +677,8 @@ export function StaffView({
         nextBySex={snapshot.nextBySex}
       />
 
-      {/* Live Queues (Shared Go/Back/Edit/Cancel; Reorder is Controller-only) */}
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+      {/* Live Queues */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <QueueColumn
           sex="M"
           entries={snapshot.entries}
@@ -717,18 +717,18 @@ export function StaffView({
         />
       </div>
 
-      {/* Staff Room Tools: Export บส. 06 Excel / Raw CSV & Room-Code Confirmed Delete */}
+      {/* Staff Room Tools: Export บส. 06 Excel / CSV & Room-Code Confirmed Delete */}
       <section
         aria-label={t.roomToolsTitle}
         data-testid="room-management-section"
-        className="rounded-xl border border-zinc-200/90 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#161922]"
+        className="rounded-[24px] border border-[#E7E4DC] bg-white p-4 dark:border-[#2C2B27] dark:bg-[#1A1A18]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-medium text-[#66645E] dark:text-[#A3A097]">
             {t.autoExpireNote}
           </span>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             {staffIdentity.staffToken && (
               <>
                 <button
@@ -738,7 +738,7 @@ export function StaffView({
                   onClick={() => void handleExport("xlsx")}
                   aria-label={t.exportExcelAria}
                   title={t.exportExcelAria}
-                  className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-[#2D7A47] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#236338] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none disabled:opacity-50 dark:bg-[#3A9457] dark:hover:bg-[#44A663]"
                 >
                   <DownloadIcon className="h-4 w-4 shrink-0" />
                   <span>
@@ -753,7 +753,7 @@ export function StaffView({
                   onClick={() => void handleExport("csv")}
                   aria-label={t.exportCsvAria}
                   title={t.exportCsvAria}
-                  className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                  className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-[#F4F3EF] px-4 text-xs font-semibold text-[#181817] transition-colors hover:bg-[#E7E4DC] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none disabled:opacity-50 dark:bg-[#242320] dark:text-[#F5F4F0] dark:hover:bg-[#302F2B]"
                 >
                   <DownloadIcon className="h-4 w-4 shrink-0" />
                   <span>
@@ -773,10 +773,10 @@ export function StaffView({
                 setDeleteError(null);
               }}
               aria-label={t.deleteRoomAria}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#B91C1C] focus-visible:outline-none ${
                 confirmingDeleteRoom
-                  ? "border-rose-700 bg-rose-700 text-white"
-                  : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900/70 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                  ? "border-[#B91C1C] bg-[#B91C1C] text-white"
+                  : "border-[#F2C3C3] bg-[#FCE7E7]/60 text-[#991B1B] hover:bg-[#FCE7E7] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4] dark:hover:bg-[#3E1E21]"
               }`}
             >
               <TrashIcon className="h-4 w-4 shrink-0" />
@@ -789,7 +789,7 @@ export function StaffView({
           <div
             role="alert"
             data-testid="export-error-banner"
-            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+            className="mt-3 rounded-2xl border border-[#F2C3C3] bg-[#FCE7E7] px-3.5 py-2.5 text-xs font-medium text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
           >
             {exportError}
           </div>
@@ -799,9 +799,9 @@ export function StaffView({
           <form
             data-testid="confirm-staff-delete-bar"
             onSubmit={(e) => void handleDeleteRoom(e)}
-            className="mt-3 space-y-2 rounded-lg border border-rose-200 bg-rose-50/90 p-3 dark:border-rose-800/70 dark:bg-rose-950/45"
+            className="mt-3 space-y-2.5 rounded-[18px] border border-[#F2C3C3] bg-[#FCE7E7]/85 p-3.5 dark:border-[#4F2528] dark:bg-[#2E1719]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900 dark:text-rose-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#7A1C1C] dark:text-[#F8B4B4]">
               <label
                 htmlFor="staff-delete-code-input"
                 className="font-medium"
@@ -825,7 +825,7 @@ export function StaffView({
                   if (deleteError) setDeleteError(null);
                 }}
                 placeholder={code}
-                className="h-11 min-w-[120px] flex-1 rounded-lg border border-rose-300 bg-white px-3 font-mono text-sm font-semibold tracking-wider text-zinc-950 placeholder:text-zinc-400 focus:border-rose-600 focus:outline-none dark:border-rose-800 dark:bg-zinc-900 dark:text-zinc-50"
+                className="h-11 min-w-[120px] flex-1 rounded-full border border-[#E8A5A5] bg-white px-4 font-mono text-sm font-semibold tracking-wider text-[#181817] placeholder:text-[#8A877F] focus:border-[#991B1B] focus:outline-none dark:border-[#6B2D32] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
               />
               <button
                 type="submit"
@@ -834,7 +834,7 @@ export function StaffView({
                   deletingRoom ||
                   deleteCodeInput.replace(/[\s·-]+/g, "").toUpperCase() !== code
                 }
-                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg bg-rose-700 px-4 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full bg-[#B91C1C] px-4 text-xs font-semibold text-white hover:bg-[#991B1B] disabled:opacity-45"
               >
                 {deletingRoom ? t.deletingRoom : t.confirmEndRoom}
               </button>
@@ -846,7 +846,7 @@ export function StaffView({
                   setDeleteCodeInput("");
                   setDeleteError(null);
                 }}
-                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full border border-[#E7E4DC] bg-white px-4 text-xs font-semibold text-[#181817] hover:bg-[#F4F3EF] dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
               >
                 {t.cancel}
               </button>
@@ -854,7 +854,7 @@ export function StaffView({
             {deleteError && (
               <p
                 role="alert"
-                className="text-xs font-medium text-rose-800 dark:text-rose-200"
+                className="text-xs font-medium text-[#7A1C1C] dark:text-[#F8B4B4]"
               >
                 {deleteError}
               </p>

@@ -169,8 +169,8 @@ export function HomeQrScanner({ onJoin, iconOnly = false }: HomeQrScannerProps) 
         onClick={() => (open ? close() : void start())}
         className={
           iconOnly
-            ? "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-[background-color,border-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-            : "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-[background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+            ? "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] transition-[background-color,border-color,color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#34332E] dark:bg-[#242320] dark:text-[#F5F4F0] dark:hover:bg-[#302F2B]"
+            : "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#E7E4DC] bg-white px-4 text-xs font-semibold text-[#181817] transition-[background-color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#34332E] dark:bg-[#242320] dark:text-[#F5F4F0] dark:hover:bg-[#302F2B]"
         }
       >
         <QrIcon className="h-4 w-4 shrink-0" />
@@ -185,15 +185,15 @@ export function HomeQrScanner({ onJoin, iconOnly = false }: HomeQrScannerProps) 
           aria-label={t.scannerModalTitle}
           data-testid="qr-scanner-modal"
           onClick={close}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-3 backdrop-blur-xs sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111110]/80 p-3 backdrop-blur-xs sm:p-4"
         >
           <section
             ref={dialogRef}
             onClick={(e) => e.stopPropagation()}
-            className="examq-modal flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-5 dark:border-zinc-800 dark:bg-[#161922]"
+            className="examq-modal flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col gap-3.5 overflow-y-auto rounded-[28px] border border-[#E7E4DC] bg-white p-5 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6 dark:border-[#2C2B27] dark:bg-[#1A1A18]"
           >
             <div className="flex min-w-0 items-center justify-between gap-2">
-              <h2 className="truncate text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              <h2 className="truncate text-base font-bold text-[#181817] dark:text-[#F5F4F0]">
                 {t.scannerModalTitle}
               </h2>
               <button
@@ -202,13 +202,13 @@ export function HomeQrScanner({ onJoin, iconOnly = false }: HomeQrScannerProps) 
                 onClick={close}
                 aria-label={t.closeQrScanner}
                 title={t.closeQrScanner}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-[#F4F3EF] text-[#181817] transition-colors hover:bg-[#E7E4DC] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#34332E] dark:bg-[#242320] dark:text-[#F5F4F0]"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="relative mx-auto aspect-square max-h-[min(52dvh,300px)] w-full max-w-[min(100%,300px,52dvh)] overflow-hidden rounded-lg bg-zinc-950">
+            <div className="relative mx-auto aspect-square max-h-[min(52dvh,300px)] w-full max-w-[min(100%,300px,52dvh)] overflow-hidden rounded-[22px] bg-[#181817]">
               <video
                 ref={video}
                 muted
@@ -219,7 +219,7 @@ export function HomeQrScanner({ onJoin, iconOnly = false }: HomeQrScannerProps) 
               />
             </div>
 
-            <p role="status" className="text-center text-xs font-medium text-zinc-600 dark:text-zinc-300">
+            <p role="status" className="text-center text-xs font-medium text-[#66645E] dark:text-[#B5B2A9]">
               {message}
             </p>
           </section>

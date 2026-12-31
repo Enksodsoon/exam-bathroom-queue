@@ -126,7 +126,6 @@ export function SessionWorkspace({
 
   const { applyMutationSnapshot } = sync;
 
-  // Auto-join silently whenever a remembered proctor name exists and room staffIdentity is missing
   useEffect(() => {
     if (
       effectiveNotFound ||
@@ -197,7 +196,6 @@ export function SessionWorkspace({
     }
   }, [effectiveNotFound, sync.notFound, sessionId]);
 
-  // On authExpired: for staff, silently auto-rejoin with remembered name before showing an error!
   useEffect(() => {
     if (!sync.authExpired) return;
     if (isController) {
@@ -298,13 +296,13 @@ export function SessionWorkspace({
   return (
     <main
       id="main-content"
-      className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-3.5 py-3.5 sm:px-6 sm:py-5"
+      className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-3.5 py-4 sm:px-6 sm:py-5"
     >
       <div className="min-w-0 flex-1">
         {storageWarning && (
           <div
             role="status"
-            className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
+            className="mb-3 rounded-2xl border border-[#F0D3A8] bg-[#FCEAD0] px-4 py-2.5 text-xs font-medium text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
           >
             {storageWarning}
           </div>
@@ -315,24 +313,24 @@ export function SessionWorkspace({
             <div className="flex items-center justify-between gap-2">
               <Link
                 href="/"
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#E7E4DC] bg-white px-3.5 text-xs font-semibold text-[#181817] hover:bg-[#F4F3EF] dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
               >
                 <ArrowLeftIcon className="h-4 w-4" />
                 <span>{t.backToHomeLink}</span>
               </Link>
               <ThemeLangToggle />
             </div>
-            <section className="rounded-xl border border-zinc-200/90 bg-white p-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-zinc-800 dark:bg-[#161922]">
-              <h1 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+            <section className="rounded-[28px] border border-[#E7E4DC] bg-white p-6 text-center shadow-[0_2px_14px_rgba(24,24,22,0.04)] dark:border-[#2C2B27] dark:bg-[#1A1A18]">
+              <h1 className="text-lg font-bold text-[#181817] dark:text-[#F5F4F0]">
                 {t.sessionNotFoundTitle}
               </h1>
-              <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="mt-1.5 text-sm text-[#66645E] dark:text-[#A3A097]">
                 {t.sessionNotFoundBody}
               </p>
               <div className="mt-5">
                 <Link
                   href="/"
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-zinc-950 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-950"
+                  className="inline-flex h-12 items-center justify-center rounded-full bg-[#181817] px-6 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.98] dark:bg-[#F5F4F0] dark:text-[#181817]"
                 >
                   {t.backHome}
                 </Link>
@@ -368,10 +366,10 @@ export function SessionWorkspace({
           <div className="mx-auto max-w-sm py-12">
             <div
               data-testid="auto-joining-status"
-              className="rounded-xl border border-zinc-200/90 bg-white p-6 text-center text-sm text-zinc-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300"
+              className="rounded-[24px] border border-[#E7E4DC] bg-white p-6 text-center text-sm text-[#66645E] shadow-[0_2px_14px_rgba(24,24,22,0.04)] dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#B5B2A9]"
             >
               {t.autoJoiningAs}{" "}
-              <strong className="font-semibold text-zinc-950 dark:text-zinc-50">
+              <strong className="font-bold text-[#181817] dark:text-[#F5F4F0]">
                 {rememberedProctorName}
               </strong>
               …

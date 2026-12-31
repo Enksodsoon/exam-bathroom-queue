@@ -91,18 +91,15 @@ export function ControllerDashboard({
   const router = useRouter();
   const push = usePushNotifications(sessionId, { controllerKey }, locale);
 
-  // Separate 2-step onboarding wizard state (null = monitoring screen)
   const [wizardStep, setWizardStep] = useState<1 | 2 | null>(null);
   const [wizardError, setWizardError] = useState<string | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
   const savingConfigRef = useRef(false);
 
-  // Inline room rename in monitoring header
   const [editingRoomName, setEditingRoomName] = useState(false);
   const [roomNameDraft, setRoomNameDraft] = useState("");
   const [savingRoomName, setSavingRoomName] = useState(false);
 
-  // Monitoring modals/popovers
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [scheduleStatus, setScheduleStatus] = useState<{
     tone: "error" | "success";
@@ -115,7 +112,6 @@ export function ControllerDashboard({
   const modalCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const lastModalRef = useRef<ActiveModal>(null);
 
-  // Quick-add student state (pre-register anytime!)
   const [addSex, setAddSex] = useState<Sex>("M");
   const [addStudentNumber, setAddStudentNumber] = useState("");
   const [submittingStudent, setSubmittingStudent] = useState(false);
@@ -197,7 +193,6 @@ export function ControllerDashboard({
     if (!activeModal) return;
     modalCloseBtnRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      // Let inner Enlarge QR modal handle Escape & Tab focus trapping first
       if (document.querySelector('[data-testid="qr-enlarge-modal"]')) {
         return;
       }
@@ -243,13 +238,13 @@ export function ControllerDashboard({
   if (!snapshot) {
     return (
       <div className="mx-auto max-w-sm py-12">
-        <div className="rounded-xl border border-zinc-200/90 bg-white p-6 text-center text-sm text-zinc-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300">
+        <div className="rounded-[24px] border border-[#E7E4DC] bg-white p-6 text-center text-sm text-[#66645E] shadow-[0_2px_14px_rgba(24,24,22,0.04)] dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#B5B2A9]">
           <p className="text-xs font-medium">{t.connectingLabel}</p>
           {syncError && (
             <div
               role="alert"
               data-testid="initial-sync-error"
-              className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+              className="mt-3 rounded-2xl border border-[#F0D3A8] bg-[#FCEAD0] px-3 py-2 text-xs text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
             >
               {t.reconnecting}
             </div>
@@ -259,8 +254,6 @@ export function ControllerDashboard({
     );
   }
 
-  // Show separate 2-step onboarding wizard for newly created rooms (examConfig === null)
-  // OR while Controller is on Step 2 (Share) right after saving Step 1
   const effectiveWizardStep: 1 | 2 | null =
     wizardStep !== null ? wizardStep : snapshot.examConfig === null ? 1 : null;
 
@@ -615,15 +608,15 @@ export function ControllerDashboard({
   );
 
   return (
-    <div className="min-w-0 space-y-3">
-      {/* Operational Header: Explicit two-row layout on < lg, single-row on desktop */}
-      <header className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+    <div className="min-w-0 space-y-3.5">
+      {/* Operational Header with Circular Controls */}
+      <header className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Link
             href="/"
             aria-label={t.homeAria}
             title={t.homeAria}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-colors hover:bg-[#F4F3EF] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
           >
             <ArrowLeftIcon className="h-4 w-4" />
           </Link>
@@ -632,7 +625,7 @@ export function ControllerDashboard({
             <form
               data-testid="edit-room-name-form"
               onSubmit={(e) => void handleSaveRoomName(e)}
-              className="flex min-w-0 flex-1 items-center gap-1"
+              className="flex min-w-0 flex-1 items-center gap-1.5"
             >
               <input
                 type="text"
@@ -642,13 +635,13 @@ export function ControllerDashboard({
                 value={roomNameDraft}
                 onChange={(e) => setRoomNameDraft(e.target.value)}
                 placeholder={t.roomNamePlaceholder}
-                className="h-11 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-[#161922] dark:text-zinc-50"
+                className="h-11 min-w-0 flex-1 rounded-full border border-[#D4D0C6] bg-white px-4 text-sm font-semibold text-[#181817] focus:border-[#181817] focus:outline-none dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
               />
               <button
                 type="submit"
                 disabled={savingRoomName}
                 aria-label={t.save}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2D7A47] text-white hover:bg-[#236338] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none"
               >
                 <CheckReturnIcon className="h-4 w-4" />
               </button>
@@ -656,7 +649,7 @@ export function ControllerDashboard({
                 type="button"
                 onClick={() => setEditingRoomName(false)}
                 aria-label={t.cancel}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-[#161922] dark:text-zinc-300"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#5E5C56] hover:bg-[#F4F3EF] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#CBC8BF]"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
@@ -665,7 +658,7 @@ export function ControllerDashboard({
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <h1
                 data-testid="room-title-heading"
-                className="min-w-0 truncate text-sm font-semibold tracking-tight text-zinc-950 sm:text-base dark:text-zinc-50"
+                className="min-w-0 truncate text-base font-bold tracking-tight text-[#181817] sm:text-lg dark:text-[#F5F4F0]"
               >
                 {roomTitle}
               </h1>
@@ -678,13 +671,13 @@ export function ControllerDashboard({
                 }}
                 aria-label={t.editRoomNameAria}
                 title={t.editRoomNameAria}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#66645E] transition-colors hover:bg-white hover:text-[#181817] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:text-[#A3A097] dark:hover:bg-[#242320] dark:hover:text-[#F5F4F0]"
               >
                 <PencilIcon className="h-3.5 w-3.5" />
               </button>
               <span
                 data-testid="header-room-code"
-                className="ml-auto shrink-0 rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-zinc-700 tabular-nums lg:ml-0 dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300"
+                className="ml-auto shrink-0 rounded-full border border-[#E7E4DC] bg-white px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#181817] tabular-nums lg:ml-0 dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#E5E3DC]"
               >
                 {formatRoomCode(code)}
               </span>
@@ -692,9 +685,9 @@ export function ControllerDashboard({
           )}
         </div>
 
-        {/* Compact Icon-First Toolbar (wraps cleanly without colliding with room title) */}
+        {/* Circular Icon-First Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-1.5 lg:shrink-0 lg:justify-end">
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               ref={scheduleBtnRef}
               type="button"
@@ -703,7 +696,7 @@ export function ControllerDashboard({
               aria-expanded={activeModal === "schedule"}
               aria-label={t.scheduleAria}
               title={t.scheduleAria}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
             >
               <SlidersIcon className="h-4 w-4" />
             </button>
@@ -716,7 +709,7 @@ export function ControllerDashboard({
               aria-expanded={activeModal === "share"}
               aria-label={t.qrAria}
               title={t.qrAria}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
             >
               <QrIcon className="h-4 w-4" />
             </button>
@@ -729,7 +722,7 @@ export function ControllerDashboard({
               aria-expanded={activeModal === "members"}
               aria-label={`${t.membersAria} (${snapshot.staff.length})`}
               title={t.membersPopoverTitle}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-xs font-semibold text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-[#E7E4DC] bg-white px-3 text-xs font-semibold text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
             >
               <UsersIcon className="h-4 w-4 shrink-0" />
               <span className="font-mono tabular-nums">{snapshot.staff.length}</span>
@@ -742,32 +735,32 @@ export function ControllerDashboard({
               onClick={() => void handleUndo()}
               aria-label={t.undoAria}
               title={t.undoAria}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
             >
               <UndoIcon className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <NotificationMenu alert={alert} push={push} />
             <ThemeLangToggle />
           </div>
         </div>
       </header>
 
-      {/* Slim Window Status + Timeline + Clock Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/90 bg-white px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-zinc-800 dark:bg-[#161922]">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Slim Window Status + Live Timeline + Clock Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[22px] border border-[#E7E4DC] bg-white px-4 py-2.5 shadow-[0_1px_8px_rgba(24,24,22,0.03)] dark:border-[#2C2B27] dark:bg-[#1A1A18]">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span
             data-testid="window-status-badge"
             data-window-status={snapshot.windowStatus}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold ${windowBadgeClasses(
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${windowBadgeClasses(
               windowMeta.tone,
             )}`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                isAllowed ? "bg-emerald-500" : "bg-amber-500"
+              className={`h-2 w-2 rounded-full ${
+                isAllowed ? "bg-[#2D7A47] dark:bg-[#6AC483]" : "bg-[#E8641A]"
               }`}
             />
             <span>{windowMeta.label}</span>
@@ -782,15 +775,15 @@ export function ControllerDashboard({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-medium text-zinc-600 tabular-nums dark:text-zinc-400">
+          <span className="font-mono text-xs font-semibold text-[#4E4C46] tabular-nums dark:text-[#B5B2A9]">
             {formatTimeOnly(snapshot.effectiveNowMs)}
           </span>
           {syncStale ? (
             <span
               data-testid="sync-stale-badge"
-              className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#C94D0C] px-2.5 py-0.5 text-[11px] font-semibold text-white"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white" />
               {t.reconnectingShort}
               {lastSyncedAgeSeconds !== null ? ` · ${lastSyncedAgeSeconds}s` : ""}
             </span>
@@ -798,7 +791,7 @@ export function ControllerDashboard({
             lastSyncedAtMs !== null && (
               <span
                 title={t.liveSync}
-                className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                className="h-2.5 w-2.5 rounded-full bg-[#2D7A47] dark:bg-[#6AC483]"
               />
             )
           )}
@@ -808,7 +801,7 @@ export function ControllerDashboard({
         </span>
       </div>
 
-      {/* Compact Dismissible iOS Tip (ONLY on iOS Safari non-standalone) */}
+      {/* Compact Dismissible iOS Tip */}
       <IosInstallTip push={push} />
 
       {/* Next-Up Spotlight */}
@@ -826,26 +819,26 @@ export function ControllerDashboard({
         }}
       />
 
-      {/* Quick-Add Bar (Pre-Register Anytime) */}
+      {/* Quick-Add Bar (Pill Input + Segmented M/F + Solid Charcoal Add Button) */}
       <section
         aria-label={t.submitStudentAria}
-        className="rounded-xl border border-zinc-200/90 bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-zinc-800 dark:bg-[#161922]"
+        className="rounded-[24px] border border-[#E7E4DC] bg-white p-3 shadow-[0_1px_10px_rgba(24,24,22,0.03)] dark:border-[#2C2B27] dark:bg-[#1A1A18]"
       >
         <form
           onSubmit={(e) => void handleAddStudent(e)}
           className="flex flex-wrap items-center gap-2"
           noValidate
         >
-          <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="inline-flex rounded-full bg-[#F4F3EF] p-1 dark:bg-[#242320]">
             <button
               type="button"
               aria-pressed={addSex === "M"}
               aria-label={t.male}
               onClick={() => setAddSex("M")}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none ${
                 addSex === "M"
-                  ? "bg-sky-600 text-white"
-                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-300"
+                  ? "bg-[#153A5B] text-white shadow-2xs dark:bg-[#2B6BA8]"
+                  : "text-[#5E5C56] hover:text-[#181817] dark:text-[#A3A097]"
               }`}
             >
               <MaleIcon className="h-3.5 w-3.5 shrink-0" />
@@ -856,10 +849,10 @@ export function ControllerDashboard({
               aria-pressed={addSex === "F"}
               aria-label={t.female}
               onClick={() => setAddSex("F")}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none ${
                 addSex === "F"
-                  ? "bg-rose-600 text-white"
-                  : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-300"
+                  ? "bg-[#6E2566] text-white shadow-2xs dark:bg-[#9C3A92]"
+                  : "text-[#5E5C56] hover:text-[#181817] dark:text-[#A3A097]"
               }`}
             >
               <FemaleIcon className="h-3.5 w-3.5 shrink-0" />
@@ -881,14 +874,14 @@ export function ControllerDashboard({
               if (studentMessage) setStudentMessageState(null);
             }}
             placeholder={t.studentNumberPlaceholder}
-            className="h-11 min-w-[110px] flex-1 rounded-lg border border-zinc-200 bg-zinc-50/80 px-3.5 font-mono text-sm font-semibold text-zinc-950 placeholder:font-sans placeholder:font-normal placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
+            className="h-12 min-w-[110px] flex-1 rounded-full border border-transparent bg-[#F4F3EF] px-4 font-mono text-sm font-semibold text-[#181817] placeholder:font-sans placeholder:font-normal placeholder:text-[#78756D] focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0] dark:placeholder:text-[#8E8B82] dark:focus:border-[#F5F4F0] dark:focus:bg-[#1A1A18]"
           />
 
           <button
             type="submit"
             disabled={submittingStudent}
             aria-label={t.submitStudentBtnAria}
-            className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg bg-zinc-950 px-4 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+            className="inline-flex h-12 min-w-[48px] items-center justify-center gap-1.5 rounded-full bg-[#181817] px-5 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none disabled:opacity-50 dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
           >
             <PlusIcon className="h-4 w-4 shrink-0" />
             <span>{submittingStudent ? "…" : t.submitButton}</span>
@@ -899,12 +892,12 @@ export function ControllerDashboard({
           <div
             role={studentMessage.tone === "error" ? "alert" : "status"}
             data-testid="controller-add-message"
-            className={`mt-2 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+            className={`mt-2.5 rounded-2xl border px-3.5 py-2 text-xs font-medium ${
               studentMessage.tone === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+                ? "border-[#F2C3C3] bg-[#FCE7E7] text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
                 : studentMessage.tone === "notice"
-                  ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
-                  : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200"
+                  ? "border-[#F0D3A8] bg-[#FCEAD0] text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
+                  : "border-[#C7E3BC] bg-[#E2F2DB] text-[#174024] dark:border-[#2B4B34] dark:bg-[#19291E] dark:text-[#A9DFB4]"
             }`}
           >
             {studentMessage.text}
@@ -916,7 +909,7 @@ export function ControllerDashboard({
         <div
           role="alert"
           data-testid="controller-queue-error"
-          className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-900 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+          className="rounded-2xl border border-[#F2C3C3] bg-[#FCE7E7] px-4 py-2.5 text-xs font-medium text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
         >
           {queueError}
         </div>
@@ -929,7 +922,7 @@ export function ControllerDashboard({
       />
 
       {/* Live Male & Female Queues */}
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <QueueColumn
           sex="M"
           entries={snapshot.entries}
@@ -966,18 +959,18 @@ export function ControllerDashboard({
         />
       </div>
 
-      {/* Separated Room Management Footer (Zero layout shift on confirm) */}
+      {/* Separated Room Management Footer */}
       <section
         aria-label={t.roomToolsTitle}
         data-testid="room-management-section"
-        className="rounded-xl border border-zinc-200/90 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#161922]"
+        className="rounded-[24px] border border-[#E7E4DC] bg-white p-4 dark:border-[#2C2B27] dark:bg-[#1A1A18]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-medium text-[#66645E] dark:text-[#A3A097]">
             {t.autoExpireNote}
           </span>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="export-xlsx-button"
@@ -985,7 +978,7 @@ export function ControllerDashboard({
               onClick={() => void handleExport("xlsx")}
               aria-label={t.exportExcelAria}
               title={t.exportExcelAria}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-[#2D7A47] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#236338] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none disabled:opacity-50 dark:bg-[#3A9457] dark:hover:bg-[#44A663]"
             >
               <DownloadIcon className="h-4 w-4 shrink-0" />
               <span>
@@ -1000,7 +993,7 @@ export function ControllerDashboard({
               onClick={() => void handleExport("csv")}
               aria-label={t.exportCsvAria}
               title={t.exportCsvAria}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-[#F4F3EF] px-4 text-xs font-semibold text-[#181817] transition-colors hover:bg-[#E7E4DC] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none disabled:opacity-50 dark:bg-[#242320] dark:text-[#F5F4F0] dark:hover:bg-[#302F2B]"
             >
               <DownloadIcon className="h-4 w-4 shrink-0" />
               <span>
@@ -1019,10 +1012,10 @@ export function ControllerDashboard({
                 setClearMessage(null);
               }}
               aria-label={t.clearSessionAria}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#B91C1C] focus-visible:outline-none ${
                 confirmingClear
-                  ? "border-rose-700 bg-rose-700 text-white"
-                  : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900/70 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                  ? "border-[#B91C1C] bg-[#B91C1C] text-white"
+                  : "border-[#F2C3C3] bg-[#FCE7E7]/60 text-[#991B1B] hover:bg-[#FCE7E7] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4] dark:hover:bg-[#3E1E21]"
               }`}
             >
               <ResetIcon className="h-4 w-4 shrink-0" />
@@ -1038,10 +1031,10 @@ export function ControllerDashboard({
                 setConfirmingClear(false);
               }}
               aria-label={t.endRoomBtn}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#B91C1C] focus-visible:outline-none ${
                 confirmingEndRoom
-                  ? "border-rose-700 bg-rose-700 text-white"
-                  : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900/70 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                  ? "border-[#B91C1C] bg-[#B91C1C] text-white"
+                  : "border-[#F2C3C3] bg-[#FCE7E7]/60 text-[#991B1B] hover:bg-[#FCE7E7] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4] dark:hover:bg-[#3E1E21]"
               }`}
             >
               <TrashIcon className="h-4 w-4 shrink-0" />
@@ -1054,7 +1047,7 @@ export function ControllerDashboard({
           <div
             role="alert"
             data-testid="export-error-banner"
-            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+            className="mt-3 rounded-2xl border border-[#F2C3C3] bg-[#FCE7E7] px-3.5 py-2.5 text-xs font-medium text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
           >
             {exportError}
           </div>
@@ -1063,10 +1056,10 @@ export function ControllerDashboard({
         {confirmingClear && (
           <div
             data-testid="confirm-clear-bar"
-            className="mt-3 flex flex-wrap items-center justify-end gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-800/70 dark:bg-rose-950/50"
+            className="mt-3 flex flex-wrap items-center justify-end gap-2 rounded-[18px] border border-[#F2C3C3] bg-[#FCE7E7]/85 px-3.5 py-2.5 dark:border-[#4F2528] dark:bg-[#2E1719]"
           >
             {activeInBathroom.length > 0 && (
-              <span className="text-xs font-semibold text-rose-900 dark:text-rose-200">
+              <span className="text-xs font-semibold text-[#7A1C1C] dark:text-[#F8B4B4]">
                 {t.outPrefix}{" "}
                 {activeInBathroom.map((e) => `#${e.studentNumber}`).join(", ")}
               </span>
@@ -1075,7 +1068,7 @@ export function ControllerDashboard({
               type="button"
               disabled={clearingSession}
               onClick={() => void handleClearSession(activeInBathroom.length > 0)}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-rose-700 px-4 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+              className="inline-flex h-11 items-center justify-center rounded-full bg-[#B91C1C] px-4 text-xs font-semibold text-white hover:bg-[#991B1B] disabled:opacity-50"
             >
               {clearingSession
                 ? "…"
@@ -1087,7 +1080,7 @@ export function ControllerDashboard({
               type="button"
               disabled={clearingSession}
               onClick={() => setConfirmingClear(false)}
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="inline-flex h-11 items-center justify-center rounded-full border border-[#E7E4DC] bg-white px-4 text-xs font-semibold text-[#181817] hover:bg-[#F4F3EF] dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
             >
               {t.cancel}
             </button>
@@ -1097,21 +1090,21 @@ export function ControllerDashboard({
         {confirmingEndRoom && (
           <div
             data-testid="confirm-end-room-bar"
-            className="mt-3 flex flex-wrap items-center justify-end gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-800/70 dark:bg-rose-950/50"
+            className="mt-3 flex flex-wrap items-center justify-end gap-2 rounded-[18px] border border-[#F2C3C3] bg-[#FCE7E7]/85 px-3.5 py-2.5 dark:border-[#4F2528] dark:bg-[#2E1719]"
           >
             <button
               type="button"
               data-testid="confirm-end-room-button"
               disabled={endingRoom}
               onClick={() => void handleEndRoom()}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-rose-700 px-4 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+              className="inline-flex h-11 items-center justify-center rounded-full bg-[#B91C1C] px-4 text-xs font-semibold text-white hover:bg-[#991B1B] disabled:opacity-50"
             >
               {endingRoom ? "…" : t.confirmEndRoom}
             </button>
             <button
               type="button"
               onClick={() => setConfirmingEndRoom(false)}
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="inline-flex h-11 items-center justify-center rounded-full border border-[#E7E4DC] bg-white px-4 text-xs font-semibold text-[#181817] hover:bg-[#F4F3EF] dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
             >
               {t.cancel}
             </button>
@@ -1121,10 +1114,10 @@ export function ControllerDashboard({
         {clearMessage && (
           <div
             role={clearMessage.tone === "error" ? "alert" : "status"}
-            className={`mt-2.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+            className={`mt-2.5 rounded-2xl border px-3.5 py-2 text-xs font-medium ${
               clearMessage.tone === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
-                : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200"
+                ? "border-[#F2C3C3] bg-[#FCE7E7] text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
+                : "border-[#C7E3BC] bg-[#E2F2DB] text-[#174024] dark:border-[#2B4B34] dark:bg-[#19291E] dark:text-[#A9DFB4]"
             }`}
           >
             {clearMessage.text}
@@ -1146,15 +1139,15 @@ export function ControllerDashboard({
           }
           data-testid={`${activeModal}-modal`}
           onClick={closeModal}
-          className="fixed inset-0 z-40 flex items-center justify-center bg-zinc-950/60 p-3 backdrop-blur-xs sm:p-4"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[#111110]/65 p-3 backdrop-blur-xs sm:p-4"
         >
           <div
             ref={modalRef}
             onClick={(e) => e.stopPropagation()}
-            className="examq-modal max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-5 dark:border-zinc-800 dark:bg-[#161922]"
+            className="examq-modal max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-[28px] border border-[#E7E4DC] bg-white p-5 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6 dark:border-[#2C2B27] dark:bg-[#1A1A18]"
           >
             <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              <h2 className="text-base font-bold text-[#181817] dark:text-[#F5F4F0]">
                 {activeModal === "schedule"
                   ? t.scheduleModalTitle
                   : activeModal === "share"
@@ -1166,7 +1159,7 @@ export function ControllerDashboard({
                 type="button"
                 onClick={closeModal}
                 aria-label={t.close}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E4DC] bg-[#F4F3EF] text-[#181817] hover:bg-[#E7E4DC] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#34332E] dark:bg-[#242320] dark:text-[#F5F4F0]"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
@@ -1197,21 +1190,21 @@ export function ControllerDashboard({
             {activeModal === "members" && (
               <div data-staff-list="true">
                 {snapshot.staff.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="py-5 text-center text-xs font-medium text-[#66645E] dark:text-[#A3A097]">
                     {t.noStaffJoined}
                   </p>
                 ) : (
-                  <ul className="divide-y divide-zinc-100 rounded-lg border border-zinc-200/80 dark:divide-zinc-800 dark:border-zinc-800">
+                  <ul className="space-y-1.5">
                     {snapshot.staff.map((member) => (
                       <li
                         key={member.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-full bg-[#F4F3EF] px-4 py-2.5 text-xs dark:bg-[#242320]"
                       >
-                        <span className="flex items-center gap-2 font-medium text-zinc-900 dark:text-zinc-100">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className="flex items-center gap-2 font-semibold text-[#181817] dark:text-[#F5F4F0]">
+                          <span className="h-2 w-2 rounded-full bg-[#2D7A47] dark:bg-[#6AC483]" />
                           <span className="truncate">{member.label}</span>
                         </span>
-                        <span className="font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                        <span className="font-mono text-[11px] text-[#66645E] tabular-nums dark:text-[#A3A097]">
                           {formatTimeOnly(member.joinedAt)}
                         </span>
                       </li>

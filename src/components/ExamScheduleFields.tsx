@@ -247,7 +247,7 @@ export function ExamScheduleFields({
         <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="exam-room-name"
-            className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
+            className="block text-xs font-semibold text-[#5E5C56] dark:text-[#B5B2A9]"
           >
             {t.roomNameLabel}
           </label>
@@ -261,17 +261,17 @@ export function ExamScheduleFields({
               setDraft((prev) => ({ ...prev, roomName: e.target.value }))
             }
             placeholder={t.roomNamePlaceholder}
-            className="h-11 w-full min-w-0 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3.5 text-sm font-medium text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
+            className="h-12 w-full min-w-0 rounded-full border border-transparent bg-[#F4F3EF] px-4 text-sm font-medium text-[#181817] placeholder:text-[#78756D] focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0] dark:placeholder:text-[#8E8B82] dark:focus:border-[#F5F4F0] dark:focus:bg-[#1A1A18]"
           />
         </div>
       )}
 
-      {/* Date + Start Time + End Time (container-aware responsive columns, zero native input clipping) */}
+      {/* Date + Start Time + End Time */}
       <div className="grid grid-cols-1 gap-3 @[420px]:grid-cols-2 @[540px]:grid-cols-3">
         <div className="min-w-0 space-y-1.5 @[420px]:col-span-2 @[540px]:col-span-1">
           <label
             htmlFor="exam-date"
-            className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
+            className="block text-xs font-semibold text-[#5E5C56] dark:text-[#B5B2A9]"
           >
             {t.examDateLabel}
           </label>
@@ -283,14 +283,14 @@ export function ExamScheduleFields({
             onChange={(e) =>
               setStartDateOrTime(e.target.value, draft.startTimeStr, null)
             }
-            className="h-11 w-full min-w-0 max-w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
+            className="h-11 w-full min-w-0 max-w-full rounded-full border border-transparent bg-[#F4F3EF] px-3.5 font-mono text-sm text-[#181817] focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0] dark:focus:border-[#F5F4F0]"
           />
         </div>
 
         <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="exam-start-time"
-            className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
+            className="block text-xs font-semibold text-[#5E5C56] dark:text-[#B5B2A9]"
           >
             {t.startTimeLabel}
           </label>
@@ -303,7 +303,7 @@ export function ExamScheduleFields({
               onChange={(e) =>
                 setStartDateOrTime(draft.dateStr, e.target.value, null)
               }
-              className="h-11 min-w-0 max-w-full flex-1 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
+              className="h-11 min-w-0 max-w-full flex-1 rounded-full border border-transparent bg-[#F4F3EF] px-3.5 font-mono text-sm text-[#181817] focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0] dark:focus:border-[#F5F4F0]"
             />
             <button
               type="button"
@@ -318,7 +318,7 @@ export function ExamScheduleFields({
                   nowMs,
                 );
               }}
-              className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-lg border border-emerald-200/90 bg-emerald-50/80 px-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
+              className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-full border border-[#C7E3BC] bg-[#E2F2DB] px-3 text-xs font-semibold text-[#174024] transition-colors hover:bg-[#D2EBC8] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2B4B34] dark:bg-[#19291E] dark:text-[#A9DFB4] dark:hover:bg-[#233A2A]"
             >
               <ClockIcon className="h-3.5 w-3.5 shrink-0" />
               <span>{t.setStartNow}</span>
@@ -329,7 +329,7 @@ export function ExamScheduleFields({
         <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="exam-end-time"
-            className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
+            className="block text-xs font-semibold text-[#5E5C56] dark:text-[#B5B2A9]"
           >
             {t.endTimeLabel}
           </label>
@@ -339,17 +339,17 @@ export function ExamScheduleFields({
             type="time"
             value={draft.endTimeStr}
             onChange={(e) => setEndTime(e.target.value)}
-            className="h-11 w-full min-w-0 max-w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 font-mono text-sm text-zinc-950 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:focus:border-zinc-400"
+            className="h-11 w-full min-w-0 max-w-full rounded-full border border-transparent bg-[#F4F3EF] px-3.5 font-mono text-sm text-[#181817] focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0] dark:focus:border-[#F5F4F0]"
           />
         </div>
       </div>
 
-      {/* Synced Duration slider + 44px quick presets + numeric input */}
-      <div className="min-w-0 space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+      {/* Synced Duration Tile with Image-6 Style Pill Presets */}
+      <div className="min-w-0 space-y-3.5 rounded-[20px] bg-[#F4F3EF] p-4 dark:bg-[#242320]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label
             htmlFor="exam-duration-minutes"
-            className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="text-xs font-semibold text-[#181817] dark:text-[#F5F4F0]"
           >
             {t.durationMinLabel}
           </label>
@@ -370,23 +370,23 @@ export function ExamScheduleFields({
                   setDraft((prev) => ({ ...prev, durationInput: e.target.value }));
                 }
               }}
-              className="h-11 w-20 rounded-lg border border-zinc-200 bg-white px-2.5 text-right font-mono text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+              className="h-11 w-20 rounded-full border border-[#E7E4DC] bg-white px-3 text-right font-mono text-sm font-semibold text-[#181817] focus:border-[#181817] focus:outline-none dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
             />
-            <span className="font-mono text-xs text-zinc-500">m</span>
+            <span className="font-mono text-xs text-[#66645E] dark:text-[#A3A097]">m</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 min-[320px]:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 min-[320px]:grid-cols-4">
           {[60, 90, 120, 180].map((mins) => (
             <button
               key={mins}
               type="button"
               data-testid={`duration-preset-${mins}`}
               onClick={() => setDuration(mins)}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border px-2 font-mono text-xs font-semibold transition-[background-color,border-color,color] duration-150 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center rounded-full px-2.5 font-mono text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none ${
                 validDuration === mins
-                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
-                  : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                  ? "bg-[#C94D0C] text-white shadow-[0_2px_8px_rgba(201,77,12,0.22)]"
+                  : "border border-[#E7E4DC] bg-white text-[#181817] hover:bg-[#EAE7DF] dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#E5E3DC] dark:hover:bg-[#302F2B]"
               }`}
             >
               {mins}m
@@ -408,11 +408,11 @@ export function ExamScheduleFields({
       </div>
 
       {/* Live Timeline + No-Toilet Sliders */}
-      <div className="min-w-0 space-y-4 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+      <div className="min-w-0 space-y-4 rounded-[20px] bg-[#F4F3EF] p-4 dark:bg-[#242320]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="text-xs font-semibold text-[#181817] dark:text-[#F5F4F0]">
             {t.openWindowSummary}:{" "}
-            <strong className="font-mono font-semibold text-zinc-950 tabular-nums dark:text-zinc-50">
+            <strong className="rounded-full bg-white px-2.5 py-0.5 font-mono font-bold text-[#174024] tabular-nums dark:bg-[#1A1A18] dark:text-[#A9DFB4]">
               {openMinutes !== null ? `${openMinutes}m` : "—"}
             </strong>
           </span>
@@ -423,7 +423,7 @@ export function ExamScheduleFields({
               setFirstBand(FIRST_BLOCK_MINUTES);
               setLastBand(LAST_BLOCK_MINUTES);
             }}
-            className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 font-mono text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
+            className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full border border-[#E7E4DC] bg-white px-3.5 font-mono text-xs font-semibold text-[#181817] transition-colors hover:bg-[#EAE7DF] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#E5E3DC] dark:hover:bg-[#302F2B]"
           >
             {t.resetBlocksBtn}
           </button>
@@ -437,14 +437,13 @@ export function ExamScheduleFields({
         />
 
         <div className="grid grid-cols-1 gap-4 pt-1 @[420px]:grid-cols-2">
-          {/* No-Toilet Start Band */}
           <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="exam-first-block"
-                className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[#181817] dark:text-[#E5E3DC]"
               >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E8641A]" />
                 <span className="truncate">{t.noToiletStartLabel}</span>
               </label>
               <div className="flex shrink-0 items-center gap-1">
@@ -463,9 +462,9 @@ export function ExamScheduleFields({
                       setDraft((prev) => ({ ...prev, firstBlockInput: e.target.value }));
                     }
                   }}
-                  className="h-11 w-20 rounded-lg border border-zinc-200 bg-white px-2.5 text-right font-mono text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+                  className="h-11 w-20 rounded-full border border-[#E7E4DC] bg-white px-3 text-right font-mono text-sm font-semibold text-[#181817] focus:border-[#181817] focus:outline-none dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
                 />
-                <span className="font-mono text-xs text-zinc-500">m</span>
+                <span className="font-mono text-xs text-[#66645E] dark:text-[#A3A097]">m</span>
               </div>
             </div>
             <input
@@ -481,14 +480,13 @@ export function ExamScheduleFields({
             />
           </div>
 
-          {/* No-Toilet End Band */}
           <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="exam-last-block"
-                className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[#181817] dark:text-[#E5E3DC]"
               >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-rose-500" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#D15946]" />
                 <span className="truncate">{t.noToiletEndLabel}</span>
               </label>
               <div className="flex shrink-0 items-center gap-1">
@@ -507,9 +505,9 @@ export function ExamScheduleFields({
                       setDraft((prev) => ({ ...prev, lastBlockInput: e.target.value }));
                     }
                   }}
-                  className="h-11 w-20 rounded-lg border border-zinc-200 bg-white px-2.5 text-right font-mono text-sm font-semibold text-zinc-950 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+                  className="h-11 w-20 rounded-full border border-[#E7E4DC] bg-white px-3 text-right font-mono text-sm font-semibold text-[#181817] focus:border-[#181817] focus:outline-none dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
                 />
-                <span className="font-mono text-xs text-zinc-500">m</span>
+                <span className="font-mono text-xs text-[#66645E] dark:text-[#A3A097]">m</span>
               </div>
             </div>
             <input
@@ -531,7 +529,7 @@ export function ExamScheduleFields({
         <div className="space-y-1.5">
           <label
             htmlFor="exam-clock-offset"
-            className="block text-xs font-medium text-zinc-600 dark:text-zinc-400"
+            className="block text-xs font-semibold text-[#5E5C56] dark:text-[#B5B2A9]"
           >
             {t.offsetMinLabel}
           </label>
@@ -544,18 +542,18 @@ export function ExamScheduleFields({
             onChange={(e) =>
               setDraft((prev) => ({ ...prev, offsetMinutes: e.target.value }))
             }
-            className="h-11 w-32 rounded-lg border border-zinc-200 bg-zinc-50 px-3 font-mono text-sm text-zinc-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+            className="h-11 w-32 rounded-full border border-transparent bg-[#F4F3EF] px-4 font-mono text-sm text-[#181817] dark:bg-[#242320] dark:text-[#F5F4F0]"
           />
         </div>
       )}
 
       {showShortWarning && (
-        <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-2xl border border-[#F0D3A8] bg-[#FCEAD0] px-4 py-2.5 text-xs font-medium text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]">
           <input
             type="checkbox"
             checked={confirmNoWindow}
             onChange={(e) => setConfirmNoWindow(e.target.checked)}
-            className="h-4 w-4 shrink-0 rounded border-amber-400"
+            className="h-4 w-4 shrink-0 rounded border-[#C94D0C]"
           />
           <span>{t.confirmOverrideOnlyLabel}</span>
         </label>
@@ -564,7 +562,7 @@ export function ExamScheduleFields({
       {activeError && (
         <div
           role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+          className="rounded-2xl border border-[#F2C3C3] bg-[#FCE7E7] px-4 py-2.5 text-xs font-medium text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
         >
           {activeError}
         </div>
@@ -573,7 +571,7 @@ export function ExamScheduleFields({
       {statusMessage?.tone === "success" && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200"
+          className="rounded-2xl border border-[#C7E3BC] bg-[#E2F2DB] px-4 py-2.5 text-xs font-medium text-[#174024] dark:border-[#2B4B34] dark:bg-[#19291E] dark:text-[#A9DFB4]"
         >
           {statusMessage.text}
         </div>
@@ -583,7 +581,7 @@ export function ExamScheduleFields({
         type="submit"
         disabled={saving}
         aria-label={submitLabel}
-        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-zinc-950 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#181817] px-6 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
       >
         <span>{saving ? t.savingConfig : submitLabel}</span>
       </button>

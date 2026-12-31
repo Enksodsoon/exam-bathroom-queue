@@ -11,14 +11,14 @@ export function ThemeLangToggle() {
   const isGuide = pathname === "/guide";
 
   return (
-    <div className="inline-flex items-center gap-1">
+    <div className="inline-flex items-center gap-1.5">
       {!isGuide && (
         <Link
           href="/guide"
           data-testid="guide-link"
           aria-label={t.guideAria}
           title={t.guideAria}
-          className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-[background-color,border-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+          className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-[#E7E4DC] bg-white px-3 text-xs font-semibold text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2E2D29] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
         >
           <BookIcon className="h-4 w-4 shrink-0" />
           <span className="hidden sm:inline">{t.guideLabel}</span>
@@ -30,7 +30,7 @@ export function ThemeLangToggle() {
         onClick={toggleLocale}
         aria-label={t.switchLanguageLabel}
         title={t.switchLanguageLabel}
-        className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-zinc-200/90 bg-white px-2.5 text-xs font-semibold text-zinc-700 transition-[background-color,border-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+        className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full border border-[#E7E4DC] bg-white px-3 text-xs font-semibold text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2E2D29] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
       >
         {locale === "en" ? "ไทย" : "EN"}
       </button>
@@ -41,7 +41,7 @@ export function ThemeLangToggle() {
         onClick={toggleTheme}
         aria-label={theme === "dark" ? t.switchToLight : t.switchToDark}
         title={theme === "dark" ? t.switchToLight : t.switchToDark}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-700 transition-[background-color,border-color,color,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-800 dark:bg-[#161922] dark:text-amber-300 dark:hover:bg-zinc-800 dark:hover:text-amber-200"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2E2D29] dark:bg-[#1A1A18] dark:text-[#F8C88A] dark:hover:bg-[#242320]"
       >
         {theme === "dark" ? (
           <SunIcon className="h-4 w-4" />

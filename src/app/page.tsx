@@ -50,16 +50,64 @@ import { ThemeLangToggle } from "@/components/ThemeLangToggle";
 
 const POLL_ROOMS_MS = 5_000;
 
+function MetricRing({
+  ratio,
+  accent,
+}: {
+  ratio: number;
+  accent: "ink" | "sage" | "orange" | "mist";
+}) {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const r = 10;
+  const c = 2 * Math.PI * r;
+  const dash = clamped > 0 ? Math.max(c * 0.14, c * clamped) : 0;
+  const strokeClass =
+    accent === "orange"
+      ? "stroke-[#E8641A] dark:stroke-[#F2823E]"
+      : accent === "sage"
+        ? "stroke-[#2D7A47] dark:stroke-[#6AC483]"
+        : accent === "mist"
+          ? "stroke-[#2B6BA8] dark:stroke-[#7BB4E8]"
+          : "stroke-[#181817] dark:stroke-[#F5F4F0]";
+
+  return (
+    <svg
+      viewBox="0 0 26 26"
+      aria-hidden="true"
+      className="h-6 w-6 shrink-0 -rotate-90"
+    >
+      <circle
+        cx="13"
+        cy="13"
+        r={r}
+        fill="none"
+        strokeWidth="2.8"
+        className="stroke-[#DFDCD4] dark:stroke-[#383630]"
+      />
+      {dash > 0 && (
+        <circle
+          cx="13"
+          cy="13"
+          r={r}
+          fill="none"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${c}`}
+          className={strokeClass}
+        />
+      )}
+    </svg>
+  );
+}
+
 function getCardStatusAccent(status: WindowStatus): {
-  strip: string;
   dot: string;
   pill: string;
 } {
   if (status === "ALLOWED") {
     return {
-      strip: "bg-emerald-500 dark:bg-emerald-400",
-      dot: "bg-emerald-500 dark:bg-emerald-400",
-      pill: "border-emerald-200/90 bg-emerald-50/90 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300",
+      dot: "bg-[#2D7A47] dark:bg-[#6AC483]",
+      pill: "border-[#C7E3BC] bg-[#E2F2DB] text-[#174024] dark:border-[#2B4B34] dark:bg-[#19291E] dark:text-[#A9DFB4]",
     };
   }
   if (
@@ -68,15 +116,13 @@ function getCardStatusAccent(status: WindowStatus): {
     status === "LAST_20_MIN"
   ) {
     return {
-      strip: "bg-amber-500 dark:bg-amber-400",
-      dot: "bg-amber-500 dark:bg-amber-400",
-      pill: "border-amber-200/90 bg-amber-50/90 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300",
+      dot: "bg-[#E8641A] dark:bg-[#F2823E]",
+      pill: "border-[#F0D3A8] bg-[#FCEAD0] text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]",
     };
   }
   return {
-    strip: "bg-zinc-300 dark:bg-zinc-600",
-    dot: "bg-zinc-400 dark:bg-zinc-500",
-    pill: "border-zinc-200 bg-zinc-100/90 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-300",
+    dot: "bg-[#8A877F] dark:bg-[#8E8B82]",
+    pill: "border-[#E0DDD4] bg-[#F4F3EF] text-[#4E4C46] dark:border-[#34332E] dark:bg-[#242320] dark:text-[#CBC8BF]",
   };
 }
 
@@ -104,7 +150,6 @@ export default function HomePage() {
   const [lastFetchedAtMs, setLastFetchedAtMs] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Real-time exam hall clock (client-mounted to avoid SSR hydration mismatch)
   const [nowMs, setNowMs] = useState<number | null>(null);
   const serverOffsetRef = useRef<number>(0);
 
@@ -264,33 +309,32 @@ export default function HomePage() {
   const displayClock = nowMs !== null ? formatTimeOnly(nowMs) : "--:--:--";
   const displayDate = nowMs !== null ? formatLocalizedDate(nowMs, locale) : "\u00A0";
   const hasTelemetry = roomsLoaded && (!roomsError || lastFetchedAtMs !== null);
+  const totalLanes = Math.max(1, telemetry.activeRooms * 2);
 
   return (
     <main
       id="main-content"
       className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col justify-between px-3.5 py-4 sm:px-6 sm:py-6"
     >
-      <div className="min-w-0 space-y-5">
-        {/* Top Utility Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex min-h-[44px] min-w-0 items-center gap-2.5">
+      <div className="min-w-0 space-y-6">
+        {/* Two-Tone Editorial Header + Circular Controls */}
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex min-h-[44px] min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-white shadow-2xs dark:border-zinc-800 dark:bg-[#161922]"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#181817] text-white shadow-[0_2px_8px_rgba(24,24,22,0.12)] dark:bg-[#F5F4F0] dark:text-[#181817]"
             >
               <span
-                className={`h-2 w-2 rounded-full ${
-                  roomsError
-                    ? "bg-amber-500"
-                    : "bg-emerald-600 dark:bg-emerald-400"
+                className={`h-2.5 w-2.5 rounded-full ${
+                  roomsError ? "bg-[#E8641A]" : "bg-[#7ED487] dark:bg-[#2D7A47]"
                 }`}
               />
             </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
+            <div className="min-w-0 leading-tight">
+              <h1 className="truncate text-lg font-bold tracking-tight text-[#181817] sm:text-xl dark:text-[#F5F4F0]">
                 {t.appName}
               </h1>
-              <p className="hidden text-[11px] font-medium text-zinc-500 sm:block dark:text-zinc-400">
+              <p className="truncate text-xs font-medium text-[#7C7971] dark:text-[#9D9A91]">
                 {t.bathroomQueue}
               </p>
             </div>
@@ -298,138 +342,150 @@ export default function HomePage() {
           <ThemeLangToggle />
         </header>
 
-        {/* Tactical Live Hall Pulse Hero */}
+        {/* Elevated White Main Sheet: Hall Pulse + Metric Tiles + Pill Command Dock */}
         <section
           aria-label={t.hallClockLabel}
           data-testid="hall-pulse-hero"
-          className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)] sm:p-5 dark:border-zinc-800 dark:bg-[#161922]"
+          className="rounded-[28px] border border-[#E7E4DC] bg-white p-4 shadow-[0_2px_16px_rgba(24,24,22,0.04)] sm:p-6 dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:shadow-none"
         >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-            {/* Live Exam Hall Clock */}
-            <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+            {/* Clean Minimalist Live Clock */}
+            <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200/80 bg-zinc-50 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-zinc-600 uppercase dark:border-zinc-700/80 dark:bg-zinc-900 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F3EF] px-3 py-1 text-[11px] font-semibold text-[#5E5C56] dark:bg-[#242320] dark:text-[#B5B2A9]">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       roomsError
-                        ? "bg-amber-500"
+                        ? "bg-[#E8641A]"
                         : roomsLoaded
-                          ? "bg-emerald-500"
-                          : "bg-zinc-400"
+                          ? "bg-[#2D7A47] dark:bg-[#6AC483]"
+                          : "bg-[#9E9B93]"
                     }`}
                   />
                   <span>{t.hallClockLabel}</span>
                 </span>
                 {roomsLoaded && !roomsError && (
-                  <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                  <span className="rounded-full bg-[#E2F2DB] px-2.5 py-1 text-[11px] font-semibold text-[#174024] dark:bg-[#19291E] dark:text-[#A9DFB4]">
                     {t.liveSync}
                   </span>
                 )}
                 {roomsError && (
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
+                  <span className="rounded-full bg-[#C94D0C] px-2.5 py-1 text-[11px] font-semibold text-white">
                     {t.staleBadge}
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
                 <time
                   data-testid="hall-live-clock"
-                  className="font-mono text-3xl font-bold tracking-tight text-zinc-950 tabular-nums sm:text-4xl dark:text-zinc-50"
+                  className="font-mono text-3xl font-light tracking-tight text-[#181817] tabular-nums sm:text-5xl dark:text-[#F5F4F0]"
                 >
                   {displayClock}
                 </time>
                 <span
                   data-testid="hall-live-date"
-                  className="text-xs font-medium text-zinc-500 sm:text-sm dark:text-zinc-400"
+                  className="text-xs font-medium text-[#66645E] sm:text-sm dark:text-[#A3A097]"
                 >
                   {displayDate}
                 </span>
               </div>
             </div>
 
-            {/* Live Aggregated Telemetry Pills */}
+            {/* 2x2 / 4-Up Smart-Utility Metric Tiles with Minimal Radial Rings */}
             <div
               data-testid="hall-telemetry-grid"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:w-auto lg:min-w-[420px]"
+              className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:w-auto lg:min-w-[440px]"
             >
-              <div className="min-w-0 rounded-xl border border-zinc-200/80 bg-zinc-50/75 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/55">
-                <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  {t.activeRoomsMetric}
-                </p>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${
-                      telemetry.activeRooms > 0
-                        ? "bg-emerald-500"
-                        : "bg-zinc-300 dark:bg-zinc-600"
-                    }`}
+              <div
+                className={`flex min-w-0 flex-col justify-between gap-2.5 rounded-[20px] p-3.5 transition-colors ${
+                  telemetry.activeRooms > 0
+                    ? "bg-[#E2F2DB]/75 dark:bg-[#19291E]"
+                    : "bg-[#F4F3EF] dark:bg-[#242320]"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-1.5">
+                  <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-[#4E4C46] dark:text-[#C5C2B8]">
+                    {t.activeRoomsMetric}
+                  </p>
+                  <MetricRing
+                    ratio={telemetry.activeRooms > 0 ? Math.min(1, telemetry.activeRooms / 6) : 0}
+                    accent="sage"
                   />
-                  <span className="font-mono text-lg font-bold text-zinc-950 tabular-nums sm:text-xl dark:text-zinc-50">
-                    {hasTelemetry ? telemetry.activeRooms : "—"}
-                  </span>
                 </div>
+                <span className="font-mono text-2xl font-semibold tracking-tight text-[#181817] tabular-nums dark:text-[#F5F4F0]">
+                  {hasTelemetry ? telemetry.activeRooms : "—"}
+                </span>
               </div>
 
-              <div className="min-w-0 rounded-xl border border-zinc-200/80 bg-zinc-50/75 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/55">
-                <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  {t.proctorsOnDutyMetric}
-                </p>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <UsersIcon className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
-                  <span className="font-mono text-lg font-bold text-zinc-950 tabular-nums sm:text-xl dark:text-zinc-50">
-                    {hasTelemetry ? telemetry.proctors : "—"}
-                  </span>
+              <div className="flex min-w-0 flex-col justify-between gap-2.5 rounded-[20px] bg-[#F4F3EF] p-3.5 dark:bg-[#242320]">
+                <div className="flex items-start justify-between gap-1.5">
+                  <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-[#4E4C46] dark:text-[#C5C2B8]">
+                    {t.proctorsOnDutyMetric}
+                  </p>
+                  <MetricRing
+                    ratio={telemetry.proctors > 0 ? Math.min(1, telemetry.proctors / 12) : 0}
+                    accent="ink"
+                  />
                 </div>
+                <span className="font-mono text-2xl font-semibold tracking-tight text-[#181817] tabular-nums dark:text-[#F5F4F0]">
+                  {hasTelemetry ? telemetry.proctors : "—"}
+                </span>
               </div>
 
-              <div className="min-w-0 rounded-xl border border-zinc-200/80 bg-zinc-50/75 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/55">
-                <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  {t.lanesActiveMetric}
-                </p>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${
-                      telemetry.occupiedLanes > 0
-                        ? "bg-amber-500"
-                        : "bg-emerald-500/75"
-                    }`}
+              <div
+                className={`flex min-w-0 flex-col justify-between gap-2.5 rounded-[20px] p-3.5 transition-colors ${
+                  telemetry.occupiedLanes > 0
+                    ? "bg-[#FCEAD0]/85 dark:bg-[#2C2014]"
+                    : "bg-[#F4F3EF] dark:bg-[#242320]"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-1.5">
+                  <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-[#4E4C46] dark:text-[#C5C2B8]">
+                    {t.lanesActiveMetric}
+                  </p>
+                  <MetricRing
+                    ratio={telemetry.occupiedLanes / totalLanes}
+                    accent="orange"
                   />
-                  <span className="font-mono text-lg font-bold text-zinc-950 tabular-nums sm:text-xl dark:text-zinc-50">
-                    {hasTelemetry ? telemetry.occupiedLanes : "—"}
-                  </span>
                 </div>
+                <span className="font-mono text-2xl font-semibold tracking-tight text-[#181817] tabular-nums dark:text-[#F5F4F0]">
+                  {hasTelemetry ? telemetry.occupiedLanes : "—"}
+                </span>
               </div>
 
-              <div className="min-w-0 rounded-xl border border-zinc-200/80 bg-zinc-50/75 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/55">
-                <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  {t.waitingQueueMetric}
-                </p>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${
-                      telemetry.waiting > 0
-                        ? "bg-sky-500"
-                        : "bg-zinc-300 dark:bg-zinc-600"
-                    }`}
+              <div
+                className={`flex min-w-0 flex-col justify-between gap-2.5 rounded-[20px] p-3.5 transition-colors ${
+                  telemetry.waiting > 0
+                    ? "bg-[#E5EFF7]/85 dark:bg-[#162330]"
+                    : "bg-[#F4F3EF] dark:bg-[#242320]"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-1.5">
+                  <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-[#4E4C46] dark:text-[#C5C2B8]">
+                    {t.waitingQueueMetric}
+                  </p>
+                  <MetricRing
+                    ratio={telemetry.waiting > 0 ? Math.min(1, telemetry.waiting / 10) : 0}
+                    accent="mist"
                   />
-                  <span className="font-mono text-lg font-bold text-zinc-950 tabular-nums sm:text-xl dark:text-zinc-50">
-                    {hasTelemetry ? telemetry.waiting : "—"}
-                  </span>
                 </div>
+                <span className="font-mono text-2xl font-semibold tracking-tight text-[#181817] tabular-nums dark:text-[#F5F4F0]">
+                  {hasTelemetry ? telemetry.waiting : "—"}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Integrated Command Dock: 6-Char Code + 1-Tap QR + Join + New Exam Room */}
+          {/* Pill Search/Code Input + Circular Action Buttons + Solid Pill New Room CTA */}
           <div
             aria-label={t.commandDockLabel}
-            className="mt-4 border-t border-zinc-200/80 pt-4 dark:border-zinc-800"
+            className="mt-5 border-t border-[#ECE9E2] pt-4 dark:border-[#2C2B27]"
           >
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <form
                 onSubmit={handleJoinByCode}
-                className="flex min-w-0 flex-1 items-center gap-1.5"
+                className="flex min-w-0 flex-1 items-center gap-2"
                 noValidate
               >
                 <label htmlFor="join-session-input" className="sr-only">
@@ -447,19 +503,18 @@ export default function HomePage() {
                   value={codeInput}
                   onChange={(e) => {
                     const val = e.target.value;
-                    // Auto-uppercase short room codes while preserving pasted URLs
                     setCodeInput(val.includes("/") ? val : val.toUpperCase());
                     if (joinError) setJoinError(null);
                   }}
                   placeholder={t.roomCodePlaceholder}
-                  className="h-11 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50/90 px-3.5 font-mono text-sm font-semibold tracking-wider text-zinc-950 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/75 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
+                  className="h-12 min-w-0 flex-1 rounded-full border border-transparent bg-[#F4F3EF] px-4 font-mono text-sm font-semibold tracking-wider text-[#181817] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-[#78756D] transition-[background-color,border-color] duration-150 focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0] dark:placeholder:text-[#8E8B82] dark:focus:border-[#F5F4F0] dark:focus:bg-[#1A1A18]"
                 />
                 <HomeQrScanner onJoin={(path) => router.push(path)} iconOnly />
                 <button
                   type="submit"
                   aria-label={t.joinSessionAria}
                   title={t.joinButton}
-                  className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-900 transition-[background-color,transform] duration-150 hover:bg-zinc-100 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none min-[380px]:px-3.5 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                  className="inline-flex h-12 min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#181817] px-4 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:ring-offset-2 focus-visible:outline-none dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
                 >
                   <span className="hidden min-[380px]:inline">{t.joinButton}</span>
                   <ArrowRightIcon className="h-4 w-4 shrink-0" />
@@ -468,7 +523,7 @@ export default function HomePage() {
 
               <span
                 aria-hidden="true"
-                className="hidden h-7 w-px shrink-0 bg-zinc-200 sm:block dark:bg-zinc-800"
+                className="hidden h-7 w-px shrink-0 bg-[#E7E4DC] sm:block dark:bg-[#2C2B27]"
               />
 
               <button
@@ -477,7 +532,7 @@ export default function HomePage() {
                 disabled={creating}
                 onClick={() => void handleCreateSession()}
                 aria-label={t.createExamAria}
-                className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 text-xs font-semibold text-white shadow-2xs transition-[background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                className="inline-flex h-12 min-w-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#181817] px-5 text-xs font-semibold text-white shadow-[0_2px_10px_rgba(24,24,22,0.12)] transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
               >
                 <PlusIcon className="h-4 w-4 shrink-0" />
                 <span>{creating ? t.starting : t.newExamRoomBtn}</span>
@@ -487,7 +542,7 @@ export default function HomePage() {
             {(joinError || createError) && (
               <div
                 role="alert"
-                className="mt-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+                className="mt-3 rounded-2xl border border-[#F2C3C3] bg-[#FCE7E7] px-4 py-2.5 text-xs font-medium text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
               >
                 {joinError ?? createError}
               </div>
@@ -499,30 +554,30 @@ export default function HomePage() {
         <section
           aria-label={t.openRoomsTitle}
           data-testid="open-rooms-section"
-          className="min-w-0 space-y-3"
+          className="min-w-0 space-y-3.5"
         >
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               <div className="flex items-center gap-2">
-                <h2 className="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                <h2 className="text-base font-bold tracking-tight text-[#181817] dark:text-[#F5F4F0]">
                   {t.openRoomsTitle}
                 </h2>
-                <span className="rounded-md bg-zinc-200/75 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-700 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
+                <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[#181817] px-2 font-mono text-[11px] font-semibold text-white tabular-nums dark:bg-[#F5F4F0] dark:text-[#181817]">
                   {rooms.length}
                 </span>
               </div>
               {lastFetchedAtMs !== null && (
                 <span
                   data-testid="rooms-freshness"
-                  className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] tabular-nums ${
                     roomsError
-                      ? "bg-amber-100 font-semibold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300"
-                      : "text-zinc-500 dark:text-zinc-400"
+                      ? "bg-[#FCEAD0] font-semibold text-[#5C3108] dark:bg-[#2C2014] dark:text-[#F8C88A]"
+                      : "text-[#66645E] dark:text-[#A3A097]"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      roomsError ? "bg-amber-500" : "bg-emerald-500"
+                      roomsError ? "bg-[#E8641A]" : "bg-[#2D7A47] dark:bg-[#6AC483]"
                     }`}
                   />
                   <span>
@@ -539,26 +594,26 @@ export default function HomePage() {
               onClick={() => void handleManualRefresh()}
               aria-label={t.refreshRoomsAria}
               title={t.refreshRoomsAria}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-zinc-500 transition-[background-color,color,transform] duration-150 hover:border-zinc-200/80 hover:bg-white hover:text-zinc-900 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-zinc-400 dark:hover:border-zinc-800 dark:hover:bg-[#161922] dark:hover:text-zinc-100"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#181817] shadow-[0_1px_3px_rgba(24,24,22,0.04)] transition-[background-color,color,transform] duration-150 hover:bg-[#F4F3EF] active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
             >
               <RefreshIcon className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
             </button>
           </div>
 
-          {/* Explicit Error & Retry Banner (never disguised as "No open rooms") */}
+          {/* Explicit Error & Retry Banner */}
           {roomsError && (
             <div
               role="alert"
               data-testid="rooms-error-banner"
-              className="flex flex-col gap-3 rounded-xl border border-amber-300/90 bg-amber-50/90 p-3.5 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800/80 dark:bg-amber-950/45 dark:text-amber-100"
+              className="flex flex-col gap-3 rounded-[22px] border border-[#F0D3A8] bg-[#FCEAD0] p-4 text-[#5C3108] sm:flex-row sm:items-center sm:justify-between dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
             >
               <div className="flex min-w-0 items-start gap-2.5">
-                <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#C94D0C] dark:text-[#F2823E]" />
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs font-semibold sm:text-sm">
                     {t.roomsErrorTitle}
                   </p>
-                  <p className="text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/90">
+                  <p className="text-xs leading-relaxed opacity-90">
                     {t.roomsErrorBody}
                   </p>
                 </div>
@@ -568,7 +623,7 @@ export default function HomePage() {
                 data-testid="rooms-retry-button"
                 disabled={refreshing}
                 onClick={() => void handleManualRefresh()}
-                className="inline-flex h-11 min-w-[88px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-700 px-4 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-amber-800 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none disabled:opacity-50 dark:bg-amber-500 dark:text-zinc-950 dark:hover:bg-amber-400"
+                className="inline-flex h-11 min-w-[92px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#C94D0C] px-4 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#B24209] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#181817] focus-visible:outline-none disabled:opacity-50"
               >
                 <RefreshIcon className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 <span>{t.retryBtn}</span>
@@ -577,11 +632,11 @@ export default function HomePage() {
           )}
 
           {!roomsLoaded ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               {[0, 1].map((i) => (
                 <div
                   key={i}
-                  className="h-44 animate-pulse rounded-xl border border-zinc-200/80 bg-white/70 dark:border-zinc-800 dark:bg-[#161922]/70"
+                  className="h-52 animate-pulse rounded-[24px] border border-[#E7E4DC] bg-white/75 dark:border-[#2C2B27] dark:bg-[#1A1A18]/75"
                 />
               ))}
             </div>
@@ -589,14 +644,14 @@ export default function HomePage() {
             !roomsError && (
               <div
                 data-testid="empty-open-rooms"
-                className="rounded-2xl border border-zinc-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-6 dark:border-zinc-800 dark:bg-[#161922]"
+                className="rounded-[26px] border border-[#E7E4DC] bg-white p-5 shadow-[0_2px_14px_rgba(24,24,22,0.04)] sm:p-6 dark:border-[#2C2B27] dark:bg-[#1A1A18]"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 space-y-1">
-                    <p className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                    <p className="text-base font-bold text-[#181817] dark:text-[#F5F4F0]">
                       {t.noOpenRooms}
                     </p>
-                    <p className="max-w-xl text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    <p className="max-w-xl text-xs leading-relaxed text-[#66645E] dark:text-[#A3A097]">
                       {t.commandDockLabel}
                     </p>
                   </div>
@@ -605,43 +660,46 @@ export default function HomePage() {
                     data-testid="empty-create-room-button"
                     disabled={creating}
                     onClick={() => void handleCreateSession()}
-                    className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-emerald-800 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#181817] px-5 text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none disabled:opacity-50 dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
                   >
                     <PlusIcon className="h-4 w-4 shrink-0" />
                     <span>{creating ? t.starting : t.createFirstRoomBtn}</span>
                   </button>
                 </div>
 
-                {/* 3-Step Exam-Day Flow Preview */}
-                <ol className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {/* Soft Pastel 3-Step Flow Cards */}
+                <ol className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {[
                     {
                       step: "01",
                       title: t.emptyStep1Title,
                       desc: t.emptyStep1Desc,
+                      tint: "bg-[#E2F2DB]/75 dark:bg-[#19291E]",
                     },
                     {
                       step: "02",
                       title: t.emptyStep2Title,
                       desc: t.emptyStep2Desc,
+                      tint: "bg-[#FCEAD0]/80 dark:bg-[#2C2014]",
                     },
                     {
                       step: "03",
                       title: t.emptyStep3Title,
                       desc: t.emptyStep3Desc,
+                      tint: "bg-[#E5EFF7]/80 dark:bg-[#162330]",
                     },
                   ].map((item) => (
                     <li
                       key={item.step}
-                      className="min-w-0 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50"
+                      className={`min-w-0 rounded-[20px] p-4 ${item.tint}`}
                     >
-                      <span className="inline-flex h-6 items-center rounded-md border border-zinc-200 bg-white px-1.5 font-mono text-[11px] font-bold text-zinc-700 tabular-nums dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#181817] font-mono text-[11px] font-bold text-white tabular-nums dark:bg-[#F5F4F0] dark:text-[#181817]">
                         {item.step}
                       </span>
-                      <p className="mt-2 text-xs font-semibold text-zinc-950 dark:text-zinc-50">
+                      <p className="mt-3 text-xs font-bold text-[#181817] dark:text-[#F5F4F0]">
                         {item.title}
                       </p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-1 text-xs leading-relaxed text-[#4E4C46] dark:text-[#C5C2B8]">
                         {item.desc}
                       </p>
                     </li>
@@ -650,7 +708,7 @@ export default function HomePage() {
               </div>
             )
           ) : (
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               {rooms.map((room) => {
                 const code = room.roomCode.toUpperCase();
                 const savedRole = roleByRoomId.get(code) ?? null;
@@ -668,32 +726,29 @@ export default function HomePage() {
                   <li
                     key={room.id}
                     data-testid={`open-room-${code}`}
-                    className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-zinc-300 hover:shadow-[0_4px_12px_rgba(15,23,42,0.06)] dark:border-zinc-800 dark:bg-[#161922] dark:hover:border-zinc-700"
+                    className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-[24px] border border-[#E7E4DC] bg-white p-4 shadow-[0_2px_12px_rgba(24,24,22,0.03)] transition-[border-color,box-shadow] duration-150 hover:border-[#D4D0C6] hover:shadow-[0_6px_20px_rgba(24,24,22,0.06)] sm:p-5 dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:shadow-none dark:hover:border-[#3D3C36]"
                   >
-                    {/* Crisp Top Status Accent Strip */}
-                    <div aria-hidden="true" className={`h-1 w-full ${accent.strip}`} />
-
-                    <div className="flex flex-1 flex-col justify-between gap-3.5 p-4">
-                      {/* Header: Title + Code Pill + Host Badge */}
-                      <div className="space-y-2">
+                    <div className="flex flex-1 flex-col justify-between gap-4">
+                      {/* Header: Title + Code Pill + Host Pill */}
+                      <div className="space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 flex-1 items-center gap-2">
                             <span
                               title={windowMeta.label}
-                              className={`h-2 w-2 shrink-0 rounded-full ${accent.dot}`}
+                              className={`h-2.5 w-2.5 shrink-0 rounded-full ${accent.dot}`}
                             />
-                            <h3 className="truncate text-sm font-semibold text-zinc-950 sm:text-[15px] dark:text-zinc-50">
+                            <h3 className="truncate text-base font-bold tracking-tight text-[#181817] dark:text-[#F5F4F0]">
                               {displayRoomTitle(room.roomName, code, locale)}
                             </h3>
                           </div>
 
                           <div className="flex shrink-0 items-center gap-1.5">
                             {isHost && (
-                              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              <span className="rounded-full bg-[#181817] px-2.5 py-0.5 text-[11px] font-semibold text-white dark:bg-[#F5F4F0] dark:text-[#181817]">
                                 {t.controllerBadge}
                               </span>
                             )}
-                            <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-zinc-700 tabular-nums dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200">
+                            <span className="rounded-full bg-[#F4F3EF] px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-[#181817] tabular-nums dark:bg-[#242320] dark:text-[#E5E3DC]">
                               {formatRoomCode(code)}
                             </span>
                           </div>
@@ -702,14 +757,14 @@ export default function HomePage() {
                         {/* Status Pill + Proctor Count */}
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${accent.pill}`}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${accent.pill}`}
                           >
                             {windowMeta.label}
                           </span>
-                          <span className="inline-flex items-center gap-1 font-mono text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F3EF] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#5E5C56] tabular-nums dark:bg-[#242320] dark:text-[#B5B2A9]">
                             <UsersIcon className="h-3.5 w-3.5 shrink-0" />
                             <span>{room.staffCount}</span>
-                            <span className="font-sans text-[11px]">
+                            <span className="font-sans font-medium">
                               {t.proctorsCountLabel}
                             </span>
                           </span>
@@ -717,7 +772,7 @@ export default function HomePage() {
                       </div>
 
                       {/* Mini Exam Timeline Bar */}
-                      <div className="space-y-1">
+                      <div>
                         {room.examConfig ? (
                           <ExamTimelineBar
                             examConfig={room.examConfig}
@@ -727,54 +782,62 @@ export default function HomePage() {
                             showNeedle
                           />
                         ) : (
-                          <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-zinc-200/90 bg-zinc-50/60 px-2.5 py-1.5 text-[11px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+                          <div className="flex items-center justify-between gap-2 rounded-full bg-[#F4F3EF] px-3 py-1.5 text-[11px] font-medium text-[#66645E] dark:bg-[#242320] dark:text-[#A3A097]">
                             <span>{t.notScheduledShort}</span>
-                            <span className="h-1.5 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                            <span className="h-1.5 w-16 rounded-full bg-[#DFDCD4] dark:bg-[#383630]" />
                           </div>
                         )}
                       </div>
 
-                      {/* Dual M / F Lane Status Badges */}
+                      {/* Dual Pastel M / F Lane Status Cards */}
                       <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-                        <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-zinc-200/80 bg-zinc-50/75 px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-900/55">
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <MaleIcon className="h-3.5 w-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
-                            <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                room.inBathroom.M
-                                  ? "bg-amber-500"
-                                  : "bg-emerald-500"
-                              }`}
-                            />
-                            <span className="truncate text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                              {room.inBathroom.M ? t.inUseShort : t.vacant}
+                        <div className="flex min-w-0 items-center justify-between gap-2 rounded-[16px] bg-[#E5EFF7]/75 px-3 py-2.5 dark:bg-[#162330]">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#153A5B] shadow-[0_1px_2px_rgba(24,24,22,0.06)] dark:bg-[#203347] dark:text-[#9AC9F2]">
+                              <MaleIcon className="h-3.5 w-3.5" />
                             </span>
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span
+                                className={`h-2 w-2 shrink-0 rounded-full ${
+                                  room.inBathroom.M
+                                    ? "bg-[#E8641A]"
+                                    : "bg-[#2D7A47] dark:bg-[#6AC483]"
+                                }`}
+                              />
+                              <span className="truncate text-xs font-semibold text-[#153A5B] dark:text-[#D5E9FA]">
+                                {room.inBathroom.M ? t.inUseShort : t.vacant}
+                              </span>
+                            </div>
                           </div>
                           <span
                             title={`${room.queuedCount.M} ${t.waitingShort}`}
-                            className="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-700 tabular-nums ring-1 ring-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700"
+                            className="inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-full bg-white px-2 font-mono text-[11px] font-bold text-[#181817] tabular-nums dark:bg-[#101A24] dark:text-[#F5F4F0]"
                           >
                             {room.queuedCount.M}
                           </span>
                         </div>
 
-                        <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-zinc-200/80 bg-zinc-50/75 px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-900/55">
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <FemaleIcon className="h-3.5 w-3.5 shrink-0 text-rose-700 dark:text-rose-400" />
-                            <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                room.inBathroom.F
-                                  ? "bg-amber-500"
-                                  : "bg-emerald-500"
-                              }`}
-                            />
-                            <span className="truncate text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                              {room.inBathroom.F ? t.inUseShort : t.vacant}
+                        <div className="flex min-w-0 items-center justify-between gap-2 rounded-[16px] bg-[#F3E6F2]/80 px-3 py-2.5 dark:bg-[#2A1B2A]">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#561D50] shadow-[0_1px_2px_rgba(24,24,22,0.06)] dark:bg-[#3B263B] dark:text-[#EBB5E5]">
+                              <FemaleIcon className="h-3.5 w-3.5" />
                             </span>
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span
+                                className={`h-2 w-2 shrink-0 rounded-full ${
+                                  room.inBathroom.F
+                                    ? "bg-[#E8641A]"
+                                    : "bg-[#2D7A47] dark:bg-[#6AC483]"
+                                }`}
+                              />
+                              <span className="truncate text-xs font-semibold text-[#561D50] dark:text-[#F7D7F4]">
+                                {room.inBathroom.F ? t.inUseShort : t.vacant}
+                              </span>
+                            </div>
                           </div>
                           <span
                             title={`${room.queuedCount.F} ${t.waitingShort}`}
-                            className="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-700 tabular-nums ring-1 ring-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700"
+                            className="inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-full bg-white px-2 font-mono text-[11px] font-bold text-[#181817] tabular-nums dark:bg-[#1E131E] dark:text-[#F5F4F0]"
                           >
                             {room.queuedCount.F}
                           </span>
@@ -787,10 +850,10 @@ export default function HomePage() {
                           <Link
                             href={`/s/${encodeURIComponent(code)}`}
                             data-testid={`join-room-${code}`}
-                            className={`inline-flex h-11 min-w-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
+                            className={`inline-flex h-11 min-w-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none ${
                               isHost
-                                ? "bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                                : "border border-zinc-200 bg-zinc-50 text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                                ? "bg-[#181817] text-white hover:bg-[#30302E] dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
+                                : "bg-[#F4F3EF] text-[#181817] hover:bg-[#E7E4DC] dark:bg-[#242320] dark:text-[#F5F4F0] dark:hover:bg-[#302F2B]"
                             }`}
                           >
                             <span>{isHost ? t.openRoomBtn : t.joinButton}</span>
@@ -807,7 +870,7 @@ export default function HomePage() {
                               }}
                               aria-label={t.dismissRecentAria}
                               title={t.dismissRecentAria}
-                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-500 transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 hover:text-zinc-900 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-white text-[#66645E] transition-[background-color,color,transform] duration-150 hover:bg-[#F4F3EF] hover:text-[#181817] active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#242320] dark:text-[#A3A097] dark:hover:bg-[#302F2B] dark:hover:text-[#F5F4F0]"
                             >
                               <CloseIcon className="h-4 w-4" />
                             </button>
@@ -829,10 +892,10 @@ export default function HomePage() {
                             }}
                             aria-label={`${t.deleteRoomAria} ${code}`}
                             title={t.deleteRoomAria}
-                            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-[background-color,color,transform] duration-150 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none ${
+                            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-[background-color,color,transform] duration-150 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-[#C94D0C] focus-visible:outline-none ${
                               deletingRoomCode === code
-                                ? "border-rose-700 bg-rose-700 text-white"
-                                : "border-rose-200/90 bg-white text-rose-600 hover:bg-rose-50 hover:text-rose-800 dark:border-rose-900/70 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                                ? "border-[#B91C1C] bg-[#B91C1C] text-white"
+                                : "border-[#F2C3C3] bg-[#FCE7E7]/60 text-[#991B1B] hover:bg-[#FCE7E7] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4] dark:hover:bg-[#3E1E21]"
                             }`}
                           >
                             <TrashIcon className="h-4 w-4" />
@@ -846,11 +909,11 @@ export default function HomePage() {
                               e.preventDefault();
                               void handleConfirmDeleteRoom(room.id, code);
                             }}
-                            className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/90 p-2.5 dark:border-rose-800/70 dark:bg-rose-950/45"
+                            className="space-y-2.5 rounded-[18px] border border-[#F2C3C3] bg-[#FCE7E7]/85 p-3 dark:border-[#4F2528] dark:bg-[#2E1719]"
                           >
                             <label
                               htmlFor={`delete-code-${code}`}
-                              className="block text-[11px] font-medium text-rose-900 dark:text-rose-200"
+                              className="block text-[11px] font-medium text-[#7A1C1C] dark:text-[#F8B4B4]"
                             >
                               {t.deleteRoomPrompt}:{" "}
                               <strong className="font-mono tracking-wider">
@@ -874,7 +937,7 @@ export default function HomePage() {
                                   if (deleteError) setDeleteError(null);
                                 }}
                                 placeholder={code}
-                                className="h-11 min-w-[100px] flex-1 rounded-lg border border-rose-300 bg-white px-2.5 font-mono text-xs font-semibold tracking-wider text-zinc-950 placeholder:text-zinc-400 focus:border-rose-600 focus:outline-none dark:border-rose-800 dark:bg-zinc-900 dark:text-zinc-50"
+                                className="h-11 min-w-[100px] flex-1 rounded-full border border-[#E8A5A5] bg-white px-3.5 font-mono text-xs font-semibold tracking-wider text-[#181817] placeholder:text-[#8A877F] focus:border-[#991B1B] focus:outline-none dark:border-[#6B2D32] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
                               />
                               <button
                                 type="submit"
@@ -885,7 +948,7 @@ export default function HomePage() {
                                     .replace(/[\s·-]+/g, "")
                                     .toUpperCase() !== code
                                 }
-                                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg bg-rose-700 px-3 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+                                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full bg-[#B91C1C] px-4 text-xs font-semibold text-white hover:bg-[#991B1B] disabled:opacity-45"
                               >
                                 {deletePending
                                   ? t.deletingRoom
@@ -899,7 +962,7 @@ export default function HomePage() {
                                   setDeleteConfirmInput("");
                                   setDeleteError(null);
                                 }}
-                                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-full border border-[#E7E4DC] bg-white px-3 text-xs font-semibold text-[#181817] hover:bg-[#F4F3EF] dark:border-[#34332E] dark:bg-[#1A1A18] dark:text-[#F5F4F0]"
                               >
                                 {t.cancel}
                               </button>
@@ -907,7 +970,7 @@ export default function HomePage() {
                             {deleteError && (
                               <p
                                 role="alert"
-                                className="text-[11px] font-medium text-rose-800 dark:text-rose-200"
+                                className="text-[11px] font-medium text-[#7A1C1C] dark:text-[#F8B4B4]"
                               >
                                 {deleteError}
                               </p>

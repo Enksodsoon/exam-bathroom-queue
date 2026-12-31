@@ -17,29 +17,31 @@ export default function NotFound() {
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/"
-          className="inline-flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold tracking-tight text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-zinc-100 dark:hover:bg-zinc-800"
+          className="inline-flex h-11 items-center gap-2.5 rounded-full px-2 text-sm font-bold tracking-tight text-[#181817] transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:text-[#F5F4F0] dark:hover:bg-[#1A1A18]"
         >
-          <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#181817] dark:bg-[#F5F4F0]">
+            <span className="h-2 w-2 rounded-full bg-[#7ED487] dark:bg-[#2D7A47]" />
+          </span>
           <span>{t.appName}</span>
         </Link>
         <ThemeLangToggle />
       </div>
 
       <section className="my-auto py-12">
-        <div className="mx-auto max-w-sm rounded-xl border border-zinc-200/90 bg-white p-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-zinc-800 dark:bg-[#161922]">
-          <p className="font-mono text-xs font-semibold tracking-widest text-zinc-400 uppercase dark:text-zinc-500">
+        <div className="mx-auto max-w-sm rounded-[28px] border border-[#E7E4DC] bg-white p-7 text-center shadow-[0_2px_16px_rgba(24,24,22,0.04)] dark:border-[#2C2B27] dark:bg-[#1A1A18]">
+          <p className="inline-flex rounded-full bg-[#FCEAD0] px-3 py-1 font-mono text-xs font-bold tracking-widest text-[#5C3108] uppercase dark:bg-[#2C2014] dark:text-[#F8C88A]">
             404
           </p>
-          <h1 className="mt-2 text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          <h1 className="mt-3 text-lg font-bold tracking-tight text-[#181817] dark:text-[#F5F4F0]">
             {t.sessionNotFoundTitle}
           </h1>
-          <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1.5 text-sm text-[#66645E] dark:text-[#A3A097]">
             {t.sessionNotFoundBody}
           </p>
-          <div className="mt-5">
+          <div className="mt-6">
             <Link
               href="/"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#181817] px-6 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
             >
               <ArrowLeftIcon className="h-4 w-4" />
               <span>{t.backHome}</span>

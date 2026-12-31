@@ -79,7 +79,7 @@ export function StaffJoinForm({
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/"
-          className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-zinc-300 dark:hover:bg-zinc-800"
+          className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#E7E4DC] bg-white px-3.5 text-xs font-semibold text-[#181817] transition-colors hover:bg-[#F4F3EF] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#2C2B27] dark:bg-[#1A1A18] dark:text-[#F5F4F0] dark:hover:bg-[#242320]"
         >
           <ArrowLeftIcon className="h-4 w-4" />
           <span>{t.backToHomeLink}</span>
@@ -89,72 +89,74 @@ export function StaffJoinForm({
 
       <section
         data-testid="proctor-name-card"
-        className="rounded-xl border border-zinc-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-zinc-800 dark:bg-[#161922]"
+        className="overflow-hidden rounded-[28px] border border-[#E7E4DC] bg-white shadow-[0_2px_16px_rgba(24,24,22,0.04)] dark:border-[#2C2B27] dark:bg-[#1A1A18]"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+        <div className="flex items-center justify-between gap-2 bg-[#E5EFF7]/75 px-6 py-4 dark:bg-[#162330]">
+          <h1 className="text-lg font-bold tracking-tight text-[#181817] dark:text-[#F5F4F0]">
             {t.proctorNameTitle}
           </h1>
-          <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-xs font-semibold tracking-wider text-zinc-700 tabular-nums dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+          <span className="rounded-full bg-white px-3 py-1 font-mono text-xs font-semibold tracking-wider text-[#181817] tabular-nums dark:bg-[#1A1A18] dark:text-[#F5F4F0]">
             {formatRoomCode(sessionId)}
           </span>
         </div>
 
-        {notice && (
-          <div
-            role="alert"
-            data-testid="staff-join-notice"
-            className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-100"
-          >
-            {notice}
-          </div>
-        )}
-
-        <form
-          onSubmit={(e) => {
-            void handleSubmit(e);
-          }}
-          className="mt-5 space-y-3"
-          noValidate
-        >
-          <label htmlFor="staff-label-input" className="sr-only">
-            {t.yourNameAria}
-          </label>
-          <input
-            id="staff-label-input"
-            name="label"
-            type="text"
-            autoComplete="name"
-            autoFocus
-            maxLength={MAX_LABEL_LEN + 5}
-            value={label}
-            onChange={(e) => {
-              setLabel(e.target.value);
-              if (error) setError(null);
-            }}
-            placeholder={t.yourNamePlaceholder}
-            className="h-11 w-full rounded-lg border border-zinc-200 bg-zinc-50/80 px-3.5 text-sm font-medium text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
-          />
-
-          {error && (
+        <div className="p-6">
+          {notice && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+              data-testid="staff-join-notice"
+              className="mb-4 rounded-2xl border border-[#F0D3A8] bg-[#FCEAD0] px-3.5 py-2.5 text-xs font-medium text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
             >
-              {error}
+              {notice}
             </div>
           )}
 
-          <button
-            type="submit"
-            aria-label={t.joinSessionAria}
-            disabled={submitting}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+          <form
+            onSubmit={(e) => {
+              void handleSubmit(e);
+            }}
+            className="space-y-3.5"
+            noValidate
           >
-            <span>{submitting ? t.joining : t.continueBtn}</span>
-            <ArrowRightIcon className="h-4 w-4" />
-          </button>
-        </form>
+            <label htmlFor="staff-label-input" className="sr-only">
+              {t.yourNameAria}
+            </label>
+            <input
+              id="staff-label-input"
+              name="label"
+              type="text"
+              autoComplete="name"
+              autoFocus
+              maxLength={MAX_LABEL_LEN + 5}
+              value={label}
+              onChange={(e) => {
+                setLabel(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder={t.yourNamePlaceholder}
+              className="h-12 w-full rounded-full border border-transparent bg-[#F4F3EF] px-4 text-sm font-medium text-[#181817] placeholder:text-[#78756D] focus:border-[#181817] focus:bg-white focus:outline-none dark:bg-[#242320] dark:text-[#F5F4F0] dark:placeholder:text-[#8E8B82] dark:focus:border-[#F5F4F0] dark:focus:bg-[#1A1A18]"
+            />
+
+            {error && (
+              <div
+                role="alert"
+                className="rounded-2xl border border-[#F2C3C3] bg-[#FCE7E7] px-3.5 py-2.5 text-xs font-medium text-[#7A1C1C] dark:border-[#4F2528] dark:bg-[#2E1719] dark:text-[#F8B4B4]"
+              >
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              aria-label={t.joinSessionAria}
+              disabled={submitting}
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#181817] px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#30302E] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
+            >
+              <span>{submitting ? t.joining : t.continueBtn}</span>
+              <ArrowRightIcon className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
       </section>
     </div>
   );

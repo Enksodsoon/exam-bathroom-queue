@@ -178,14 +178,14 @@ export function RoomSharePanel({
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-5 text-center">
-      {/* Fluid High-Contrast QR Code (fits 320px & desktop cleanly) */}
+      {/* High-Contrast QR Frame */}
       <button
         type="button"
         data-testid="enlarge-qr-button"
         onClick={(e) => openEnlarged(e.currentTarget)}
         aria-label={t.enlargeQr}
         title={t.enlargeQr}
-        className={`group relative block aspect-square max-w-full rounded-xl border border-zinc-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-[border-color,transform] duration-150 hover:border-zinc-300 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 ${
+        className={`group relative block aspect-square max-w-full rounded-[24px] border border-[#E7E4DC] bg-white p-3.5 shadow-[0_2px_12px_rgba(24,24,22,0.05)] transition-[border-color,transform] duration-150 hover:border-[#C9C4B8] active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#34332E] ${
           compact ? "w-[min(100%,224px)]" : "w-[min(100%,240px)]"
         }`}
       >
@@ -198,22 +198,22 @@ export function RoomSharePanel({
           shapeRendering="crispEdges"
         >
           <rect width="100%" height="100%" fill="#ffffff" />
-          <path d={qrSvg.path} fill="#111318" />
+          <path d={qrSvg.path} fill="#181817" />
         </svg>
-        <span className="absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200/90 bg-white/95 text-zinc-600 shadow-2xs transition-colors group-hover:text-zinc-950">
+        <span className="absolute right-3 bottom-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E7E4DC] bg-white/95 text-[#5E5C56] shadow-2xs transition-colors group-hover:text-[#181817]">
           <ExpandIcon className="h-3.5 w-3.5" />
         </span>
       </button>
 
-      {/* Big readable selectable 6-char room code + 1-tap Copy Code */}
+      {/* Big Readable 6-Char Code Pill + Copy CTA */}
       <div className="flex w-full min-w-0 flex-col items-center gap-2">
-        <span className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+        <span className="text-[11px] font-semibold tracking-wider text-[#66645E] uppercase dark:text-[#A3A097]">
           {t.roomCodeLabel}
         </span>
-        <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50/90 py-1.5 pr-1.5 pl-4 dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full bg-[#F4F3EF] py-1.5 pr-1.5 pl-5 dark:bg-[#242320]">
           <span
             data-testid="share-room-code"
-            className="select-all font-mono text-2xl font-bold tracking-[0.14em] text-zinc-950 tabular-nums sm:text-3xl dark:text-zinc-50"
+            className="select-all font-mono text-2xl font-bold tracking-[0.14em] text-[#181817] tabular-nums sm:text-3xl dark:text-[#F5F4F0]"
           >
             {formattedCode}
           </span>
@@ -223,10 +223,10 @@ export function RoomSharePanel({
             onClick={() => void handleCopyCode()}
             aria-label={copied ? t.codeCopiedAria : t.copyCodeAria}
             title={copied ? t.copied : t.copyCode}
-            className={`inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
+            className={`inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none ${
               copied
-                ? "bg-emerald-700 text-white"
-                : "bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                ? "bg-[#2D7A47] text-white"
+                : "bg-[#181817] text-white hover:bg-[#30302E] dark:bg-[#F5F4F0] dark:text-[#181817] dark:hover:bg-white"
             }`}
           >
             {copied ? (
@@ -242,7 +242,7 @@ export function RoomSharePanel({
           <p
             role="alert"
             data-testid="copy-code-error"
-            className="max-w-sm rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
+            className="max-w-sm rounded-2xl border border-[#F0D3A8] bg-[#FCEAD0] px-3.5 py-2 text-xs font-medium text-[#5C3108] dark:border-[#4F3820] dark:bg-[#2C2014] dark:text-[#F8C88A]"
           >
             {t.copyCodeError}
           </p>
@@ -252,7 +252,7 @@ export function RoomSharePanel({
       {memberCount !== undefined && (
         <div
           data-testid="share-member-count"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F3EF] px-3 py-1 text-xs font-semibold text-[#5E5C56] dark:bg-[#242320] dark:text-[#B5B2A9]"
         >
           <UsersIcon className="h-3.5 w-3.5" />
           <span className="font-mono tabular-nums">{memberCount}</span>
@@ -267,15 +267,15 @@ export function RoomSharePanel({
           aria-label={title}
           data-testid="qr-enlarge-modal"
           onClick={closeEnlarged}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-3 backdrop-blur-xs sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111110]/80 p-3 backdrop-blur-xs sm:p-4"
         >
           <div
             ref={modalRef}
             onClick={(e) => e.stopPropagation()}
-            className="examq-modal flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col items-center gap-3 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:gap-4 sm:p-6 dark:border-zinc-800 dark:bg-[#161922]"
+            className="examq-modal flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col items-center gap-3.5 overflow-y-auto rounded-[28px] border border-[#E7E4DC] bg-white p-5 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:gap-4 sm:p-6 dark:border-[#2C2B27] dark:bg-[#1A1A18]"
           >
             <div className="flex w-full min-w-0 items-center justify-between gap-2">
-              <h3 className="truncate text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              <h3 className="truncate text-sm font-bold text-[#181817] dark:text-[#F5F4F0]">
                 {title}
               </h3>
               <button
@@ -283,13 +283,13 @@ export function RoomSharePanel({
                 type="button"
                 aria-label={t.closeQrModal}
                 onClick={closeEnlarged}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E7E4DC] bg-[#F4F3EF] text-[#181817] transition-colors hover:bg-[#E7E4DC] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:border-[#34332E] dark:bg-[#242320] dark:text-[#F5F4F0]"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
             </div>
             <div className="flex w-full items-center justify-center">
-              <div className="aspect-square w-[min(100%,320px,max(108px,calc(100dvh-12.5rem)))] rounded-xl border border-zinc-200 bg-white p-2.5 sm:p-3.5">
+              <div className="aspect-square w-[min(100%,320px,max(108px,calc(100dvh-12.5rem)))] rounded-[22px] border border-[#E7E4DC] bg-white p-3 sm:p-4">
                 <svg
                   role="img"
                   aria-label={`Large QR code for room ${normalizedCode}`}
@@ -298,11 +298,11 @@ export function RoomSharePanel({
                   shapeRendering="crispEdges"
                 >
                   <rect width="100%" height="100%" fill="#ffffff" />
-                  <path d={qrSvg.path} fill="#111318" />
+                  <path d={qrSvg.path} fill="#181817" />
                 </svg>
               </div>
             </div>
-            <p className="select-all font-mono text-xl font-bold tracking-[0.18em] text-zinc-950 tabular-nums sm:text-2xl dark:text-zinc-50">
+            <p className="select-all rounded-full bg-[#F4F3EF] px-5 py-1.5 font-mono text-xl font-bold tracking-[0.18em] text-[#181817] tabular-nums sm:text-2xl dark:bg-[#242320] dark:text-[#F5F4F0]">
               {formattedCode}
             </p>
           </div>

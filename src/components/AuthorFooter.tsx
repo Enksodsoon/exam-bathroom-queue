@@ -12,7 +12,7 @@ export function AuthorFooter() {
   return (
     <footer
       data-testid="author-footer"
-      className="mt-8 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-zinc-200/80 pt-4 text-center text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400"
+      className="mt-8 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-[#E4E1D9] pt-4 text-center text-xs text-[#66645E] dark:border-[#292824] dark:text-[#9D9A91]"
     >
       <span>{t.copyrightNotice}</span>
       {!isGuide && (
@@ -20,7 +20,7 @@ export function AuthorFooter() {
           <span aria-hidden="true">·</span>
           <Link
             href="/guide"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2 font-medium text-zinc-600 transition-colors hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-zinc-300 dark:hover:text-white"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 font-semibold text-[#181817] transition-colors hover:bg-[#EAE7DF] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:text-[#E5E3DC] dark:hover:bg-[#242320]"
           >
             {t.guideLabel}
           </Link>
@@ -31,7 +31,7 @@ export function AuthorFooter() {
         href="https://github.com/Enksodsoon"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2 font-medium text-zinc-600 transition-colors hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-zinc-300 dark:hover:text-white"
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 font-semibold text-[#181817] transition-colors hover:bg-[#EAE7DF] focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:text-[#E5E3DC] dark:hover:bg-[#242320]"
       >
         GitHub
       </a>

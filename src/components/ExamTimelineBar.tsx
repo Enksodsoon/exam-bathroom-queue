@@ -25,11 +25,11 @@ export function ExamTimelineBar({
     return (
       <div
         aria-label="Exam timeline not configured"
-        className={`flex items-center overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800 ${
-          compact ? "h-1.5 w-20 sm:w-28" : "h-2.5 w-full"
+        className={`flex items-center overflow-hidden rounded-full bg-[#EAE7DF] dark:bg-[#2B2A26] ${
+          compact ? "h-2 w-20 sm:w-28" : "h-3 w-full"
         }`}
       >
-        <div className="h-full w-full bg-zinc-300/70 dark:bg-zinc-700/60" />
+        <div className="h-full w-full bg-[#DFDCD2] dark:bg-[#383631]" />
       </div>
     );
   }
@@ -52,10 +52,8 @@ export function ExamTimelineBar({
 
   const needleColor =
     windowStatus === "ALLOWED"
-      ? "bg-emerald-600 dark:bg-emerald-400"
-      : windowStatus === "BEFORE_START" || windowStatus === "FIRST_30_MIN"
-        ? "bg-amber-600 dark:bg-amber-400"
-        : "bg-rose-600 dark:bg-rose-400";
+      ? "bg-[#181817] dark:bg-[#F5F4F0]"
+      : "bg-[#E8641A] dark:bg-[#F2823E]";
 
   return (
     <div className={compact ? "inline-flex items-center" : "w-full space-y-1.5"}>
@@ -65,42 +63,42 @@ export function ExamTimelineBar({
         data-open-pct={Math.round(openPct)}
         data-end-pct={Math.round(endLockPct)}
         aria-label={`Exam timeline: first ${first}m blocked, last ${last}m blocked`}
-        className={`relative flex items-center overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800 ${
-          compact ? "h-1.5 w-20 sm:w-28" : "h-3 w-full"
+        className={`relative flex items-center overflow-hidden rounded-full bg-[#EAE7DF] dark:bg-[#2B2A26] ${
+          compact ? "h-2 w-20 sm:w-28" : "h-3 w-full"
         }`}
       >
         <div
           style={{ width: `${startLockPct}%` }}
-          className="h-full bg-amber-400/85 dark:bg-amber-500/70"
+          className="h-full bg-[#F2B76B] dark:bg-[#C68634]"
           title={`First ${first}m no-toilet`}
         />
         <div
           style={{ width: `${openPct}%` }}
-          className="h-full bg-emerald-500/85 dark:bg-emerald-400/80"
+          className="h-full bg-[#77B977] dark:bg-[#4F9E64]"
           title="Open bathroom window"
         />
         <div
           style={{ width: `${endLockPct}%` }}
-          className="h-full bg-rose-400/85 dark:bg-rose-500/70"
+          className="h-full bg-[#E8836B] dark:bg-[#C95C46]"
           title={`Last ${last}m no-toilet`}
         />
         {(showNeedle ?? !showTicks) && (
           <span
-            style={{ left: `calc(${progressPct}% - 2px)` }}
-            className={`absolute top-0 bottom-0 w-1 rounded-full ring-2 ring-white dark:ring-[#161922] ${needleColor}`}
+            style={{ left: `calc(${progressPct}% - 2.5px)` }}
+            className={`absolute top-0 bottom-0 w-1.5 rounded-full ring-2 ring-white dark:ring-[#1A1A18] ${needleColor}`}
           />
         )}
       </div>
 
       {showTicks && (
-        <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+        <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[#66645E] tabular-nums dark:text-[#A3A097]">
           <span>{formatClockHm(examConfig.startTimeMs)}</span>
           {openPct > 0 ? (
-            <span className="font-medium text-emerald-700 dark:text-emerald-400">
+            <span className="font-semibold text-[#174024] dark:text-[#A9DFB4]">
               {formatClockHm(allowStartMs)} – {formatClockHm(allowEndMs)}
             </span>
           ) : (
-            <span className="font-medium text-amber-700 dark:text-amber-400">
+            <span className="font-semibold text-[#9A420C] dark:text-[#F8C88A]">
               0m
             </span>
           )}

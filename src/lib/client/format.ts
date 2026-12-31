@@ -202,10 +202,10 @@ export function fromDateTimeLocalValue(value: string): number | null {
 export function windowBadgeClasses(tone: WindowStatusMeta["tone"]): string {
   switch (tone) {
     case "allowed":
-      return "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300";
+      return "border-emerald-200/90 bg-[#E2F2DB] text-[#174024] dark:border-emerald-800/60 dark:bg-[#19291E] dark:text-[#A9DFB4]";
     case "blocked":
-      return "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300";
+      return "border-rose-200/80 bg-[#FCEAD0] text-[#5C3108] dark:border-rose-900/50 dark:bg-[#2C2014] dark:text-[#F8C88A]";
     case "neutral":
-      return "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300";
+      return "border-amber-200/60 bg-[#F4F3EF] text-[#4E4C46] dark:border-amber-900/40 dark:bg-[#242320] dark:text-[#CBC8BF]";
   }
 }
