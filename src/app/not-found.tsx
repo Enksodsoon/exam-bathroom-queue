@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { AuthorFooter } from "@/components/AuthorFooter";
+import { BrandMark } from "@/components/BrandMark";
 import { ArrowLeftIcon } from "@/components/Icons";
 import { ThemeLangToggle } from "@/components/ThemeLangToggle";
 
@@ -19,9 +20,7 @@ export default function NotFound() {
           href="/"
           className="inline-flex h-11 items-center gap-2.5 rounded-full px-2 text-sm font-bold tracking-tight text-[#181817] transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-[#E8641A] focus-visible:outline-none dark:text-[#F5F4F0] dark:hover:bg-[#1A1A18]"
         >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#181817] dark:bg-[#F5F4F0]">
-            <span className="h-2 w-2 rounded-full bg-[#7ED487] dark:bg-[#2D7A47]" />
-          </span>
+          <BrandMark size="sm" />
           <span>{t.appName}</span>
         </Link>
         <ThemeLangToggle />

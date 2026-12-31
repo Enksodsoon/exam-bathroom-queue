@@ -33,6 +33,7 @@ import {
 import { resolveExamJoinPath } from "@/lib/client/joinLink";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { AuthorFooter } from "@/components/AuthorFooter";
+import { BrandMark } from "@/components/BrandMark";
 import { ExamTimelineBar } from "@/components/ExamTimelineBar";
 import { HomeQrScanner } from "@/components/HomeQrScanner";
 import {
@@ -320,16 +321,7 @@ export default function HomePage() {
         {/* Two-Tone Editorial Header + Circular Controls */}
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex min-h-[44px] min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#181817] text-white shadow-[0_2px_8px_rgba(24,24,22,0.12)] dark:bg-[#F5F4F0] dark:text-[#181817]"
-            >
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${
-                  roomsError ? "bg-[#E8641A]" : "bg-[#7ED487] dark:bg-[#2D7A47]"
-                }`}
-              />
-            </span>
+            <BrandMark status={roomsError ? "error" : "normal"} />
             <div className="min-w-0 leading-tight">
               <h1 className="truncate text-lg font-bold tracking-tight text-[#181817] sm:text-xl dark:text-[#F5F4F0]">
                 {t.appName}
